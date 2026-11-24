@@ -4451,9 +4451,12 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
   background: #0d0b0c;
 }
 
+/* Each card after the first takes --testimonial-step screens of scrolling
+   (SCROLL_PER_CARD in Script.js), plus the sticky screen and a short hold. */
 .lab-testimonial-wrapper {
+  --testimonial-step: 0.75;
   position: relative;
-  height: calc((var(--testimonial-card-count, 4) + 0.55) * 100svh);
+  height: calc(((var(--testimonial-card-count, 4) - 1) * var(--testimonial-step) + 1.55) * 100svh);
 }
 
 .lab-testimonial-stage {
@@ -5038,7 +5041,7 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
 }
 
 /* Reduced motion, 1024px and up: no floating or scroll-driven cards. The
-   four quotes sit still in a 2×2 grid under the heading, all in view. */
+   quotes sit still in a grid under the heading: 2 columns, or 4 from 1280px. */
 @media (prefers-reduced-motion: reduce) and (min-width: 1024px) {
   .lab-testimonial-wrapper { height: auto; }
   .lab-testimonial-stage {
@@ -5088,6 +5091,9 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
     opacity: 1;
     transition: none;
   }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 1280px) {
+  .lab-testimonial-track { grid-template-columns: repeat(4, minmax(0, 20rem)); }
 }
 
 /* ═══════════════════════════════════════════════════════════

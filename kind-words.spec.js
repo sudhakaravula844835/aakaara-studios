@@ -44,7 +44,8 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
   test(`desktop ${viewport.width}: no quote card passes under the Book a Session button`, async ({ browser }) => {
     const { context, page } = await open(browser, { viewport });
     const { top, vh } = await sectionGeometry(page);
-    for (let step = 0; step <= 3.5; step += 0.25) {
+    const count = await page.locator('.lab-quote-card').count();
+    for (let step = 0; step <= (count - 1) * 0.75 + 0.5; step += 0.25) {
       await jumpTo(page, top + step * vh);
       await page.waitForTimeout(700); // cards glide to a new scroll position over 0.45s
       expect(await buttonCovered(page), `scrolled ${step} screens in`).toBe(0);
@@ -53,7 +54,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1280, height: 720
   });
 }
 
-test('reduced motion: all four quotes are on screen together, and the section is not a long scroll', async ({ browser }) => {
+test('reduced motion: every quote is on screen together, and the section is not a long scroll', async ({ browser }) => {
   const { context, page } = await open(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
   const height = await page.evaluate(() => document.getElementById('testimonials').offsetHeight);
   expect(height).toBeLessThan(900 * 1.6);
@@ -63,7 +64,8 @@ test('reduced motion: all four quotes are on screen together, and the section is
     const r = c.getBoundingClientRect();
     return { inView: r.top >= 0 && r.bottom <= innerHeight, opacity: +getComputedStyle(c).opacity };
   }));
-  expect(cards).toEqual(Array(4).fill({ inView: true, opacity: 1 }));
+  expect(cards.length).toBe(8);
+  expect(cards).toEqual(Array(cards.length).fill({ inView: true, opacity: 1 }));
   await context.close();
 });
 
@@ -119,5 +121,39 @@ test('tablet portrait: swiping moves the counter on to the next quote', async ({
   });
   await page.waitForTimeout(900);
   await expect(page.locator('[data-testimonial-mobile-current]')).toHaveText('02');
+  await context.close();
+});
+
+test('phone: the counter and dots match the number of quotes, and the last quote can be reached', async ({ browser }) => {
+  const { context, page } = await open(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const count = await page.locator('.lab-quote-card').count();
+  await expect(page.locator('[data-testimonial-mobile-total]')).toHaveText(String(count).padStart(2, '0'));
+  await expect(page.locator('.lab-testimonial-mobile-pip')).toHaveCount(count);
+  await jumpToCenter(page, '.lab-testimonial-track');
+  await page.evaluate(() => {
+    const t = document.querySelector('.lab-testimonial-track'), cards = t.querySelectorAll('.lab-quote-card'), c = cards[cards.length - 1];
+    t.scrollTo({ left: c.offsetLeft - (t.clientWidth - c.offsetWidth) / 2 });
+  });
+  await page.waitForTimeout(900);
+  await expect(page.locator('[data-testimonial-mobile-current]')).toHaveText(String(count).padStart(2, '0'));
+  await expect(page.locator('.lab-testimonial-mobile-pip').last()).toHaveClass(/is-active/);
+  await context.close();
+});
+
+test('desktop: the last quote comes fully into view before the section ends', async ({ browser }) => {
+  const { context, page } = await open(browser, { viewport: { width: 1440, height: 900 } });
+  const end = await page.evaluate(() => {
+    const w = document.querySelector('.lab-testimonial-wrapper');
+    return w.getBoundingClientRect().top + scrollY + w.offsetHeight - innerHeight - 10;
+  });
+  await jumpTo(page, end);
+  await page.waitForTimeout(1500);
+  const last = await page.evaluate(() => {
+    const cards = document.querySelectorAll('.lab-quote-card'), r = cards[cards.length - 1].getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, opacity: +getComputedStyle(cards[cards.length - 1]).opacity, vh: innerHeight };
+  });
+  expect(last.opacity).toBeGreaterThan(0.95);
+  expect(last.top).toBeGreaterThan(60);
+  expect(last.bottom).toBeLessThan(last.vh);
   await context.close();
 });

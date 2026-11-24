@@ -3666,6 +3666,17 @@ let portfolioCarousel, videoCarousel;
   const center = stage.querySelector('.lab-testimonial-center');
   const interactiveViewport = () => !SWIPE_MQ.matches && !prefersReducedMotion.matches;
   const mobileCurrentEl = stage.querySelector('[data-testimonial-mobile-current]');
+  // Counter total and one dot per card, so adding a card needs no other markup.
+  const mobileTotalEl = stage.querySelector('[data-testimonial-mobile-total]');
+  if (mobileTotalEl) mobileTotalEl.textContent = String(cards.length).padStart(2, '0');
+  const pipsEl = stage.querySelector('.lab-testimonial-mobile-pips');
+  if (pipsEl) {
+    pipsEl.replaceChildren(...cards.map(() => {
+      const pip = document.createElement('span');
+      pip.className = 'lab-testimonial-mobile-pip';
+      return pip;
+    }));
+  }
   const mobilePips = Array.from(stage.querySelectorAll('.lab-testimonial-mobile-pip'));
   const clampValue = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -3811,10 +3822,12 @@ let portfolioCarousel, videoCarousel;
   // Gap between a card's lane and the button, so floating cards never pass under it.
   const BUTTON_CLEARANCE = 24;
 
+  // Screens of scrolling per card; must match --testimonial-step in styles.css.
+  const SCROLL_PER_CARD = 0.75;
   const scrollProgress = () => {
     const scrollY = window.scrollY || document.documentElement.scrollTop;
     const scrollInto = scrollY - wrapTop;
-    return clampValue(scrollInto / (window.innerHeight || 1), 0, Math.max(cards.length - 1, 0));
+    return clampValue(scrollInto / ((window.innerHeight || 1) * SCROLL_PER_CARD), 0, Math.max(cards.length - 1, 0));
   };
 
   const render = (time) => {
