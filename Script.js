@@ -3762,11 +3762,20 @@ let portfolioCarousel, videoCarousel;
 
   // Half the button's width: floating cards keep their lane clear of it.
   let buttonHalfWidth = 0;
+  let buttonClearanceX = 0;
+  const BUTTON_CLEARANCE = 24;
 
   const cacheLayout = () => {
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
     wrapTop = wrapper.getBoundingClientRect().top + scrollTop;
     buttonHalfWidth = center ? center.offsetWidth / 2 : 0;
+    const widestCard = cards.reduce((width, card) => Math.max(width, card.offsetWidth), 0);
+    buttonClearanceX = buttonHalfWidth + BUTTON_CLEARANCE + (widestCard / 2);
+    cards.forEach((card) => {
+      if (!SWIPE_MQ.matches) {
+        card.style.setProperty('--mobile-opacity', '1');
+      }
+    });
     syncMobileActive();
   };
 
@@ -3819,9 +3828,6 @@ let portfolioCarousel, videoCarousel;
   let lastTime = 0;
   let frame = 0;
   let inView = false;
-  // Gap between a card's lane and the button, so floating cards never pass under it.
-  const BUTTON_CLEARANCE = 24;
-
   // Screens of scrolling per card; must match --testimonial-step in styles.css.
   const SCROLL_PER_CARD = 0.75;
   const scrollProgress = () => {
@@ -3861,7 +3867,11 @@ let portfolioCarousel, videoCarousel;
       // Each card moves up and down in its own lane, left or right of the
       // button, so it never crosses the button while you scroll.
       const side = baseX < 0 ? -1 : 1;
-      const laneX = side * Math.max(Math.abs(baseX + driftX), buttonHalfWidth + BUTTON_CLEARANCE + halfCardWidth);
+      const requiredClearance = Math.max(
+        buttonClearanceX,
+        buttonHalfWidth + BUTTON_CLEARANCE + halfCardWidth
+      );
+      const laneX = side * Math.max(Math.abs(baseX + driftX), requiredClearance);
       const safeX = Math.max(
         (-stageWidth / 2) + halfCardWidth + horizontalGutter,
         Math.min((stageWidth / 2) - halfCardWidth - horizontalGutter, laneX)
