@@ -322,8 +322,6 @@ function ensureFlatpickrLibrary() {
     }));
   });
 
-  // MOB-03 FIX: Reveal hero content earlier (at 2.6s instead of 4.2s) to satisfy LCP
-  t(2600, () => { const hc = document.getElementById('heroContent'); if(hc) hc.style.opacity = '0.4'; });
   t(4200, () => {
     const introGroup = document.getElementById('introGroup');
     navbar.style.transition = 'none'; navbar.style.opacity = '0'; navbar.style.transform = 'translateY(0)'; navbar.offsetHeight;

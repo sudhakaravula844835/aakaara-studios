@@ -78,10 +78,14 @@ for (const [label, device] of touchDevices) {
     test('plays the mobile intro animation then reveals hero and navbar', async ({ page }) => {
       await expect(page.locator('#intro')).toBeVisible();
 
-      const heroOpacityBefore = await page.locator('#heroContent').evaluate(
-        el => getComputedStyle(el).opacity
-      );
-      expect(Number(heroOpacityBefore)).toBeLessThan(1);
+      // The hero is drawn from the first frame (so it counts for LCP) but sits
+      // under the intro's opaque black layer until the intro lifts.
+      const introCover = await page.locator('#intro .intro-bg-fade').evaluate(el => {
+        const s = getComputedStyle(el);
+        return { opacity: Number(s.opacity), bg: s.backgroundColor };
+      });
+      expect(introCover.opacity).toBe(1);
+      expect(introCover.bg).toMatch(/^rgb\(/);
 
       await expect(page.locator('#intro')).toBeHidden({ timeout: 5000 });
       await expect(page.locator('#heroContent')).toBeVisible();

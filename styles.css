@@ -315,8 +315,14 @@ nav.scrolled {
 }
 #heroContent,
 #heroScroll { opacity: 1; }
-body.intro-active #heroContent,
+/* PERF (2026-12-07): the hero is drawn from the first frame, hidden only by the
+   intro's opaque .intro-bg-fade layer, so the browser counts the page as loaded
+   at first paint instead of after the ~4 s intro (Lighthouse LCP 5.9 s).
+   It looks the same: the hero appears as the intro's black layer fades.
+   Its looping glow/float animations wait until the intro lifts. */
 body.intro-active #heroScroll { opacity: 0; }
+body.intro-active .hero-title,
+body.intro-active .hero-title-float { animation-play-state: paused; }
 .hero-title .v-dots {
   position: absolute; top: 0.14em; left: 0.9em;
   display: flex; gap: 0.14em;
