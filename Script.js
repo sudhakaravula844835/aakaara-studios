@@ -747,19 +747,26 @@ initPortfolioStoryCards();
 
 // ═══════ CAROUSEL COVER COPIES ═══════
 // Cards show small copies of their covers (/thumbs/…, 1000px wide, made by
-// build/make_cover_thumbs.py) instead of the 1600–6000px originals. A cover
-// without a copy yet falls back to the original. The gallery viewer and the
-// video player still use the originals.
-function coverThumb(src) {
-  if (!src || /^(https?:|data:)/.test(src)) return src;
+// build/make_cover_thumbs.py) instead of the 1600–6000px originals: a WebP
+// (~35% lighter), then a JPEG, then the original if neither copy exists yet.
+// The gallery viewer and the video player still use the originals.
+function coverThumbs(src) {
+  if (!src || /^(https?:|data:)/.test(src)) return [src];
   const [path, query] = src.split('?');
-  return '/thumbs/' + path.replace(/^\//, '').replace(/\.[^./]+$/, '') + '.jpg' + (query ? '?' + query : '');
+  const base = '/thumbs/' + path.replace(/^\//, '').replace(/\.[^./]+$/, '');
+  const q = query ? '?' + query : '';
+  return [base + '.webp' + q, base + '.jpg' + q, src];
 }
-// Point an <img> (or new Image()) at a cover's copy, falling back to the original.
+// Point an <img> (or new Image()) at a cover's best copy, stepping down the list on error.
 function setCoverSrc(img, src) {
-  const thumb = coverThumb(src);
-  img.onerror = thumb === src ? null : function () { img.onerror = null; img.src = src; };
-  img.src = thumb;
+  const candidates = coverThumbs(src);
+  let i = 0;
+  img.onerror = candidates.length < 2 ? null : function () {
+    i += 1;
+    if (i >= candidates.length - 1) img.onerror = null;
+    img.src = candidates[i];
+  };
+  img.src = candidates[0];
 }
 
 // ═══════ AUTO-LOAD COVER IMAGES ═══════
