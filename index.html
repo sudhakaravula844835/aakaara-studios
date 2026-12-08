@@ -2168,7 +2168,9 @@
   </div>
 </footer>
 
-<script src="/photo-journal.js"></script>
-<script src="/Script.js"></script>
+<!-- PERF (2026-12-07): deferred so the page can paint before these download and run;
+     order is kept, and the intro (all hidden in CSS) covers the page until they do. -->
+<script src="/photo-journal.js" defer></script>
+<script src="/Script.js" defer></script>
 </body>
 </html>
