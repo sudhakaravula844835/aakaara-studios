@@ -26,3 +26,9 @@
 [[edge_functions]]
   path = "/board/api/document"
   function = "get-client-document"
+
+# Client proposals are private links: keep them out of search results.
+[[headers]]
+  for = "/proposals/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"

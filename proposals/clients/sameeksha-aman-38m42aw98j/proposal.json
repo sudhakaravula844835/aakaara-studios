@@ -1,0 +1,53 @@
+{
+  "names": "Sameeksha & Aman",
+  "label": "Wedding proposal",
+  "noun": ["ceremony", "ceremonies"],
+  "dates": "12 – 14",
+  "hero": { "src": "hero.webp", "alt": "Sameeksha and Aman on a sofa in a wood-panelled library", "pos": "32% 30%", "posPhone": "50% 45%" },
+  "intro": "We were there for your proposal. Now we would love to photograph and film the wedding, from the first line of mehendi to the last dance of the reception.",
+  "greeting": "Dear Sameeksha and Aman,",
+  "letter": [
+    "It was a joy to photograph your proposal. A Telugu wedding over three days is a different kind of story: the colour of the mehendi, the happy mess of the haldi, the quiet before a pre-dawn muhurtham and a reception that runs to midnight.",
+    "This page sets out how we would cover every part of it, and everything you will keep afterwards."
+  ],
+  "signer": { "name": "Sudhakar Avula", "title": "Founder, Aakaara Studios" },
+  "chaptersLede": "Every ceremony is covered by photography and film. The three pre-wedding ceremonies each get their own short film, and all five come together in one documentary of your wedding.",
+  "events": [
+    { "day": "12th", "name": "Mehendi Night", "type": "mehendi", "start": "19:00", "end": "22:00", "photos": 100 },
+    { "day": "13th", "name": "Haldi", "type": "haldi", "start": "08:00", "end": "12:00", "photos": 100 },
+    { "day": "13th", "name": "Pellikuthuru / Pellikoduku", "type": "pellikuthuru", "start": "17:00", "end": "21:00", "photos": 100 },
+    { "day": "14th", "name": "Pelli", "type": "wedding", "start": "05:00", "end": "11:00", "photos": 250,
+      "text": "From the pre-dawn muhurtham to talambralu and the final blessings. Every ritual, every face in the mandapam, streamed live for family far away." },
+    { "day": "14th", "name": "Reception", "type": "reception", "start": "18:00", "end": "00:00", "photos": 200,
+      "text": "Your entrance, the speeches, the stage and the dance floor until midnight. The evening that closes the story." }
+  ],
+  "filmsLede": "A short film for each pre-wedding ceremony, then a story-led documentary of all three days, with its own teaser to share first.",
+  "films": [
+    { "name": "Mehendi film", "note": "The first night, in one short film", "min": 1, "max": 2, "event": "Mehendi Night" },
+    { "name": "Haldi film", "note": "Morning of the 13th", "min": 1, "max": 2, "event": "Haldi" },
+    { "name": "Pellikuthuru / Pellikoduku film", "note": "Evening of the 13th", "min": 1, "max": 2, "event": "Pellikuthuru / Pellikoduku" },
+    { "name": "Wedding film teaser", "note": "The first look at your documentary, made to share", "min": 1, "max": 2, "teaser": true, "thumb": { "src": "/proposals/library/pelli-2.webp", "pos": "60% 40%" } },
+    { "name": "Documentary wedding film", "note": "All five ceremonies, told as one story", "min": 8, "max": 10, "feature": true, "covers": ["Pelli", "Reception"], "chip": "Documentary film", "thumb": { "src": "/proposals/library/pelli-banner.webp", "pos": "50% 30%" } }
+  ],
+  "sample": { "slug": "pooja-amit-wedding", "kicker": "A wedding we’ve filmed", "text": "Their wedding, told in the same documentary style we would use for yours." },
+  "photos": {
+    "images": [
+      { "src": "sa-flowers.webp", "alt": "Sameeksha holding a bouquet of lilies and roses", "pos": "50% 30%" },
+      { "src": "sa-embrace.webp", "alt": "Sameeksha and Aman in a close embrace", "pos": "50% 30%" },
+      { "src": "sa-bw.webp", "alt": "Black and white: Sameeksha’s hand on Aman’s cheek" }
+    ],
+    "caption": "From your proposal shoot"
+  },
+  "extras": [
+    { "type": "drone", "events": ["Pelli"], "image": { "src": "sa-estate.webp", "alt": "The estate and gardens from Sameeksha and Aman’s proposal shoot", "pos": "50% 60%" } },
+    { "type": "livestream", "title": "Livestream of the Pelli", "text": "The wedding ceremony streamed live, so family who can’t travel can watch every moment as it happens.", "events": ["Pelli"], "summary": ["Livestream", "wedding ceremony"] }
+  ],
+  "price": 10000,
+  "priceNote": "One price for all three days: photography, film, drone and livestream. Every film and edited photograph is delivered within 3–4 weeks of the wedding.",
+  "delivery": "3–4 weeks after the wedding",
+  "steps": [
+    "Share the month, the venues and a rough guest count.",
+    "We send the contract with the deposit and payment schedule.",
+    "Your dates are held as soon as it’s signed."
+  ]
+}

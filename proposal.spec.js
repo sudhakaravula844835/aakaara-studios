@@ -1,0 +1,154 @@
+// Client proposal pages: /proposals/<slug> (template + proposal.json) and the
+// admin Proposal Builder that writes those files.
+const { test, expect } = require('@playwright/test');
+
+const SAMEEKSHA = '/proposals/proposal.html?p=sameeksha-aman-38m42aw98j';
+
+test.beforeEach(async ({ page }) => {
+  await page.route('https://**', route => route.abort());
+});
+
+async function preview(page, data) {
+  await page.goto('/proposals/proposal.html?preview');
+  await page.evaluate(d => localStorage.setItem('aakaaraProposalPreview', JSON.stringify({ slug: 'test', data: d })), data);
+  await page.reload();
+  await expect(page.locator('h1')).toBeVisible();
+}
+
+test('a full wedding proposal renders every section from its file', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await page.goto(SAMEEKSHA);
+  await expect(page.locator('h1')).toHaveText('Sameeksha & Aman');
+  await expect(page.locator('.hero .sub')).toHaveText('Three days, five ceremonies, one story');
+  await expect(page.locator('.facts')).toContainText('23 hours');
+  await expect(page.locator('.chapter')).toHaveCount(5);
+  await expect(page.locator('.day')).toHaveCount(3);
+  await expect(page.locator('.film')).toHaveCount(5);
+  await expect(page.locator('.films h2')).toHaveText('Five films');
+  await expect(page.locator('.count')).toHaveText('750');
+  await expect(page.locator('.extra')).toHaveCount(2);
+  await expect(page.locator('.sum')).toContainText('3 films, 1–2 min each');
+  await expect(page.locator('.sum .tot')).toContainText('$10,000');
+  // Chips: the Mehendi gets its own film; the Pelli gets the documentary, livestream and drone.
+  await expect(page.locator('.chapter').nth(0).locator('.gets')).toHaveText(/Event film, 1–2 min\s*100 photographs/);
+  await expect(page.locator('.chapter').nth(3).locator('.gets li')).toHaveText(['Documentary film', '250 photographs', 'Drone, where permitted', 'Livestream']);
+  const broken = await page.evaluate(async () => {
+    document.querySelectorAll('img').forEach(i => { i.loading = 'eager'; });
+    await Promise.all([...document.images].map(i => i.decode().catch(() => {})));
+    return [...document.images].filter(i => !i.naturalWidth).map(i => i.getAttribute('src'));
+  });
+  expect(broken).toEqual([]);
+  expect(errors).toEqual([]);
+});
+
+test('one event: no day strip, no films, wording in the singular', async ({ page }) => {
+  await preview(page, {
+    names: 'Priya & Karthik', label: 'Maternity session proposal', occasion: 'a maternity session',
+    events: [{ date: '2027-04-18', name: 'Maternity session', start: '16:30', end: '18:30', photos: 40 }],
+    price: 650, delivery: '2 weeks after the session',
+  });
+  await expect(page.locator('.hero .sub')).toHaveText('A maternity session');
+  await expect(page.locator('.chapters h2, section h2').first()).toHaveText('Your day');
+  await expect(page.locator('.days')).toHaveCount(0);
+  await expect(page.locator('.films')).toHaveCount(0);
+  await expect(page.locator('.extras')).toHaveCount(0);
+  await expect(page.locator('.split')).toHaveCount(0);
+  await expect(page.locator('.facts')).toContainText('18 Apr');
+  await expect(page.locator('.facts')).toContainText('photo coverage');
+  await expect(page.locator('.sum')).toContainText('2 hours · 1 event');
+  await expect(page.locator('.time')).toHaveText('4:30 PM');
+  // Photos come from the maternity set in the library.
+  await expect(page.locator('.chapter img').first()).toHaveAttribute('src', /\/proposals\/library\/maternity-/);
+});
+
+test('two events: the photo set follows the event name, and an expired proposal says so', async ({ page }) => {
+  await preview(page, {
+    names: 'Anu & Ravi', validUntil: '2020-01-01',
+    events: [
+      { date: '2027-06-12', name: 'Haldi', start: '09:00', end: '12:00', photos: 120 },
+      { date: '2027-06-13', name: 'Wedding', start: '22:00', end: '01:00', photos: 300 },
+    ],
+    films: [{ name: 'Highlight film', min: 4, max: 5, feature: true, covers: 'all' }],
+    price: 5200,
+  });
+  await expect(page.locator('.hero .sub')).toHaveText('Two days, two events, one story');
+  await expect(page.locator('.facts')).toContainText('12 – 13 Jun');
+  await expect(page.locator('.facts')).toContainText('6 hours'); // 3 + 3 past midnight
+  await expect(page.locator('.chapter').nth(0).locator('img').first()).toHaveAttribute('src', /haldi-4/);
+  await expect(page.locator('.chapter').nth(1).locator('img').first()).toHaveAttribute('src', /pelli-banner/);
+  await expect(page.locator('.films h2')).toHaveText('One film');
+  await expect(page.locator('.expired')).toContainText('held until 1 January 2020');
+  await expect(page.locator('.cta')).toHaveText('Ask for an updated proposal');
+});
+
+test('an unknown link shows a friendly message', async ({ page }) => {
+  await page.goto('/proposals/proposal.html?p=nobody-here');
+  await expect(page.locator('h1')).toHaveText('This proposal isn’t here');
+});
+
+test('the builder fills a proposal from the quote generator and previews it', async ({ page }) => {
+  await page.goto('/admin/quote-generator.html', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.day-block')).toHaveCount(1);
+  await page.locator('#clientName').fill('Meera & Arjun');
+  await page.locator('#eventType').selectOption('Wedding');
+  await page.locator('#pricingModel').selectOption('flat');
+  await page.locator('#flatRate').fill('7000');
+  await page.locator('[data-field="date"]').evaluate(input => {
+    if (input._flatpickr) input._flatpickr.setDate('2027-05-20', true);
+    else { input.value = '2027-05-20'; input.dispatchEvent(new Event('change', { bubbles: true })); }
+  });
+  await page.locator('[data-field="eventName"]').fill('Sangeet');
+  await page.locator('[data-field="eventDuration"]').fill('4 hours');
+  await page.locator('[data-field="eventNotes"]').fill('7:00 PM – 11:00 PM');
+  await page.locator('[data-field="eventPhotos"]').fill('200');
+  await page.locator('#delDrone').check();
+  await page.locator('#travelType').selectOption('fixed');
+  await page.locator('#travelAmount').fill('500');
+  await page.locator('#validity').fill('Valid for 14 days');
+  await page.locator('#extraNotes').fill('Venue parking to be provided for the team.');
+  await page.locator('#proposalPageBtn').click();
+
+  await expect(page).toHaveURL(/proposal-builder\.html$/);
+  await expect(page.locator('#names')).toHaveValue('Meera & Arjun');
+  await expect(page.locator('#price')).toHaveValue('7500');
+  await expect(page.locator('#events .item')).toHaveCount(1);
+  await expect(page.locator('#events [data-k="start"]')).toHaveValue('19:00');
+  await expect(page.locator('#slug')).toHaveValue(/^meera-arjun-[a-z0-9]{10}$/);
+  await expect(page.locator('#drone')).toBeChecked();
+
+  const frame = page.frameLocator('#preview');
+  await expect(frame.locator('h1')).toHaveText('Meera & Arjun');
+  await expect(frame.locator('.extra h3')).toHaveText('Drone coverage');
+
+  // Price breakdown, add-ons, terms and expiry come across from the quote.
+  await expect(frame.locator('.total')).toHaveText('$7,500');
+  await expect(frame.locator('.sums')).toContainText('Package rate, all-inclusive coverage');
+  await expect(frame.locator('.sums')).toContainText('Travel & accommodation');
+  await expect(frame.locator('.sums')).toContainText('$150/hour');
+  await expect(page.locator('#breakdownCheck')).toHaveText('The lines add up to the price ($7,500).');
+  const terms = frame.locator('.tlist dt');
+  await expect(terms).toContainText(['Proposal valid until', 'Delivery timeline', 'Payment details', 'Data handling & RAW delivery', 'Final deliverables & online gallery', 'Other terms']);
+  await expect(frame.locator('.tlist')).toContainText('Venue parking to be provided for the team.');
+  await expect(frame.locator('.held')).toContainText('held for you until');
+
+  // Editing the form redraws the preview; adding an event makes it a two-event page.
+  await page.locator('#price').fill('8500');
+  await expect(frame.locator('.total')).toHaveText('$8,500');
+  await expect(page.locator('#breakdownCheck')).toHaveText('The lines add up to $7,500, but the price is $8,500.');
+  await page.locator('#addEvent').click();
+  await page.locator('#events .item').nth(1).locator('[data-k="name"]').fill('Reception');
+  await page.locator('#events .item').nth(1).locator('[data-k="date"]').fill('2027-05-21');
+  await expect(frame.locator('.chapter')).toHaveCount(2);
+  await expect(frame.locator('.hero .sub')).toHaveText('Two days, two ceremonies, one story');
+
+  // Removing the first event keeps the second one's details.
+  await page.locator('#events .item').nth(0).locator('[data-act="remove"]').click();
+  await expect(page.locator('#events [data-k="name"]')).toHaveValue('Reception');
+  await expect(frame.locator('.chapter h3')).toHaveText(['Reception']);
+
+  const file = JSON.parse(await page.locator('#json').inputValue());
+  expect(file.names).toBe('Meera & Arjun');
+  expect(file.events).toHaveLength(1);
+  expect(file.price).toBe(8500);
+});

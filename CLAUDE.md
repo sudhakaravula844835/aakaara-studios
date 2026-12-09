@@ -282,6 +282,12 @@ Footer "Connect" links have inline SVG icons:
 - Delete uses two-click confirm: first click shows "Sure?", auto-reverts after 5s, second click within 5s confirms deletion
 - Calendar visualization with event date indicators
 
+## Client Proposals (`/proposals/<code>`)
+
+One template for every client proposal: `proposals/proposal.html` + `proposal.css` + `proposal.js`. `_redirects` rewrites `/proposals/:slug` to the template, which loads `proposals/clients/<slug>/proposal.json` (locally: `/proposals/proposal.html?p=<slug>`). Sections adapt to the file: one event or many, films or none, extras or none; wording, totals and the day strip are computed. Events without `images` get photos from `proposals/library/` by `type` (or keywords in the name); without a client `hero`, a faceless scene is used so another couple never sits under the client's names. Client photos go in the client folder and are referenced by bare file name. `validUntil` shows a "held until" line, then an expired notice. Price: `price`, optional `standardRate` (introductory), `priceBreakdown` and `addons` (`[label, amount]` pairs), `priceNotes`. A `terms` array (`{title, text}`) adds a Booking terms section, with "valid until" and the delivery time added automatically. The Quote Generator's `proposalPricingAndTerms()` words these the way its PDF does. Kept out of search (meta robots, `X-Robots-Tag`, robots.txt); the random 10-character code in the slug (50 bits) stops guessing — the names alone don't find a page.
+
+Made with `admin/proposal-builder.html` (Quote Generator → **Proposal Page** fills it from the current quote); it previews live and downloads `proposal.json`. Tests: `proposal.spec.js`.
+
 ## Business Card (`tools/business-card.html`)
 
 - Dark cinematic design (01 — Dark Cinematic palette)

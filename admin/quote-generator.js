@@ -455,6 +455,52 @@ function getEngagementPriceLabel(pricing) {
   return pricing.engagementPending ? 'Fee TBD' : `$${pricing.engagementFee.toLocaleString()}`;
 }
 
+// The price breakdown, add-ons and booking terms of this quote, worded as the PDF
+// words them, for the client proposal page (admin/proposal-builder.html).
+function proposalPricingAndTerms(pricing, inputs) {
+  const usd = n => `$${Number(n).toLocaleString()}`;
+  const priceBreakdown = [];
+  if (pricing.model === 'hourly') {
+    pricing.dayBreakdown.forEach(d => {
+      if (d.hours) priceBreakdown.push([`${d.label} · ${d.hours} ${d.hours === 1 ? 'hour' : 'hours'} × ${usd(pricing.hourlyRate)}`, usd(d.amount)]);
+    });
+  } else {
+    priceBreakdown.push(['Package rate, all-inclusive coverage', usd(pricing.baseTotal)]);
+  }
+  if (inputs.travelType === 'fixed') priceBreakdown.push(['Travel & accommodation', usd(pricing.travelAmount)]);
+  else if (inputs.travelType === 'separate') priceBreakdown.push(['Travel & accommodation', 'Calculated separately']);
+  else if (inputs.travelType === 'included') priceBreakdown.push(['Travel & accommodation', 'Included']);
+  if (inputs.livestreamSelected && !pricing.livestreamPending) priceBreakdown.push(['Livestream', usd(pricing.livestreamFee)]);
+  if (pricing.engagementFee) priceBreakdown.push(['Engagement / pre-wedding session', usd(pricing.engagementFee)]);
+
+  const addons = [];
+  if ($('delAddlHours').checked) {
+    addons.push(['Extra coverage, 2 hours shared across all events', 'Complimentary']);
+    addons.push(['Further coverage after the complimentary hours', `${usd(getOvertimeRate())}/hour`]);
+  }
+  if (pricing.livestreamPending) addons.push(['Livestream', 'Fee quoted separately']);
+  if ($('delRush').checked) {
+    const fee = parseFloat($('delRushFee').value);
+    addons.push(['Rush / priority delivery', fee > 0 ? usd(fee) : 'Fee to be confirmed']);
+  }
+  if ($('delEngagement').checked && !pricing.engagementFee) addons.push(['Engagement / pre-wedding session', pricing.engagementPending ? 'Fee quoted separately' : getEngagementPriceLabel(pricing)]);
+
+  const priceNotes = [];
+  if (pricing.livestreamPending) priceNotes.push('The livestream fee is quoted separately and is not included in this total.');
+  if (pricing.engagementPending) priceNotes.push('The engagement session fee is quoted separately and is not included in this total.');
+  if ($('delEngagement').checked && $('delEngagementOutsideNyc').checked) priceNotes.push(`${ENGAGEMENT_TRAVEL_NOTE}.`);
+
+  const terms = [{ title: 'Payment details', text: 'Deposit and remaining payment details will be shared in the contract after the final quote is agreed.' }];
+  const text = id => $(id).value.trim();
+  if (text('dataHandling')) terms.push({ title: 'Data handling & RAW delivery', text: text('dataHandling') });
+  if (text('galleryDelivery')) terms.push({ title: 'Final deliverables & online gallery', text: text('galleryDelivery') });
+  if (text('customNotes')) terms.push({ title: 'Custom deliverable notes', text: text('customNotes') });
+  if (text('extraNotes')) terms.push({ title: 'Other terms', text: text('extraNotes') });
+
+  const standardRate = $('showIntro').checked ? text('standardRate') : '';
+  return { priceBreakdown, addons, priceNotes, terms, standardRate };
+}
+
 const ENGAGEMENT_TRAVEL_NOTE = 'Shoot outside NYC: client covers travel & accommodation, same as the wedding';
 
 function getEngagementDetail() {
@@ -1334,6 +1380,14 @@ function init() {
   // Board is the real CRM now (Supabase-backed, replacing the old
   // localStorage admin/dashboard.html) — its Dashboard tab is the landing view.
   $('dashboardBtn').addEventListener('click', () => { window.location.href = '../board/index.html'; });
+  // Hand the current quote to the Proposal Builder, which turns it into a client page.
+  $('proposalPageBtn').addEventListener('click', () => {
+    saveDraftNow();
+    const inputs = getPricingInputs();
+    const pricing = calculatePricingSummary(getDays(), inputs);
+    writeStorage('aakaaraProposalFromQuote', { draft: collectDraftState(), total: pricing.total, ...proposalPricingAndTerms(pricing, inputs), at: Date.now() });
+    window.location.href = 'proposal-builder.html?fromQuote=1';
+  });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closePreview(); });
   loadFromUrlParams();
 }

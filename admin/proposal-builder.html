@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Proposal Builder — Aakaara Studios</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Outfit:wght@200;300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="proposal-builder.css">
+</head>
+<body>
+
+<header id="topbar">
+  <div class="topbar-brand">Aakaara Studios</div>
+  <div class="topbar-title">Proposal Builder</div>
+  <div class="topbar-actions">
+    <button type="button" id="backBtn">Quote Generator</button>
+    <button type="button" id="importQuoteBtn">Fill from quote</button>
+    <label class="btn-like" for="openFile">Open proposal file</label>
+    <input type="file" id="openFile" accept="application/json,.json" hidden>
+    <button type="button" id="newBtn">New</button>
+  </div>
+</header>
+
+<div id="layout">
+  <form id="builder" autocomplete="off" novalidate>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section class="pb-section">
+      <h2>01 — Client</h2>
+      <div class="row row-2">
+        <label>Names on the page<input id="names" placeholder="Sameeksha & Aman"></label>
+        <label>Page label
+          <input id="label" list="labelList" placeholder="Wedding proposal">
+          <datalist id="labelList">
+            <option value="Wedding proposal"><option value="Engagement proposal"><option value="Maternity session proposal">
+            <option value="Portrait session proposal"><option value="Event proposal"><option value="Housewarming proposal">
+          </datalist>
+        </label>
+      </div>
+      <div class="row row-2">
+        <label>Greeting<input id="greeting" placeholder="Dear Sameeksha and Aman,"></label>
+        <label>Events are called
+          <select id="noun">
+            <option value="event">events</option>
+            <option value="ceremony">ceremonies</option>
+            <option value="session">sessions</option>
+          </select>
+        </label>
+      </div>
+      <label>Line under the names <span class="hint">Leave blank to write it from the events, e.g. “Three days, five ceremonies, one story”.</span><input id="subtitle"></label>
+      <label>Opening line on the photo<textarea id="intro" rows="2" placeholder="We would love to photograph and film your wedding…"></textarea></label>
+      <label>Letter <span class="hint">A blank line starts a new paragraph. Leave empty to skip the letter.</span><textarea id="letter" rows="5"></textarea></label>
+    </section>
+
+    <section class="pb-section">
+      <h2>02 — Events</h2>
+      <p class="hint">Add only the events you’re covering. Photos for each event come from the library by type; custom photos can be added to the file afterwards.</p>
+      <div id="events"></div>
+      <button type="button" class="btn-ghost" id="addEvent">+ Add event</button>
+    </section>
+
+    <section class="pb-section">
+      <h2>03 — Films</h2>
+      <p class="hint">Leave empty for a photography-only proposal.</p>
+      <div id="films"></div>
+      <div class="btn-row">
+        <button type="button" class="btn-ghost" id="addFilm">+ Add film</button>
+        <button type="button" class="btn-ghost" id="addEventFilms">+ A short film for each event</button>
+      </div>
+      <label>Sample film to show
+        <select id="sample">
+          <option value="">None</option>
+          <option value="pooja-amit-wedding">Pooja &amp; Amit — Wedding</option>
+          <option value="pradyumn-anusha-wedding">Pradyumn &amp; Anusha — Wedding</option>
+          <option value="rohith-harshitha-wedding">Rohith &amp; Harshitha — Wedding</option>
+          <option value="abhinav-megha-wedding">Abhinav &amp; Megha — Wedding</option>
+          <option value="vyshnavi-daniel">Vyshnavi &amp; Daniel — Engagement</option>
+          <option value="rupa-housewarming">Rupa — Housewarming</option>
+          <option value="first-birthday">First Birthday</option>
+          <option value="sarayu-sweet-16">Sarayu — Sweet 16</option>
+        </select>
+      </label>
+    </section>
+
+    <section class="pb-section">
+      <h2>04 — Also included</h2>
+      <div class="row row-2">
+        <label class="check"><input type="checkbox" id="drone"> Drone coverage, where permitted</label>
+        <label class="check"><input type="checkbox" id="live"> Livestream</label>
+      </div>
+      <label id="liveEventWrap" hidden>Livestream of
+        <select id="liveEvent"></select>
+      </label>
+      <div id="customExtras"></div>
+      <button type="button" class="btn-ghost" id="addExtra">+ Add something else</button>
+    </section>
+
+    <section class="pb-section">
+      <h2>05 — Price</h2>
+      <div class="row row-3">
+        <label>Price ($)<input id="price" type="number" min="0" step="50" inputmode="decimal"></label>
+        <label>Delivery<input id="delivery" placeholder="3–4 weeks after the wedding"></label>
+        <label>Held until<input id="validUntil" type="date"></label>
+      </div>
+      <label>Note under the price <span class="hint">Leave blank for the standard line.</span><textarea id="priceNote" rows="2"></textarea></label>
+      <label>Standard rate <span class="hint">Fill in to show the price as an introductory rate, e.g. $12,500.</span><input id="standardRate"></label>
+
+      <h3 class="sub-h">How the price adds up</h3>
+      <div id="breakdown"></div>
+      <p id="breakdownCheck" class="hint"></p>
+      <button type="button" class="btn-ghost" id="addBreakdown">+ Add line</button>
+
+      <h3 class="sub-h">Coverage &amp; add-ons <span class="hint">not in the total</span></h3>
+      <div id="addons"></div>
+      <button type="button" class="btn-ghost" id="addAddon">+ Add line</button>
+
+      <label>Price notes <span class="hint">One per line, e.g. fees quoted separately.</span><textarea id="priceNotes" rows="2"></textarea></label>
+    </section>
+
+    <section class="pb-section">
+      <h2>06 — Booking terms</h2>
+      <p class="hint">Shown below the price. “Held until” and the delivery time are added on their own.</p>
+      <div id="terms"></div>
+      <div class="btn-row">
+        <button type="button" class="btn-ghost" id="addTerm">+ Add term</button>
+        <button type="button" class="btn-ghost" id="addStandardTerms">+ Standard terms</button>
+      </div>
+    </section>
+
+    <section class="pb-section">
+      <h2>07 — Link</h2>
+      <div class="row row-2">
+        <label>Link code<input id="slug" pattern="[a-z0-9-]+"></label>
+        <div class="slug-actions"><button type="button" class="btn-ghost" id="newCode">New code</button></div>
+      </div>
+      <p class="link-line">Link: <a id="linkOut" target="_blank" rel="noopener"></a></p>
+    </section>
+
+    <section class="pb-section">
+      <h2>08 — Publish</h2>
+      <ol class="publish-steps">
+        <li>Check the preview on the right, on a phone width too.</li>
+        <li>Download the proposal file and put it in <code id="folderOut"></code> in the website folder, or send it to Claude.</li>
+        <li>Deploy the site. The link above then works for the client.</li>
+      </ol>
+      <div class="btn-row">
+        <button type="button" class="btn-gold" id="downloadBtn">Download proposal file</button>
+        <button type="button" class="btn-ghost" id="copyBtn">Copy file text</button>
+        <button type="button" class="btn-ghost" id="phoneBtn">Phone preview</button>
+      </div>
+      <details>
+        <summary>Edit the file directly</summary>
+        <p class="hint">For custom photos, film thumbnails and anything the form doesn’t cover. Apply to update the form and preview.</p>
+        <textarea id="json" rows="16" spellcheck="false"></textarea>
+        <button type="button" class="btn-ghost" id="applyJson">Apply</button>
+      </details>
+    </section>
+  </form>
+
+  <aside id="previewPane">
+    <iframe id="preview" title="Proposal preview" src="/proposals/proposal.html?preview"></iframe>
+  </aside>
+</div>
+
+<template id="eventRow">
+  <div class="item">
+    <div class="row row-4">
+      <label>Date<input data-k="date" type="date"></label>
+      <label>Event<input data-k="name" placeholder="Haldi"></label>
+      <label>Starts<input data-k="start" type="time"></label>
+      <label>Ends<input data-k="end" type="time"></label>
+    </div>
+    <div class="row row-2">
+      <label>Photos<input data-k="photos" type="number" min="0" step="10" inputmode="numeric"></label>
+      <label>Photo set
+        <select data-k="type">
+          <option value="">Match the name</option>
+          <option value="mehendi">Mehendi</option><option value="haldi">Haldi</option>
+          <option value="pellikuthuru">Pellikuthuru / Pellikoduku</option><option value="wedding">Wedding / Pelli</option>
+          <option value="reception">Reception / Sangeet</option><option value="engagement">Engagement</option>
+          <option value="maternity">Maternity</option><option value="housewarming">Housewarming</option>
+          <option value="celebration">Celebration</option>
+        </select>
+      </label>
+      <label>Day label <span class="hint">if no date</span><input data-k="day" placeholder="13th"></label>
+      <label>Hours <span class="hint">if no times</span><input data-k="hours" type="number" min="0" step="0.5"></label>
+    </div>
+    <label>Description <span class="hint">blank = the library’s line for this kind of event</span><input data-k="text"></label>
+    <div class="item-actions">
+      <button type="button" class="btn-sm" data-act="up" aria-label="Move up">↑</button>
+      <button type="button" class="btn-sm" data-act="down" aria-label="Move down">↓</button>
+      <button type="button" class="btn-sm danger" data-act="remove">Remove</button>
+    </div>
+  </div>
+</template>
+
+<template id="filmRow">
+  <div class="item">
+    <div class="row row-4">
+      <label>Film<input data-k="name" placeholder="Wedding highlight film"></label>
+      <label>Kind
+        <select data-k="kind">
+          <option value="event">Film of one event</option>
+          <option value="feature">Main film, whole celebration</option>
+          <option value="teaser">Teaser</option>
+        </select>
+      </label>
+      <label>Min (minutes)<input data-k="min" type="number" min="0" step="1"></label>
+      <label>Max (minutes)<input data-k="max" type="number" min="0" step="1"></label>
+    </div>
+    <div class="row row-2">
+      <label>Event<select data-k="event"></select></label>
+      <label>Short note<input data-k="note" placeholder="Morning of the 13th"></label>
+    </div>
+    <div class="item-actions">
+      <button type="button" class="btn-sm danger" data-act="remove">Remove</button>
+    </div>
+  </div>
+</template>
+
+<template id="extraRow">
+  <div class="item">
+    <div class="row row-2">
+      <label>Title<input data-k="title" placeholder="Second photographer"></label>
+      <label>Line in the summary<input data-k="sum" placeholder="included"></label>
+    </div>
+    <label>Description<input data-k="text"></label>
+    <div class="item-actions"><button type="button" class="btn-sm danger" data-act="remove">Remove</button></div>
+  </div>
+</template>
+
+<template id="pairRow">
+  <div class="item pair">
+    <div class="row row-pair">
+      <label>Line<input data-k="0"></label>
+      <label>Amount<input data-k="1" placeholder="$2,400"></label>
+      <div class="item-actions"><button type="button" class="btn-sm danger" data-act="remove" aria-label="Remove line">×</button></div>
+    </div>
+  </div>
+</template>
+
+<template id="termRow">
+  <div class="item">
+    <label>Title<input data-k="title" placeholder="Payment details"></label>
+    <label>Text<textarea data-k="text" rows="3"></textarea></label>
+    <div class="item-actions"><button type="button" class="btn-sm danger" data-act="remove">Remove</button></div>
+  </div>
+</template>
+
+<script type="module" src="proposal-builder.js"></script>
+</body>
+</html>

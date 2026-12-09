@@ -2,5 +2,6 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 Disallow: /board/
+Disallow: /proposals/
 
 Sitemap: https://aakaarastudios.com/sitemap.xml

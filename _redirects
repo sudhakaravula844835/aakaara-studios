@@ -49,6 +49,7 @@ https://www.aakaarastudiosnyc.com/*  https://aakaarastudios.com/:splat  301!
 /video-assets.test.js      /404.html  404!
 /video-focus-rail.test.js  /404.html  404!
 /prewedding-film.spec.js   /404.html  404!
+/proposal.spec.js          /404.html  404!
 /services-spiral.cases.js  /404.html  404!
 /services-spiral.spec.js   /404.html  404!
 /services-spiral.webkit.spec.js  /404.html  404!
@@ -90,4 +91,6 @@ https://www.aakaarastudiosnyc.com/*  https://aakaarastudios.com/:splat  301!
 # END GENERATED FILM ROUTES
 
 /films/:slug          /films/watch.html?v=:slug  200
+# Client proposals: one template, data in /proposals/clients/<slug>/proposal.json
+/proposals/:slug      /proposals/proposal.html   200
 /*                    /404.html                404
