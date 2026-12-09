@@ -453,6 +453,8 @@
     if (sameLen) rows.push(['Event films', `${eventFilms.length} films, ${len(eventFilms[0])} each`]);
     m.films.forEach(f => { if (!(sameLen && eventFilms.includes(f))) rows.push([f.name, f.teaser ? '1' : len(f)]); });
     if (m.totalPhotos) rows.push(['Edited photographs', String(m.totalPhotos)]);
+    // Deliverables without a section of their own (RAW images, online gallery, sneak peek).
+    if (Array.isArray(r.keep)) r.keep.forEach(row => { if (Array.isArray(row)) rows.push(row.map(String)); });
     m.extras.forEach(x => rows.push(x.summary));
     if (r.delivery) rows.push(['Delivery', r.delivery]);
     return rows;

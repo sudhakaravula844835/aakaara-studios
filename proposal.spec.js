@@ -208,3 +208,78 @@ test('the builder fills a proposal from the quote generator and previews it', as
   await expect(frame.locator('.total')).toHaveText('$9,000');
   await expect(page.locator('#breakdownCheck')).toHaveText('The lines add up to $2,800, but the price is $9,000.');
 });
+
+test('deliverables add films, extras, add-ons and terms, as in the quote generator', async ({ page }) => {
+  await page.goto('/admin/proposal-builder.html');
+  await page.evaluate(() => localStorage.removeItem('aakaaraProposalBuilder'));
+  await page.reload();
+  const frame = page.frameLocator('#preview');
+  await page.locator('#names').fill('Meera & Arjun');
+  const day = page.locator('#days .day-block').first();
+  await day.locator('[data-d="date"]').fill('2027-05-20');
+  await day.locator('[data-k="name"]').fill('Wedding');
+  await day.locator('[data-k="start"]').fill('08:00');
+  await day.locator('[data-k="end"]').fill('16:00');
+  await page.locator('#hourlyRate').fill('400');
+  await expect(page.locator('#price')).toHaveValue('3200');
+
+  // A new proposal starts with the quote generator's defaults.
+  await expect(page.locator('#delEdited')).toBeChecked();
+  await expect(page.locator('#delGallery')).toBeChecked();
+  await expect(page.locator('#delAddlHours')).toBeChecked();
+  await expect(page.locator('#dataHandling')).toHaveValue(/two external SSDs/);
+  await expect(frame.locator('.tlist dt')).toContainText(['Payment details', 'Data handling & RAW delivery', 'Final deliverables & online gallery']);
+  await expect(frame.locator('.sums')).toContainText('$150/hour');
+
+  // Film boxes add and remove films.
+  await page.locator('#delHighlight').check();
+  await expect(page.locator('#films [data-k="name"]')).toHaveValue('Highlight film');
+  await expect(frame.locator('.film')).toHaveCount(1);
+  await page.locator('#delHighlight').uncheck();
+  await expect(page.locator('#films .item')).toHaveCount(0);
+  await expect(frame.locator('.films')).toHaveCount(0);
+
+  // RAW images and the second shooter show on the page.
+  await page.locator('#delRaw').check();
+  await expect(frame.locator('.sums')).toContainText('RAW images');
+  await page.locator('#delSecondShooter').check();
+  await expect(frame.locator('.extra h3')).toHaveText(['Second photographer']);
+
+  // Livestream: no fee = quoted separately; a fee is added to the price.
+  await page.locator('#live').check();
+  await expect(page.locator('#delLiveFee')).toBeVisible();
+  await expect(frame.locator('.sums')).toContainText('Fee quoted separately');
+  await page.locator('#delLiveFee').fill('300');
+  await expect(page.locator('#price')).toHaveValue('3500');
+  await expect(frame.locator('.total')).toHaveText('$3,500');
+
+  // A charged engagement session with a fee is added too.
+  await page.locator('#delEngagement').check();
+  await page.locator('#delEngagementPricing').selectOption('charged');
+  await page.locator('#delEngagementFee').fill('500');
+  await expect(page.locator('#price')).toHaveValue('4000');
+  await page.locator('#delRush').check();
+  await expect(frame.locator('.sums')).toContainText('Rush / priority delivery');
+
+  // The lists below show only what was added by hand.
+  await expect(page.locator('#addons .item')).toHaveCount(0);
+  const file = JSON.parse(await page.locator('#json').inputValue());
+  expect(file.deliverables).toMatchObject({ raw: true, second: true, liveFee: 300, engagement: true, engagementFee: 500, rush: true });
+  expect(file.priceBreakdown).toEqual([
+    ['May 20 · 8 hours × $400', '$3,200'], ['Livestream', '$300'], ['Engagement / pre-wedding session', '$500'],
+  ]);
+});
+
+test('a proposal made before the deliverables section comes back out of the builder unchanged', async ({ page, request }) => {
+  const original = await (await request.get('/proposals/clients/sameeksha-aman-38m42aw98j/proposal.json')).json();
+  await page.goto('/admin/proposal-builder.html');
+  await page.locator('#json').evaluate((el, v) => { el.closest('details').open = true; el.value = v; }, JSON.stringify(original));
+  await page.locator('#applyJson').click();
+  await expect(page.locator('#status')).toHaveText('Applied.');
+  await expect(page.locator('#delTeaser')).toBeChecked();
+  await expect(page.locator('#delDoc')).toBeChecked();
+  await expect(page.locator('#drone')).toBeChecked();
+  await expect(page.locator('#live')).toBeChecked();
+  const sort = v => Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sort(v[k])])) : v;
+  expect(sort(JSON.parse(await page.locator('#json').inputValue()))).toEqual(sort(original));
+});

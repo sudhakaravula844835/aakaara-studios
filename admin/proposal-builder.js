@@ -50,6 +50,120 @@ const STANDARD_TERMS = [
   { title: 'Final deliverables & online gallery', text: 'All final edited photographs and films will be delivered through a private, password-protected online gallery. The gallery link and password will be shared with the client once the deliverables are ready, within the delivery timeline specified in this quote.' },
 ];
 
+const PAYMENT_TERM = STANDARD_TERMS[0];
+const DEFAULT_DATA_HANDLING = STANDARD_TERMS[1].text;
+const DEFAULT_GALLERY_DELIVERY = STANDARD_TERMS[2].text;
+const ENGAGEMENT_TRAVEL_NOTE = 'Shoot outside NYC: client covers travel & accommodation, same as the wedding.';
+
+// ── deliverables, as in the quote generator ─────────────────────────
+// Stored in proposal.json as `deliverables`; the page doesn't read it. The builder
+// turns it into films, "Also included" cards, summary rows, price lines, add-ons,
+// price notes and booking terms. Files made before this section have no
+// `deliverables`: their lines are left exactly as they are until the section is edited.
+const DEL_CHECKS = {
+  delEdited: 'edited', delRaw: 'raw', delGallery: 'gallery', delSneakPeek: 'sneakPeek',
+  delSecondShooter: 'second', delEngagement: 'engagement', delEngagementOutsideNyc: 'engagementOutsideNyc',
+  delAddlHours: 'addlHours', delRush: 'rush',
+};
+const DEL_VALUES = {
+  delLiveFee: 'liveFee', delEngagementNotes: 'engagementNotes', delEngagementPricing: 'engagementPricing',
+  delEngagementFee: 'engagementFee', delAddlHoursRate: 'addlRate', delRushFee: 'rushFee',
+  customNotes: 'customNotes', dataHandling: 'dataHandling', galleryDelivery: 'galleryDelivery',
+};
+const DEFAULT_DELIVERABLES = {
+  edited: true, gallery: true, addlHours: true, addlRate: 150, engagementPricing: 'complimentary',
+  dataHandling: DEFAULT_DATA_HANDLING, galleryDelivery: DEFAULT_GALLERY_DELIVERY,
+};
+const newProposal = () => ({
+  events: [{}], terms: [PAYMENT_TERM], delivery: '10–12 weeks after the wedding',
+  pricing: { model: 'hourly', travelType: 'none' }, deliverables: { ...DEFAULT_DELIVERABLES },
+});
+
+// The four film boxes add and remove these films (recognised again by filmKind).
+const filmFor = (kind, isWedding = true) => ({
+  teaser: { name: isWedding ? 'Wedding film teaser' : 'Teaser', note: 'A first look, made to share', min: 1, max: 2, teaser: true },
+  highlight: { name: 'Highlight film', note: 'The best of every event, in one film', min: 3, max: 5, feature: true, covers: 'all' },
+  doc: { name: isWedding ? 'Documentary wedding film' : 'Documentary film', note: 'The whole story, told in full', min: 8, max: 10, feature: true, covers: 'all', chip: 'Documentary film' },
+  traditional: { name: 'Traditional video', note: 'Full-length coverage of the ceremonies', feature: true, covers: 'all', length: 'Full length' },
+}[kind]);
+// Films made before the boxes existed are recognised by name.
+const filmKind = f => (f.teaser ? 'teaser' : /documentary/i.test(f.name) ? 'doc' : /traditional/i.test(f.name) ? 'traditional' : /highlight/i.test(f.name) ? 'highlight' : '');
+
+export function deliverableLines(del, { live = false, hasPhotos = false } = {}) {
+  const out = { keep: [], extras: [], priceLines: [], addons: [], priceNotes: [], terms: [] };
+  if (!del) return out;
+  const fee = v => (Number(v) > 0 ? Number(v) : 0);
+  if (del.edited && !hasPhotos) out.keep.push(['Edited photographs', 'professional colour grading']);
+  if (del.raw) out.keep.push(['RAW images', 'full set delivered']);
+  if (del.gallery) out.keep.push(['Online gallery', 'private link, downloads enabled']);
+  if (del.sneakPeek) out.keep.push(['Sneak peek', '5–10 photos within 48 hours']);
+  if (del.second) out.extras.push({ title: 'Second photographer', text: 'A second photographer, so we catch both sides of every moment.', summary: ['Second photographer', 'included'] });
+  if (live) {
+    if (fee(del.liveFee)) out.priceLines.push(['Livestream', usd(fee(del.liveFee))]);
+    else {
+      out.addons.push(['Livestream', 'Fee quoted separately']);
+      out.priceNotes.push('The livestream fee is quoted separately and is not included in this total.');
+    }
+  }
+  if (del.engagement) {
+    const charged = del.engagementPricing === 'charged';
+    const f = fee(del.engagementFee);
+    out.extras.push({
+      title: 'Engagement session',
+      text: del.engagementNotes || 'A pre-wedding couple shoot, before the big day.',
+      summary: ['Engagement session', !charged ? 'complimentary' : f ? usd(f) : 'quoted separately'],
+    });
+    if (charged && f) out.priceLines.push(['Engagement / pre-wedding session', usd(f)]);
+    else if (charged) {
+      out.addons.push(['Engagement / pre-wedding session', 'Fee quoted separately']);
+      out.priceNotes.push('The engagement session fee is quoted separately and is not included in this total.');
+    } else out.addons.push(['Engagement / pre-wedding session', 'Complimentary']);
+    if (del.engagementOutsideNyc) out.priceNotes.push(ENGAGEMENT_TRAVEL_NOTE);
+  }
+  if (del.addlHours) {
+    out.addons.push(['Extra coverage, 2 hours shared across all events', 'Complimentary']);
+    out.addons.push(['Further coverage after the complimentary hours', `${usd(fee(del.addlRate) || 150)}/hour`]);
+  }
+  if (del.rush) out.addons.push(['Rush / priority delivery', fee(del.rushFee) ? usd(fee(del.rushFee)) : 'Fee to be confirmed']);
+  if (del.dataHandling) out.terms.push({ title: 'Data handling & RAW delivery', text: del.dataHandling });
+  if (del.galleryDelivery) out.terms.push({ title: 'Final deliverables & online gallery', text: del.galleryDelivery });
+  if (del.customNotes) out.terms.push({ title: 'Custom deliverable notes', text: del.customNotes });
+  return out;
+}
+const sameRow = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const without = (list, auto) => (list || []).filter(x => !auto.some(y => sameRow(x, y)));
+
+function readDeliverables() {
+  const del = {};
+  Object.entries(DEL_CHECKS).forEach(([id, k]) => { del[k] = $(id).checked; });
+  Object.entries(DEL_VALUES).forEach(([id, k]) => { del[k] = $(id).type === 'number' ? num($(id).value) : $(id).value.trim(); });
+  Object.keys(del).forEach(k => { if (del[k] === false || del[k] === '') delete del[k]; });
+  return del;
+}
+function fillDeliverables(del) {
+  Object.entries(DEL_CHECKS).forEach(([id, k]) => { $(id).checked = !!del?.[k]; });
+  Object.entries(DEL_VALUES).forEach(([id, k]) => { $(id).value = del?.[k] ?? ''; });
+  if (!$('delEngagementPricing').value) $('delEngagementPricing').value = 'complimentary';
+}
+function toggleDeliverableFields() {
+  $('delLiveFeeWrap').hidden = !$('live').checked;
+  $('delEngagementNotes').hidden = !$('delEngagement').checked;
+  $('delEngagementOptions').hidden = !$('delEngagement').checked;
+  $('delEngagementFeeWrap').hidden = $('delEngagementPricing').value !== 'charged';
+  $('delAddlHoursRateWrap').hidden = !$('delAddlHours').checked;
+  $('delRushFeeWrap').hidden = !$('delRush').checked;
+  // A film box is ticked while its film is in the list.
+  const kinds = new Set([...$('films').children].map(r => r.dataset.del).filter(Boolean));
+  document.querySelectorAll('[data-film]').forEach(cb => { cb.checked = kinds.has(cb.dataset.film); });
+}
+function toggleFilm(kind, on) {
+  if (on) {
+    const row = addRow('films', 'filmRow', filmRowValues(filmFor(kind, /wedding/i.test($('eventType').value || $('label').value || 'wedding'))));
+    row.dataset.del = kind;
+  } else [...$('films').children].filter(r => r.dataset.del === kind).forEach(r => r.remove());
+}
+const filmRowValues = f => ({ ...f, kind: f.feature ? 'feature' : f.teaser ? 'teaser' : 'event' });
+
 const pairs = id => [...$(id).children]
   .map(row => [row.querySelector('[data-k="0"]').value.trim(), row.querySelector('[data-k="1"]').value.trim()])
   .filter(([a, b]) => a || b);
@@ -78,7 +192,8 @@ function readForm() {
 
   const oldFilms = data.films || [];
   d.films = [...$('films').children].map(row => {
-    const prev = oldFilms[Number(row.dataset.i)] || {};
+    // A film just added by a box starts from that film's details (length, chip…).
+    const prev = oldFilms[Number(row.dataset.i)] || (row.dataset.del ? filmFor(row.dataset.del) : {});
     const f = { ...prev };
     const v = k => row.querySelector(`[data-k="${k}"]`).value.trim();
     f.name = v('name'); f.note = v('note'); f.min = num(v('min')); f.max = num(v('max'));
@@ -101,9 +216,17 @@ function readForm() {
       ...(prevLive || {}), type: 'livestream',
       title: ev ? `Livestream of the ${ev}` : 'Livestream',
       events: ev ? [ev] : 'all',
-      summary: ['Livestream', ev || 'ceremony'],
+      // Keep a hand-written summary while it is still the same livestream.
+      summary: prevLive?.summary && String(prevLive.events) === String(ev ? [ev] : 'all') ? prevLive.summary : ['Livestream', ev || 'ceremony'],
     });
   }
+  // Deliverables: null for files made before the section, so their lines stay as they were.
+  const del = data.deliverables ? readDeliverables() : null;
+  const hasPhotos = d.events.some(e => Number(e.photos) > 0);
+  const auto = deliverableLines(del, { live: $('live').checked, hasPhotos });
+  d.deliverables = del || '';
+  extras.push(...auto.extras);
+  d.keep = auto.keep;
   [...$('customExtras').children].forEach(row => {
     const v = k => row.querySelector(`[data-k="${k}"]`).value.trim();
     if (!v('title')) return;
@@ -114,17 +237,21 @@ function readForm() {
   if (!$('showIntro').checked) d.standardRate = '';
   const pricing = readPricing();
   d.pricing = pricing.model === 'custom' ? '' : prune({ ...pricing, extra: pairs('breakdown') });
-  if (pricing.model === 'custom') d.priceBreakdown = pairs('breakdown');
+  if (pricing.model === 'custom') d.priceBreakdown = [...auto.priceLines, ...pairs('breakdown')];
   else {
-    const calc = calcPricing(pricing, dayHours(), pairs('breakdown'));
+    const calc = calcPricing(pricing, dayHours(), [...auto.priceLines, ...pairs('breakdown')]);
     d.priceBreakdown = calc.lines;
     d.price = calc.total;
   }
-  d.addons = pairs('addons');
-  d.priceNotes = $('priceNotes').value.split('\n').map(l => l.trim()).filter(Boolean);
-  d.terms = [...$('terms').children]
+  d.addons = [...auto.addons, ...pairs('addons')];
+  d.priceNotes = [...auto.priceNotes, ...$('priceNotes').value.split('\n').map(l => l.trim()).filter(Boolean)];
+  // Payment details first, then the notes from Deliverables, then the other terms.
+  const manual = [...$('terms').children]
     .map(row => ({ title: row.querySelector('[data-k="title"]').value.trim(), text: row.querySelector('[data-k="text"]').value.trim() }))
     .filter(t => t.title || t.text);
+  const autoTitles = new Set(auto.terms.map(t => t.title));
+  const kept = manual.filter(t => !autoTitles.has(t.title));
+  d.terms = [...kept.filter(t => t.title === PAYMENT_TERM.title), ...auto.terms, ...kept.filter(t => t.title !== PAYMENT_TERM.title)];
   return prune(d);
 }
 
@@ -149,15 +276,24 @@ function fillForm() {
   if (!$('days').children.length) addDay();
   updateDays();
   $('films').textContent = '';
-  (data.films || []).forEach((f, i) => addRow('films', 'filmRow', {
-    ...f, kind: f.feature ? 'feature' : f.teaser ? 'teaser' : 'event',
-  }, i));
+  (data.films || []).forEach((f, i) => {
+    const row = addRow('films', 'filmRow', filmRowValues(f), i);
+    const kind = filmKind(f);
+    if (kind) row.dataset.del = kind;
+  });
+  // What the deliverables add is shown by the deliverables; the lists below show the rest.
+  const del = data.deliverables || null;
+  fillDeliverables(del);
+  const auto = deliverableLines(del, {
+    live: (data.extras || []).some(x => x.type === 'livestream'),
+    hasPhotos: (data.events || []).some(e => Number(e.photos) > 0),
+  });
   const extras = data.extras || [];
   $('drone').checked = extras.some(x => x.type === 'drone');
   const live = extras.find(x => x.type === 'livestream');
   $('live').checked = !!live;
   $('customExtras').textContent = '';
-  extras.filter(x => !x.type).forEach(x => addRow('customExtras', 'extraRow', { title: x.title, text: x.text, sum: x.summary?.[1] || '' }));
+  without(extras.filter(x => !x.type), auto.extras).forEach(x => addRow('customExtras', 'extraRow', { title: x.title, text: x.text, sum: x.summary?.[1] || '' }));
   refreshEventSelects(Array.isArray(live?.events) ? live.events[0] : '');
 
   const pr = data.pricing || { model: 'custom' };
@@ -168,13 +304,15 @@ function fillForm() {
   $('travelAmount').value = pr.travelAmount ?? '';
   $('showIntro').checked = !!data.standardRate;
   $('breakdown').textContent = '';
-  (data.pricing ? data.pricing.extra || [] : data.priceBreakdown || []).forEach(([a, b]) => addRow('breakdown', 'pairRow', { 0: a, 1: b }));
+  (data.pricing ? data.pricing.extra || [] : without(data.priceBreakdown, auto.priceLines)).forEach(([a, b]) => addRow('breakdown', 'pairRow', { 0: a, 1: b }));
   togglePricingFields();
   $('addons').textContent = '';
-  (data.addons || []).forEach(([a, b]) => addRow('addons', 'pairRow', { 0: a, 1: b }));
-  $('priceNotes').value = (data.priceNotes || []).join('\n');
+  without(data.addons, auto.addons).forEach(([a, b]) => addRow('addons', 'pairRow', { 0: a, 1: b }));
+  $('priceNotes').value = (data.priceNotes || []).filter(n => !auto.priceNotes.includes(n)).join('\n');
   $('terms').textContent = '';
-  (data.terms || []).forEach(t => addRow('terms', 'termRow', t));
+  const autoTitles = new Set(auto.terms.map(t => t.title));
+  (data.terms || []).filter(t => !autoTitles.has(t.title)).forEach(t => addRow('terms', 'termRow', t));
+  toggleDeliverableFields();
 }
 
 // ── pricing: hourly or package, as in the quote generator ──────────
@@ -245,8 +383,11 @@ function togglePricingFields() {
 // those lines from the list again, since they're worked out (else counted twice).
 const AUTO_LINE = /× \$|^Package rate|^Travel & accommodation$/;
 function switchPricingModel(model) {
+  const autoLines = deliverableLines(data.deliverables, {
+    live: $('live').checked, hasPhotos: (data.events || []).some(e => Number(e.photos) > 0),
+  }).priceLines;
   const lines = model === 'custom'
-    ? (data.pricing ? data.priceBreakdown || [] : pairs('breakdown'))
+    ? (data.pricing ? without(data.priceBreakdown, autoLines) : pairs('breakdown'))
     : pairs('breakdown').filter(([l]) => !AUTO_LINE.test(l));
   $('breakdown').textContent = '';
   lines.forEach(([a, b]) => addRow('breakdown', 'pairRow', { 0: a, 1: b }));
@@ -328,7 +469,7 @@ function addEventItem(block, values = {}, index = -1) {
   block.querySelector('.events-container').appendChild(item);
   return item;
 }
-const toMin = t => { const [h, m] = (t || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
+const toMin = t => { if (!t) return null; const [h, m] = t.split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
 function eventHours(item) {
   const v = k => item.querySelector(`[data-k="${k}"]`).value;
   const a = toMin(v('start')), b = toMin(v('end'));
@@ -399,6 +540,7 @@ function sync() {
   $('folderOut').textContent = `proposals/clients/${slug || '<code>'}/proposal.json`;
   if (data.pricing) $('price').value = data.price ?? '';
   togglePricingFields();
+  toggleDeliverableFields();
   renderPricingPreview();
   checkBreakdown();
   if (!$('json').matches(':focus')) $('json').value = JSON.stringify(data, null, 2);
@@ -422,15 +564,24 @@ export function proposalFromQuote(draft, total, today = new Date(), fromQuote = 
     else ev.hours = durHours(e.dur);
     return prune(ev);
   }));
-  const films = [];
-  if (draft.delTeaser) films.push({ name: isWedding ? 'Wedding film teaser' : 'Teaser', note: 'A first look, made to share', min: 1, max: 2, teaser: true });
-  if (draft.delHighlight) films.push({ name: 'Highlight film', note: 'The best of every event, in one film', min: 3, max: 5, feature: true, covers: 'all' });
-  if (draft.delDoc) films.push({ name: isWedding ? 'Documentary wedding film' : 'Documentary film', note: 'The whole story, told in full', min: 8, max: 10, feature: true, covers: 'all', chip: 'Documentary film' });
-  if (draft.delTraditional) films.push({ name: 'Traditional video', note: 'Full-length coverage of the ceremonies', feature: true, covers: 'all', length: 'Full length' });
+  const films = [['delTeaser', 'teaser'], ['delHighlight', 'highlight'], ['delDoc', 'doc'], ['delTraditional', 'traditional']]
+    .filter(([k]) => draft[k]).map(([, kind]) => filmFor(kind, isWedding));
   const extras = [];
   if (draft.delDrone) extras.push({ type: 'drone', events: 'all' });
   if (draft.delLive) extras.push({ type: 'livestream', title: 'Livestream', events: 'all', summary: ['Livestream', 'ceremony'] });
-  if (draft.delSecondShooter) extras.push({ title: 'Second photographer', text: 'A second photographer, so we catch both sides of every moment.', summary: ['Second photographer', 'included'] });
+  // The quote's deliverables and add-ons; the builder words them for the page.
+  const deliverables = prune({
+    edited: !!draft.delEdited, raw: !!draft.delRaw, gallery: !!draft.delGallery, sneakPeek: !!draft.delSneakPeek,
+    second: !!draft.delSecondShooter, liveFee: num(draft.delLiveFee),
+    engagement: !!draft.delEngagement, engagementNotes: (draft.delEngagementNotes || '').trim(),
+    engagementPricing: draft.delEngagementPricing || 'complimentary', engagementFee: num(draft.delEngagementFee),
+    engagementOutsideNyc: !!draft.delEngagementOutsideNyc,
+    addlHours: !!draft.delAddlHours, addlRate: num(draft.delAddlHoursRate), rush: !!draft.delRush, rushFee: num(draft.delRushFee),
+    customNotes: (draft.customNotes || '').trim(),
+    dataHandling: (draft.dataHandling ?? DEFAULT_DATA_HANDLING).trim(),
+    galleryDelivery: (draft.galleryDelivery ?? DEFAULT_GALLERY_DELIVERY).trim(),
+  });
+  Object.keys(deliverables).forEach(k => { if (deliverables[k] === false) delete deliverables[k]; });
   const validDays = Number((draft.validity || '').match(/(\d+)\s*day/i)?.[1]);
   let validUntil = '';
   if (validDays) { const d = new Date(today); d.setDate(d.getDate() + validDays); validUntil = d.toISOString().slice(0, 10); }
@@ -445,6 +596,7 @@ export function proposalFromQuote(draft, total, today = new Date(), fromQuote = 
     films,
     extras,
     sample: isWedding ? { slug: 'pooja-amit-wedding', kicker: 'A wedding we’ve filmed' } : '',
+    priceBreakdown: draft.pricingModel ? [] : fromQuote.priceBreakdown || [],
     price: num(total),
     pricing: draft.pricingModel ? prune({
       model: draft.pricingModel === 'flat' ? 'flat' : 'hourly',
@@ -452,16 +604,13 @@ export function proposalFromQuote(draft, total, today = new Date(), fromQuote = 
       flatRate: num(draft.flatRate),
       travelType: draft.travelType || 'none',
       travelAmount: num(draft.travelAmount),
-      // Paid extras the quote adds to its total (livestream, engagement session).
-      extra: (fromQuote.priceBreakdown || []).filter(([l]) => /^(livestream|engagement)/i.test(l)),
     }) : '',
     delivery: timeline ? `${timeline} after the ${isWedding ? 'wedding' : 'event'}` : '',
     validUntil,
     standardRate: fromQuote.standardRate || '',
-    priceBreakdown: fromQuote.priceBreakdown || [],
-    addons: fromQuote.addons || [],
-    priceNotes: fromQuote.priceNotes || [],
-    terms: fromQuote.terms || STANDARD_TERMS,
+    deliverables,
+    // Payment details and "Other terms"; the deliverables add their own notes.
+    terms: (fromQuote.terms || [PAYMENT_TERM]).filter(t => !/^(Data handling|Final deliverables|Custom deliverable)/.test(t.title)),
   });
 }
 
@@ -519,12 +668,15 @@ function init() {
     history.replaceState(null, '', location.pathname);
   } else {
     if (saved) { data = saved.data || {}; slug = saved.slug || ''; slugAuto = saved.slugAuto ?? true; client = saved.client || {}; }
-    else data = { events: [{}], terms: STANDARD_TERMS, pricing: { model: 'hourly', travelType: 'none' } };
+    else data = newProposal();
     fillForm(); sync();
   }
 
+  // Editing Deliverables on a file made before that section starts using it.
+  const adopt = e => { if (!data.deliverables && e.target.closest?.('#sectionDeliverables') && !e.target.closest('#films, #customExtras, #sample')) data.deliverables = {}; };
   $('builder').addEventListener('input', e => {
     if (e.target.id === 'json') return;
+    adopt(e);
     if (e.target.id === 'slug') slugAuto = false;
     if (e.target.id === 'names' && !$('greeting').dataset.touched) $('greeting').value = greetingFor(e.target.value.trim());
     if (e.target.id === 'greeting') $('greeting').dataset.touched = '1';
@@ -533,7 +685,9 @@ function init() {
     sync();
   });
   $('builder').addEventListener('change', e => {
+    adopt(e);
     if (e.target.id === 'live') refreshEventSelects();
+    if (e.target.dataset.film) toggleFilm(e.target.dataset.film, e.target.checked);
     if (e.target.id === 'eventType') applyEventType(e.target.value);
     // Runs before sync() re-reads the lines (the select's input event is stopped below).
     if (e.target.id === 'pricingModel') switchPricingModel(e.target.value);
@@ -564,6 +718,8 @@ function init() {
   });
 
   $('pricingModel').addEventListener('input', e => e.stopPropagation());
+  // Film boxes too: their film is added in the change handler, before the boxes are redrawn from the list.
+  document.querySelectorAll('[data-film]').forEach(cb => cb.addEventListener('input', e => e.stopPropagation()));
   $('addDay').addEventListener('click', () => { addDay().querySelector('[data-d="date"]').focus(); refreshEventSelects(); sync(); });
   $('importBtn').addEventListener('click', importBrief);
   $('addFilm').addEventListener('click', () => { addRow('films', 'filmRow'); refreshEventSelects(); sync(); });
@@ -580,7 +736,10 @@ function init() {
   $('addTerm').addEventListener('click', () => { addRow('terms', 'termRow'); sync(); });
   $('addStandardTerms').addEventListener('click', () => {
     const have = new Set((data.terms || []).map(t => t.title));
-    STANDARD_TERMS.filter(t => !have.has(t.title)).forEach(t => addRow('terms', 'termRow', t));
+    if (!have.has(PAYMENT_TERM.title)) addRow('terms', 'termRow', PAYMENT_TERM);
+    if (!data.deliverables) data.deliverables = {};
+    if (!$('dataHandling').value.trim()) $('dataHandling').value = DEFAULT_DATA_HANDLING;
+    if (!$('galleryDelivery').value.trim()) $('galleryDelivery').value = DEFAULT_GALLERY_DELIVERY;
     sync();
   });
   $('addExtra').addEventListener('click', () => { addRow('customExtras', 'extraRow'); sync(); });
@@ -590,7 +749,7 @@ function init() {
   $('backBtn').addEventListener('click', () => { location.href = 'quote-generator.html'; });
   $('newBtn').addEventListener('click', () => {
     if (!confirm('Start a new proposal? The current one stays only if you downloaded it.')) return;
-    data = { events: [{}], terms: STANDARD_TERMS, pricing: { model: 'hourly', travelType: 'none' } }; client = {}; slug = ''; slugAuto = true; delete $('greeting').dataset.touched;
+    data = newProposal(); client = {}; slug = ''; slugAuto = true; delete $('greeting').dataset.touched;
     fillForm(); sync();
   });
   $('openFile').addEventListener('change', async e => {

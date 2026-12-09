@@ -155,44 +155,135 @@
       <button type="button" id="addDay" class="btn-ghost">+ Add Day</button>
     </section>
 
-    <section class="pb-section">
-      <h2>03 — Films</h2>
-      <p class="hint">Leave empty for a photography-only proposal.</p>
+    <section class="pb-section qg-section" id="sectionDeliverables">
+      <h2 class="section-label">03 — Deliverables</h2>
+
+      <div class="deliverables-grid">
+        <label class="del-check"><input type="checkbox" id="delEdited"> Edited Photos</label>
+        <label class="del-check"><input type="checkbox" id="delRaw"> Raw Images</label>
+        <label class="del-check"><input type="checkbox" id="delGallery"> Online Gallery</label>
+        <label class="del-check"><input type="checkbox" id="delSneakPeek"> Sneak Peek (48hr)</label>
+        <label class="del-check"><input type="checkbox" id="delTeaser" data-film="teaser"> Teaser Reel</label>
+        <label class="del-check"><input type="checkbox" id="delDoc" data-film="doc"> Documentary Video</label>
+        <label class="del-check"><input type="checkbox" id="delTraditional" data-film="traditional"> Traditional Video</label>
+        <label class="del-check"><input type="checkbox" id="delHighlight" data-film="highlight"> Highlight Video</label>
+        <label class="del-check"><input type="checkbox" id="drone"> Drone Coverage</label>
+        <label class="del-check"><input type="checkbox" id="delSecondShooter"> Second Shooter</label>
+      </div>
+
+      <div class="addon-card">
+        <div class="addon-card-label">Add-ons &amp; Upgrades</div>
+
+        <div class="addon-row">
+          <label class="del-check"><input type="checkbox" id="live"> Livestream — paid add-on</label>
+          <div class="addon-rate" id="delLiveFeeWrap" hidden>
+            <label for="delLiveFee">Livestream fee</label>
+            <input type="number" id="delLiveFee" inputmode="decimal" min="1" step="1" placeholder="TBD" aria-describedby="livestreamHelp">
+            <span>$</span>
+          </div>
+          <div class="addon-rate" id="liveEventWrap" hidden>
+            <label for="liveEvent">Of</label>
+            <select id="liveEvent"></select>
+          </div>
+        </div>
+        <p class="field-help" id="livestreamHelp">Leave the fee blank to quote it separately. Unpriced livestreaming is left out of the total.</p>
+
+        <div class="addon-row">
+          <label class="del-check"><input type="checkbox" id="delEngagement"> Engagement / Pre-Wedding Session</label>
+          <input type="text" id="delEngagementNotes" class="addon-notes" placeholder="Session details…" aria-label="Engagement session details" hidden>
+        </div>
+        <div class="addon-row addon-subrow" id="delEngagementOptions" hidden>
+          <div class="addon-rate">
+            <label for="delEngagementPricing">Session pricing</label>
+            <select id="delEngagementPricing">
+              <option value="complimentary">Complimentary</option>
+              <option value="charged">Charged</option>
+            </select>
+          </div>
+          <div class="addon-rate" id="delEngagementFeeWrap" hidden>
+            <label for="delEngagementFee">Session fee</label>
+            <input type="number" id="delEngagementFee" inputmode="decimal" min="1" step="50" placeholder="TBD">
+            <span>$</span>
+          </div>
+          <label class="del-check"><input type="checkbox" id="delEngagementOutsideNyc"> Outside NYC — client covers travel &amp; accommodation</label>
+        </div>
+
+        <div class="addon-row">
+          <label class="del-check"><input type="checkbox" id="delAddlHours"> Extra coverage — 2 complimentary hours</label>
+          <div class="addon-rate" id="delAddlHoursRateWrap">
+            <label for="delAddlHoursRate">Rate after the free hours</label>
+            <input type="number" id="delAddlHoursRate" inputmode="decimal" min="1" step="25" placeholder="150">
+            <span>$/hr</span>
+          </div>
+        </div>
+        <p class="field-help">Two complimentary extra hours total per booking, shared across all event days. Further coverage is charged at the rate above.</p>
+
+        <div class="addon-row">
+          <label class="del-check"><input type="checkbox" id="delRush"> Rush / Priority Delivery</label>
+          <div class="addon-rate" id="delRushFeeWrap" hidden>
+            <label for="delRushFee">Rush fee</label>
+            <input type="number" id="delRushFee" inputmode="decimal" min="0" step="50" placeholder="0">
+            <span>$</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="field-row field-row-2" style="margin-top:16px">
+        <div class="field-group">
+          <label class="field-label" for="delivery">Delivery Timeline</label>
+          <input type="text" id="delivery" placeholder="10–12 weeks after the wedding">
+          <p class="hint">Shown as written, e.g. “10–12 weeks after the wedding”.</p>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="customNotes">Custom Deliverable Notes</label>
+          <textarea id="customNotes" rows="2" placeholder="Any custom items…"></textarea>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="dataHandling">Data Handling &amp; RAW Delivery</label>
+          <textarea id="dataHandling" rows="5"></textarea>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="galleryDelivery">Final Deliverables &amp; Online Gallery</label>
+          <textarea id="galleryDelivery" rows="3"></textarea>
+        </div>
+      </div>
+      <p class="hint">The three notes above appear under Booking terms on the page.</p>
+
+      <h3 class="sub-label">Films on the page</h3>
+      <p class="hint">The film boxes above add and remove films here. Edit names and lengths, or add a short film per event.</p>
       <div id="films"></div>
       <div class="btn-row">
         <button type="button" class="btn-ghost" id="addFilm">+ Add film</button>
         <button type="button" class="btn-ghost" id="addEventFilms">+ A short film for each event</button>
       </div>
-      <label>Sample film to show
-        <select id="sample">
-          <option value="">None</option>
-          <option value="pooja-amit-wedding">Pooja &amp; Amit — Wedding</option>
-          <option value="pradyumn-anusha-wedding">Pradyumn &amp; Anusha — Wedding</option>
-          <option value="rohith-harshitha-wedding">Rohith &amp; Harshitha — Wedding</option>
-          <option value="abhinav-megha-wedding">Abhinav &amp; Megha — Wedding</option>
-          <option value="vyshnavi-daniel">Vyshnavi &amp; Daniel — Engagement</option>
-          <option value="rupa-housewarming">Rupa — Housewarming</option>
-          <option value="first-birthday">First Birthday</option>
-          <option value="sarayu-sweet-16">Sarayu — Sweet 16</option>
-        </select>
-      </label>
-    </section>
-
-    <section class="pb-section">
-      <h2>04 — Also included</h2>
-      <div class="row row-2">
-        <label class="check"><input type="checkbox" id="drone"> Drone coverage, where permitted</label>
-        <label class="check"><input type="checkbox" id="live"> Livestream</label>
+      <div class="field-row" style="margin-top:12px">
+        <div class="field-group">
+          <label class="field-label" for="sample">Sample film to show</label>
+          <select id="sample">
+            <option value="">None</option>
+            <option value="pooja-amit-wedding">Pooja &amp; Amit — Wedding</option>
+            <option value="pradyumn-anusha-wedding">Pradyumn &amp; Anusha — Wedding</option>
+            <option value="rohith-harshitha-wedding">Rohith &amp; Harshitha — Wedding</option>
+            <option value="abhinav-megha-wedding">Abhinav &amp; Megha — Wedding</option>
+            <option value="vyshnavi-daniel">Vyshnavi &amp; Daniel — Engagement</option>
+            <option value="rupa-housewarming">Rupa — Housewarming</option>
+            <option value="first-birthday">First Birthday</option>
+            <option value="sarayu-sweet-16">Sarayu — Sweet 16</option>
+          </select>
+        </div>
       </div>
-      <label id="liveEventWrap" hidden>Livestream of
-        <select id="liveEvent"></select>
-      </label>
+
+      <h3 class="sub-label">Something else included</h3>
       <div id="customExtras"></div>
       <button type="button" class="btn-ghost" id="addExtra">+ Add something else</button>
     </section>
 
     <section class="pb-section qg-section" id="sectionPricing">
-      <h2 class="section-label">05 — Pricing</h2>
+      <h2 class="section-label">04 — Pricing</h2>
 
       <div class="field-row field-row-2">
         <div class="field-group">
@@ -238,14 +329,10 @@
 
       <div id="pricingPreview" class="pricing-preview" aria-live="polite"></div>
 
-      <div class="field-row field-row-3">
+      <div class="field-row field-row-2">
         <div class="field-group">
           <label class="field-label" for="price">Price ($)</label>
           <input id="price" type="number" min="0" step="50" inputmode="decimal">
-        </div>
-        <div class="field-group">
-          <label class="field-label" for="delivery">Delivery</label>
-          <input id="delivery" placeholder="3–4 weeks after the wedding">
         </div>
         <div class="field-group">
           <label class="field-label" for="validUntil">Held until</label>
@@ -278,8 +365,8 @@
     </section>
 
     <section class="pb-section">
-      <h2>06 — Booking terms</h2>
-      <p class="hint">Shown below the price. “Held until” and the delivery time are added on their own.</p>
+      <h2>05 — Booking terms</h2>
+      <p class="hint">Shown below the price. “Held until”, the delivery time and the notes from Deliverables are added on their own.</p>
       <div id="terms"></div>
       <div class="btn-row">
         <button type="button" class="btn-ghost" id="addTerm">+ Add term</button>
@@ -288,7 +375,7 @@
     </section>
 
     <section class="pb-section">
-      <h2>07 — Link</h2>
+      <h2>06 — Link</h2>
       <div class="row row-2">
         <label>Link code<input id="slug" pattern="[a-z0-9-]+"></label>
         <div class="slug-actions"><button type="button" class="btn-ghost" id="newCode">New code</button></div>
@@ -297,7 +384,7 @@
     </section>
 
     <section class="pb-section">
-      <h2>08 — Publish</h2>
+      <h2>07 — Publish</h2>
       <ol class="publish-steps">
         <li>Check the preview on the right, on a phone width too.</li>
         <li>Download the proposal file and put it in <code id="folderOut"></code> in the website folder, or send it to Claude.</li>

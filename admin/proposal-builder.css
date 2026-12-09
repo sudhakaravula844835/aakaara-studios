@@ -122,3 +122,22 @@ details[open]{display:grid;gap:8px}
 .pricing-preview .pr-val{color:var(--gold);font:300 18px var(--font-disp)}
 .qg-section input[readonly]#price{color:var(--gold);cursor:default}
 .qg-section #breakdown,.qg-section #addons{margin-bottom:10px}
+/* Deliverables (copied from quote-generator.css) */
+.deliverables-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
+.qg-section .del-check{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--warm-grey);cursor:pointer}
+.qg-section .del-check:hover{color:var(--cream)}
+.qg-section .del-check input{width:14px;height:14px;min-width:14px;accent-color:var(--gold)}
+.addon-card{background:var(--panel-2);border:1px solid var(--border-2);border-radius:var(--radius);padding:14px 16px}
+.addon-card-label{font-size:8px;letter-spacing:1.5px;text-transform:uppercase;color:var(--gold);margin-bottom:12px}
+.addon-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:7px 0;border-bottom:1px solid #1a1a18}
+.addon-row:last-child{border-bottom:none}
+.addon-subrow{padding-left:24px}
+.addon-subrow[hidden]{display:none}
+.addon-rate{display:flex;align-items:center;gap:6px;font-size:10px;color:var(--warm-grey)}
+.addon-rate[hidden]{display:none}
+.qg-section .addon-rate input{width:80px}
+.qg-section .addon-rate select{width:auto}
+.qg-section .field-help{color:var(--cream);opacity:.75;font-size:12px;line-height:1.55;margin:8px 0 12px}
+.addon-notes{flex:1;min-width:0}
+.qg-section #films,.qg-section #customExtras{margin-bottom:10px}
+@media(max-width:600px){.deliverables-grid{grid-template-columns:1fr 1fr}}
