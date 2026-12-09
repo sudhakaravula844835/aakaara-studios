@@ -28,38 +28,131 @@
   <form id="builder" autocomplete="off" novalidate>
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
-    <section class="pb-section">
-      <h2>01 — Client</h2>
-      <div class="row row-2">
-        <label>Names on the page<input id="names" placeholder="Sameeksha & Aman"></label>
-        <label>Page label
+    <section class="pb-section qg-section" id="sectionClient">
+      <h2 class="section-label">01 — Client Information</h2>
+
+      <div class="quick-import-card">
+        <label class="field-label" for="quickImportText">Quick Import — paste brief text</label>
+        <textarea id="quickImportText" rows="3" placeholder="Paste client details, dates, event names…"></textarea>
+        <button type="button" id="importBtn" class="btn-ghost">Import</button>
+        <div id="importStatus" class="import-status" role="status" aria-live="polite"></div>
+      </div>
+
+      <div class="field-row field-row-3">
+        <div class="field-group">
+          <label class="field-label" for="names">Client Name(s)</label>
+          <input type="text" id="names" placeholder="Sameeksha &amp; Aman">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="clientEmail">Email</label>
+          <input type="email" id="clientEmail" data-client>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="clientPhone">Phone</label>
+          <input type="tel" id="clientPhone" inputmode="tel" data-client>
+        </div>
+      </div>
+
+      <div class="field-row field-row-3">
+        <div class="field-group">
+          <label class="field-label" for="eventType">Event Type</label>
+          <select id="eventType" data-client>
+            <option value="">Select…</option>
+            <option value="Wedding">Wedding</option>
+            <option value="Engagement">Engagement</option>
+            <option value="Portrait">Portrait</option>
+            <option value="Maternity">Maternity</option>
+            <option value="Newborn">Newborn</option>
+            <option value="Family">Family</option>
+            <option value="Corporate">Corporate</option>
+            <option value="Event">Event</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="venueName">Venue / Location</label>
+          <input type="text" id="venueName" placeholder="The Pierre Hotel" data-client>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="location">City</label>
+          <input type="text" id="location" data-client>
+        </div>
+      </div>
+
+      <div class="field-row field-row-3">
+        <div class="field-group">
+          <label class="field-label" for="quoteDate">Quote Date</label>
+          <input type="date" id="quoteDate" data-client>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="quoteRef">Reference #</label>
+          <input type="text" id="quoteRef" placeholder="AAS-2026-001" data-client>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="referralSource">Referred By</label>
+          <select id="referralSource" data-client>
+            <option value="">Select…</option>
+            <option value="Instagram">Instagram</option>
+            <option value="Google">Google</option>
+            <option value="Referral">Referral</option>
+            <option value="Wedding Wire">Wedding Wire</option>
+            <option value="The Knot">The Knot</option>
+            <option value="Other">Other</option>
+          </select>
+        </div>
+      </div>
+      <p class="hint">Email, phone, venue, quote date, reference and referral stay in this builder. They are never put on the client’s page.</p>
+
+      <h3 class="sub-label">On the page</h3>
+      <div class="field-row field-row-2">
+        <div class="field-group">
+          <label class="field-label" for="label">Page label</label>
           <input id="label" list="labelList" placeholder="Wedding proposal">
           <datalist id="labelList">
             <option value="Wedding proposal"><option value="Engagement proposal"><option value="Maternity session proposal">
             <option value="Portrait session proposal"><option value="Event proposal"><option value="Housewarming proposal">
           </datalist>
-        </label>
-      </div>
-      <div class="row row-2">
-        <label>Greeting<input id="greeting" placeholder="Dear Sameeksha and Aman,"></label>
-        <label>Events are called
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="noun">Events are called</label>
           <select id="noun">
             <option value="event">events</option>
             <option value="ceremony">ceremonies</option>
             <option value="session">sessions</option>
           </select>
-        </label>
+        </div>
       </div>
-      <label>Line under the names <span class="hint">Leave blank to write it from the events, e.g. “Three days, five ceremonies, one story”.</span><input id="subtitle"></label>
-      <label>Opening line on the photo<textarea id="intro" rows="2" placeholder="We would love to photograph and film your wedding…"></textarea></label>
-      <label>Letter <span class="hint">A blank line starts a new paragraph. Leave empty to skip the letter.</span><textarea id="letter" rows="5"></textarea></label>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="greeting">Greeting</label>
+          <input id="greeting" placeholder="Dear Sameeksha and Aman,">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="subtitle">Line under the names <span class="hint">Leave blank to write it from the events, e.g. “Three days, five ceremonies, one story”.</span></label>
+          <input id="subtitle">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="intro">Opening line on the photo</label>
+          <textarea id="intro" rows="2" placeholder="We would love to photograph and film your wedding…"></textarea>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="letter">Letter <span class="hint">A blank line starts a new paragraph. Leave empty to skip the letter.</span></label>
+          <textarea id="letter" rows="5"></textarea>
+        </div>
+      </div>
     </section>
 
-    <section class="pb-section">
-      <h2>02 — Events</h2>
+    <section class="pb-section qg-section" id="sectionSchedule">
+      <h2 class="section-label">02 — Event Schedule</h2>
       <p class="hint">Add only the events you’re covering. Photos for each event come from the library by type; custom photos can be added to the file afterwards.</p>
-      <div id="events"></div>
-      <button type="button" class="btn-ghost" id="addEvent">+ Add event</button>
+      <div id="days"></div>
+      <button type="button" id="addDay" class="btn-ghost">+ Add Day</button>
     </section>
 
     <section class="pb-section">
@@ -165,35 +258,79 @@
   </aside>
 </div>
 
-<template id="eventRow">
-  <div class="item">
-    <div class="row row-4">
-      <label>Date<input data-k="date" type="date"></label>
-      <label>Event<input data-k="name" placeholder="Haldi"></label>
-      <label>Starts<input data-k="start" type="time"></label>
-      <label>Ends<input data-k="end" type="time"></label>
+<template id="dayTemplate">
+  <div class="day-block">
+    <div class="day-header">
+      <span class="day-label"></span>
+      <button type="button" class="btn-ghost-sm" data-act="removeDay">Remove</button>
     </div>
-    <div class="row row-2">
-      <label>Photos<input data-k="photos" type="number" min="0" step="10" inputmode="numeric"></label>
-      <label>Photo set
-        <select data-k="type">
-          <option value="">Match the name</option>
-          <option value="mehendi">Mehendi</option><option value="haldi">Haldi</option>
-          <option value="pellikuthuru">Pellikuthuru / Pellikoduku</option><option value="wedding">Wedding / Pelli</option>
-          <option value="reception">Reception / Sangeet</option><option value="engagement">Engagement</option>
-          <option value="maternity">Maternity</option><option value="housewarming">Housewarming</option>
-          <option value="celebration">Celebration</option>
-        </select>
-      </label>
-      <label>Day label <span class="hint">if no date</span><input data-k="day" placeholder="13th"></label>
-      <label>Hours <span class="hint">if no times</span><input data-k="hours" type="number" min="0" step="0.5"></label>
+    <div class="field-row field-row-3 day-meta-row">
+      <div class="field-group">
+        <label class="field-label">Date</label>
+        <input type="date" data-d="date">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Day label <span class="hint">if no date</span></label>
+        <input type="text" data-d="day" placeholder="13th">
+      </div>
+      <div class="field-group">
+        <label class="field-label">Total Hours</label>
+        <input type="text" data-d="total" placeholder="Auto" readonly tabindex="-1">
+      </div>
     </div>
-    <label>Description <span class="hint">blank = the library’s line for this kind of event</span><input data-k="text"></label>
-    <div class="item-actions">
-      <button type="button" class="btn-sm" data-act="up" aria-label="Move up">↑</button>
-      <button type="button" class="btn-sm" data-act="down" aria-label="Move down">↓</button>
-      <button type="button" class="btn-sm danger" data-act="remove">Remove</button>
+    <div class="events-container"></div>
+    <div class="day-footer">
+      <span class="day-photo-total"></span>
+      <button type="button" class="btn-ghost-sm" data-act="addEvent">+ Add Event</button>
     </div>
+  </div>
+</template>
+
+<template id="eventTemplate">
+  <div class="event-item" data-event-item>
+    <div class="event-num"></div>
+    <div class="event-body">
+      <div class="event-fields">
+        <div class="field-group">
+          <label class="field-label">Name</label>
+          <input type="text" data-k="name" placeholder="Haldi">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Starts</label>
+          <input type="time" data-k="start">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Ends</label>
+          <input type="time" data-k="end">
+        </div>
+      </div>
+      <div class="event-fields">
+        <div class="field-group">
+          <label class="field-label">Photo set</label>
+          <select data-k="type">
+            <option value="">Match the name</option>
+            <option value="mehendi">Mehendi</option><option value="haldi">Haldi</option>
+            <option value="pellikuthuru">Pellikuthuru / Pellikoduku</option><option value="wedding">Wedding / Pelli</option>
+            <option value="reception">Reception / Sangeet</option><option value="engagement">Engagement</option>
+            <option value="maternity">Maternity</option><option value="housewarming">Housewarming</option>
+            <option value="celebration">Celebration</option>
+          </select>
+        </div>
+        <div class="field-group">
+          <label class="field-label">Photos</label>
+          <input type="number" data-k="photos" inputmode="numeric" min="0" step="10" placeholder="Optional">
+        </div>
+        <div class="field-group">
+          <label class="field-label">Hours <span class="hint">if no times</span></label>
+          <input type="number" data-k="hours" min="0" step="0.5" inputmode="decimal">
+        </div>
+      </div>
+      <div class="field-group">
+        <label class="field-label">Description</label>
+        <input type="text" data-k="text" placeholder="Blank = the library’s line for this kind of event">
+      </div>
+    </div>
+    <button type="button" class="btn-icon" data-act="removeEvent" aria-label="Remove event">×</button>
   </div>
 </template>
 

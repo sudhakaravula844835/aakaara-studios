@@ -5,6 +5,8 @@
 // it writes the file to localStorage and the preview iframe redraws from there.
 // Publishing = save the file to proposals/clients/<code>/proposal.json and deploy.
 
+import { parseBrief } from './quote-utils.js';
+
 const STORE_KEY = 'aakaaraProposalBuilder';
 const PREVIEW_KEY = 'aakaaraProposalPreview';
 const FROM_QUOTE_KEY = 'aakaaraProposalFromQuote';
@@ -14,6 +16,10 @@ const $ = id => document.getElementById(id);
 let data = {};
 let slug = '';
 let slugAuto = true;
+// Client details from the quote (email, phone, venue…). Kept in the builder only,
+// never written into proposal.json, which is served publicly with the page.
+let client = {};
+const CLIENT_FIELDS = ['clientEmail', 'clientPhone', 'eventType', 'venueName', 'location', 'quoteDate', 'quoteRef', 'referralSource'];
 
 // ── helpers ────────────────────────────────────────────────────────
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
@@ -59,11 +65,15 @@ function readForm() {
   d.sample = $('sample').value ? { ...(data.sample?.slug === $('sample').value ? data.sample : {}), slug: $('sample').value } : '';
 
   const oldEvents = data.events || [];
-  d.events = [...$('events').children].map(row => {
-    const prev = oldEvents[Number(row.dataset.i)] || {};
-    const ev = { ...prev };
-    row.querySelectorAll('[data-k]').forEach(inp => { ev[inp.dataset.k] = inp.type === 'number' ? num(inp.value) : inp.value.trim(); });
-    return prune(ev);
+  d.events = [...$('days').querySelectorAll('.day-block')].flatMap(block => {
+    const date = block.querySelector('[data-d="date"]').value;
+    const day = block.querySelector('[data-d="day"]').value.trim();
+    return [...block.querySelectorAll('[data-event-item]')].map(row => {
+      const prev = oldEvents[Number(row.dataset.i)] || {};
+      const ev = { ...prev, date, day };
+      row.querySelectorAll('[data-k]').forEach(inp => { ev[inp.dataset.k] = inp.type === 'number' ? num(inp.value) : inp.value.trim(); });
+      return prune(ev);
+    });
   });
 
   const oldFilms = data.films || [];
@@ -113,14 +123,23 @@ function readForm() {
 // ── data → form ────────────────────────────────────────────────────
 function fillForm() {
   SIMPLE.forEach(id => { $(id).value = data[id] ?? ''; });
+  CLIENT_FIELDS.forEach(id => { $(id).value = client[id] ?? ''; });
   $('letter').value = Array.isArray(data.letter) ? data.letter.join('\n\n') : (data.letter || '');
   $('noun').value = data.noun?.[0] === 'ceremony' ? 'ceremony' : data.noun?.[0] === 'session' ? 'session' : 'event';
   $('price').value = data.price ?? '';
   $('sample').value = data.sample?.slug || '';
   $('slug').value = slug;
 
-  $('events').textContent = '';
-  (data.events || []).forEach((ev, i) => addRow('events', 'eventRow', ev, i));
+  // One day block per run of events that share a date (or a day label).
+  $('days').textContent = '';
+  let block = null, key = null;
+  (data.events || []).forEach((ev, i) => {
+    const k = `${ev.date || ''}|${ev.day || ''}`;
+    if (!block || k !== key) { block = addDay(ev, false); key = k; }
+    addEventItem(block, ev, i);
+  });
+  if (!$('days').children.length) addDay();
+  updateDays();
   $('films').textContent = '';
   (data.films || []).forEach((f, i) => addRow('films', 'filmRow', {
     ...f, kind: f.feature ? 'feature' : f.teaser ? 'teaser' : 'event',
@@ -162,8 +181,69 @@ function addRow(listId, templateId, values = {}, index = -1) {
   return row;
 }
 
+// ── event schedule (day blocks, as in the quote generator) ─────────
+function labelInputs(root) {
+  root.querySelectorAll('.field-group').forEach(g => {
+    const label = g.querySelector('.field-label')?.firstChild?.textContent.trim();
+    const input = g.querySelector('input, select, textarea');
+    if (label && input && !input.id) input.setAttribute('aria-label', label);
+  });
+}
+function addDay(values = {}, withEvent = true) {
+  const block = $('dayTemplate').content.firstElementChild.cloneNode(true);
+  block.querySelector('[data-d="date"]').value = values.date || '';
+  block.querySelector('[data-d="day"]').value = values.day || '';
+  labelInputs(block);
+  $('days').appendChild(block);
+  if (withEvent) addEventItem(block);
+  updateDays();
+  return block;
+}
+function addEventItem(block, values = {}, index = -1) {
+  const item = $('eventTemplate').content.firstElementChild.cloneNode(true);
+  item.dataset.i = index;
+  item.querySelectorAll('[data-k]').forEach(inp => { if (values[inp.dataset.k] != null) inp.value = values[inp.dataset.k]; });
+  labelInputs(item);
+  block.querySelector('.events-container').appendChild(item);
+  return item;
+}
+const toMin = t => { const [h, m] = (t || '').split(':').map(Number); return Number.isFinite(h) ? h * 60 + (m || 0) : null; };
+function eventHours(item) {
+  const v = k => item.querySelector(`[data-k="${k}"]`).value;
+  const a = toMin(v('start')), b = toMin(v('end'));
+  if (a != null && b != null) return ((b - a + 1440) % 1440 || 1440) / 60;
+  return Number(v('hours')) || 0;
+}
+// Day N labels, event numbers, photo pills and the auto hours/photo totals.
+function updateDays() {
+  [...$('days').children].forEach((block, di) => {
+    block.querySelector('.day-label').textContent = `Day ${di + 1}`;
+    let hours = 0, photos = 0;
+    block.querySelectorAll('[data-event-item]').forEach((item, ei) => {
+      item.querySelector('.event-num').textContent = `Event ${ei + 1}`;
+      hours += eventHours(item);
+      const n = Number(item.querySelector('[data-k="photos"]').value) || 0;
+      photos += n;
+      let pill = item.querySelector('.photo-pill');
+      if (n > 0) {
+        if (!pill) { pill = Object.assign(document.createElement('div'), { className: 'photo-pill' }); item.querySelector('.event-body').appendChild(pill); }
+        pill.textContent = `${n} photos`;
+      } else pill?.remove();
+    });
+    const total = block.querySelector('[data-d="total"]');
+    total.value = hours ? String(Math.round(hours * 100) / 100) : '';
+    total.classList.toggle('hours-auto', hours > 0);
+    const foot = block.querySelector('.day-photo-total');
+    foot.textContent = '';
+    if (photos) {
+      const val = Object.assign(document.createElement('span'), { className: 'total-val', textContent: photos });
+      foot.append('Day photos: ', val);
+    }
+  });
+}
+
 function eventNames() {
-  return [...$('events').children].map(r => r.querySelector('[data-k="name"]').value.trim()).filter(Boolean);
+  return [...$('days').querySelectorAll('[data-k="name"]')].map(i => i.value.trim()).filter(Boolean);
 }
 function fillEventOptions(select, keep = select.value) {
   select.textContent = '';
@@ -186,9 +266,11 @@ function sync() {
   if (slugAuto && data.names) { slug = slug && slug.startsWith(slugBase(data.names) + '-') ? slug : makeSlug(data.names); $('slug').value = slug; }
   slug = $('slug').value.trim().toLowerCase().replace(/[^a-z0-9-]/g, '-');
   // Re-index rows so preserved fields (custom photos etc.) stay with their row.
-  [...$('events').children].forEach((r, i) => { r.dataset.i = i; });
+  [...$('days').querySelectorAll('[data-event-item]')].forEach((r, i) => { r.dataset.i = i; });
+  CLIENT_FIELDS.forEach(id => { client[id] = $(id).value.trim(); });
+  updateDays();
   [...$('films').children].forEach((r, i) => { r.dataset.i = i; });
-  write(STORE_KEY, { slug, slugAuto, data });
+  write(STORE_KEY, { slug, slugAuto, data, client: prune({ ...client }) });
   write(PREVIEW_KEY, { slug: slug || 'preview', data });
   const url = slug ? `${SITE}/proposals/${slug}` : '';
   $('linkOut').textContent = url || '—';
@@ -250,27 +332,57 @@ export function proposalFromQuote(draft, total, today = new Date(), fromQuote = 
   });
 }
 
+export const clientFromQuote = draft => prune(Object.fromEntries(CLIENT_FIELDS.map(k => [k, (draft[k] || '').trim()])));
+
 function importQuote() {
   const handoff = read(FROM_QUOTE_KEY);
   const draft = handoff?.draft || read('aakaaraQuoteDraft:v2');
   if (!draft) { setStatus('No quote found. Open the Quote Generator and fill in a quote first.'); return; }
   if (data.events?.length && !confirm('Replace this proposal with the current quote?')) return;
   data = proposalFromQuote(draft, handoff?.total ?? '', new Date(), handoff || {});
+  client = clientFromQuote(draft);
   slug = makeSlug(data.names || 'client'); slugAuto = true;
   fillForm(); sync();
   setStatus(`Filled from the quote for ${data.names || 'this client'}. Check the times, photos and wording.`);
+}
+
+// Event type sets the page label and what the events are called; both stay editable.
+function applyEventType(type) {
+  if (!type) return;
+  $('label').value = `${type} proposal`;
+  $('noun').value = /wedding/i.test(type) ? 'ceremony' : /portrait|maternity|newborn|family|engagement/i.test(type) ? 'session' : 'event';
+}
+
+// Quick Import: same parser as the quote generator.
+function importBrief() {
+  const text = $('quickImportText').value.trim();
+  if (!text) return;
+  const parsed = parseBrief(text);
+  if (parsed.clientName) {
+    $('names').value = parsed.clientName;
+    if (!$('greeting').dataset.touched) $('greeting').value = greetingFor(parsed.clientName);
+  }
+  if (parsed.clientEmail) $('clientEmail').value = parsed.clientEmail;
+  if (parsed.location) $('location').value = parsed.location;
+  if (parsed.eventType) {
+    const opt = [...$('eventType').options].find(o => o.value.toLowerCase() === parsed.eventType.toLowerCase());
+    if (opt) { $('eventType').value = opt.value; applyEventType(opt.value); }
+  }
+  $('importStatus').textContent = 'Brief imported.';
+  setTimeout(() => { $('importStatus').textContent = ''; }, 3000);
+  sync();
 }
 
 // ── wiring ─────────────────────────────────────────────────────────
 function init() {
   const saved = read(STORE_KEY);
   if (new URLSearchParams(location.search).has('fromQuote')) {
-    if (saved) { data = saved.data || {}; slug = saved.slug || ''; slugAuto = saved.slugAuto ?? true; }
+    if (saved) { data = saved.data || {}; slug = saved.slug || ''; slugAuto = saved.slugAuto ?? true; client = saved.client || {}; }
     fillForm();
     importQuote();
     history.replaceState(null, '', location.pathname);
   } else {
-    if (saved) { data = saved.data || {}; slug = saved.slug || ''; slugAuto = saved.slugAuto ?? true; }
+    if (saved) { data = saved.data || {}; slug = saved.slug || ''; slugAuto = saved.slugAuto ?? true; client = saved.client || {}; }
     else data = { events: [{}], terms: STANDARD_TERMS };
     fillForm(); sync();
   }
@@ -280,13 +392,31 @@ function init() {
     if (e.target.id === 'slug') slugAuto = false;
     if (e.target.id === 'names' && !$('greeting').dataset.touched) $('greeting').value = greetingFor(e.target.value.trim());
     if (e.target.id === 'greeting') $('greeting').dataset.touched = '1';
-    if (e.target.dataset.k === 'name' && e.target.closest('#events')) refreshEventSelects();
+    if (e.target.dataset.k === 'name' && e.target.closest('#days')) refreshEventSelects();
+    if (e.target.id === 'quickImportText') return;
     sync();
   });
-  $('builder').addEventListener('change', e => { if (e.target.id === 'live') refreshEventSelects(); sync(); });
+  $('builder').addEventListener('change', e => {
+    if (e.target.id === 'live') refreshEventSelects();
+    if (e.target.id === 'eventType') applyEventType(e.target.value);
+    if (e.target.id === 'quickImportText') return;
+    sync();
+  });
   $('builder').addEventListener('click', e => {
     const btn = e.target.closest('[data-act]');
     if (!btn) return;
+    const act = btn.dataset.act;
+    if (act === 'addEvent') { addEventItem(btn.closest('.day-block')).querySelector('[data-k="name"]').focus(); }
+    if (act === 'removeEvent') {
+      const block = btn.closest('.day-block');
+      btn.closest('[data-event-item]').remove();
+      if (!block.querySelector('[data-event-item]')) block.remove();
+    }
+    if (act === 'removeDay') btn.closest('.day-block').remove();
+    if (['addEvent', 'removeEvent', 'removeDay'].includes(act)) {
+      if (!$('days').children.length) addDay();
+      updateDays(); refreshEventSelects(); sync(); return;
+    }
     const row = btn.closest('.item');
     if (btn.dataset.act === 'remove') row.remove();
     if (btn.dataset.act === 'up' && row.previousElementSibling) row.parentNode.insertBefore(row, row.previousElementSibling);
@@ -295,7 +425,8 @@ function init() {
     refreshEventSelects(); sync();
   });
 
-  $('addEvent').addEventListener('click', () => { addRow('events', 'eventRow'); refreshEventSelects(); sync(); });
+  $('addDay').addEventListener('click', () => { addDay().querySelector('[data-d="date"]').focus(); refreshEventSelects(); sync(); });
+  $('importBtn').addEventListener('click', importBrief);
   $('addFilm').addEventListener('click', () => { addRow('films', 'filmRow'); refreshEventSelects(); sync(); });
   $('addEventFilms').addEventListener('click', () => {
     const have = new Set((data.films || []).map(f => f.event));
@@ -320,7 +451,7 @@ function init() {
   $('backBtn').addEventListener('click', () => { location.href = 'quote-generator.html'; });
   $('newBtn').addEventListener('click', () => {
     if (!confirm('Start a new proposal? The current one stays only if you downloaded it.')) return;
-    data = { events: [{}], terms: STANDARD_TERMS }; slug = ''; slugAuto = true; delete $('greeting').dataset.touched;
+    data = { events: [{}], terms: STANDARD_TERMS }; client = {}; slug = ''; slugAuto = true; delete $('greeting').dataset.touched;
     fillForm(); sync();
   });
   $('openFile').addEventListener('change', async e => {

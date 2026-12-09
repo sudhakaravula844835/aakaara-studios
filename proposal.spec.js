@@ -91,6 +91,8 @@ test('the builder fills a proposal from the quote generator and previews it', as
   await page.goto('/admin/quote-generator.html', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('.day-block')).toHaveCount(1);
   await page.locator('#clientName').fill('Meera & Arjun');
+  await page.locator('#clientEmail').fill('meera@example.com');
+  await page.locator('#venueName').fill('The Pierre Hotel');
   await page.locator('#eventType').selectOption('Wedding');
   await page.locator('#pricingModel').selectOption('flat');
   await page.locator('#flatRate').fill('7000');
@@ -112,8 +114,17 @@ test('the builder fills a proposal from the quote generator and previews it', as
   await expect(page).toHaveURL(/proposal-builder\.html$/);
   await expect(page.locator('#names')).toHaveValue('Meera & Arjun');
   await expect(page.locator('#price')).toHaveValue('7500');
-  await expect(page.locator('#events .item')).toHaveCount(1);
-  await expect(page.locator('#events [data-k="start"]')).toHaveValue('19:00');
+  // Client information and the event schedule look and fill like the quote generator.
+  await expect(page.locator('#clientEmail')).toHaveValue('meera@example.com');
+  await expect(page.locator('#venueName')).toHaveValue('The Pierre Hotel');
+  await expect(page.locator('#eventType')).toHaveValue('Wedding');
+  await expect(page.locator('#days .day-block')).toHaveCount(1);
+  await expect(page.locator('#days .day-label')).toHaveText('Day 1');
+  await expect(page.locator('#days [data-d="date"]')).toHaveValue('2027-05-20');
+  await expect(page.locator('#days [data-event-item]')).toHaveCount(1);
+  await expect(page.locator('#days [data-k="start"]')).toHaveValue('19:00');
+  await expect(page.locator('#days [data-d="total"]')).toHaveValue('4');
+  await expect(page.locator('#days .day-photo-total')).toHaveText('Day photos: 200');
   await expect(page.locator('#slug')).toHaveValue(/^meera-arjun-[a-z0-9]{10}$/);
   await expect(page.locator('#drone')).toBeChecked();
 
@@ -136,19 +147,33 @@ test('the builder fills a proposal from the quote generator and previews it', as
   await page.locator('#price').fill('8500');
   await expect(frame.locator('.total')).toHaveText('$8,500');
   await expect(page.locator('#breakdownCheck')).toHaveText('The lines add up to $7,500, but the price is $8,500.');
-  await page.locator('#addEvent').click();
-  await page.locator('#events .item').nth(1).locator('[data-k="name"]').fill('Reception');
-  await page.locator('#events .item').nth(1).locator('[data-k="date"]').fill('2027-05-21');
+  await page.locator('#addDay').click();
+  const day2 = page.locator('#days .day-block').nth(1);
+  await expect(day2.locator('.day-label')).toHaveText('Day 2');
+  await day2.locator('[data-d="date"]').fill('2027-05-21');
+  await day2.locator('[data-k="name"]').fill('Reception');
   await expect(frame.locator('.chapter')).toHaveCount(2);
   await expect(frame.locator('.hero .sub')).toHaveText('Two days, two ceremonies, one story');
 
-  // Removing the first event keeps the second one's details.
-  await page.locator('#events .item').nth(0).locator('[data-act="remove"]').click();
-  await expect(page.locator('#events [data-k="name"]')).toHaveValue('Reception');
+  // A second event on the same day stays in that day block.
+  await day2.locator('[data-act="addEvent"]').click();
+  await day2.locator('[data-event-item]').nth(1).locator('[data-k="name"]').fill('Baraat');
+  await expect(frame.locator('.chapter')).toHaveCount(3);
+  await day2.locator('[data-act="removeEvent"]').nth(1).click();
+  await expect(frame.locator('.chapter')).toHaveCount(2);
+
+  // Removing day 1 keeps the second day's details, renumbered.
+  await page.locator('#days .day-block').nth(0).locator('[data-act="removeDay"]').click();
+  await expect(page.locator('#days .day-label')).toHaveText('Day 1');
+  await expect(page.locator('#days [data-k="name"]')).toHaveValue('Reception');
   await expect(frame.locator('.chapter h3')).toHaveText(['Reception']);
 
   const file = JSON.parse(await page.locator('#json').inputValue());
   expect(file.names).toBe('Meera & Arjun');
   expect(file.events).toHaveLength(1);
+  expect(file.events[0].date).toBe('2027-05-21');
+  // Private client details stay out of the public proposal file.
+  expect(JSON.stringify(file)).not.toContain('meera@example.com');
+  expect(JSON.stringify(file)).not.toContain('Pierre');
   expect(file.price).toBe(8500);
 });
