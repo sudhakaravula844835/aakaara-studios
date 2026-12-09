@@ -191,26 +191,90 @@
       <button type="button" class="btn-ghost" id="addExtra">+ Add something else</button>
     </section>
 
-    <section class="pb-section">
-      <h2>05 — Price</h2>
-      <div class="row row-3">
-        <label>Price ($)<input id="price" type="number" min="0" step="50" inputmode="decimal"></label>
-        <label>Delivery<input id="delivery" placeholder="3–4 weeks after the wedding"></label>
-        <label>Held until<input id="validUntil" type="date"></label>
-      </div>
-      <label>Note under the price <span class="hint">Leave blank for the standard line.</span><textarea id="priceNote" rows="2"></textarea></label>
-      <label>Standard rate <span class="hint">Fill in to show the price as an introductory rate, e.g. $12,500.</span><input id="standardRate"></label>
+    <section class="pb-section qg-section" id="sectionPricing">
+      <h2 class="section-label">05 — Pricing</h2>
 
-      <h3 class="sub-h">How the price adds up</h3>
+      <div class="field-row field-row-2">
+        <div class="field-group">
+          <label class="field-label" for="pricingModel">Pricing Model</label>
+          <select id="pricingModel">
+            <option value="hourly">Hourly Rate</option>
+            <option value="flat">Package / Flat Rate</option>
+            <option value="custom">Custom — type the price</option>
+          </select>
+        </div>
+        <div class="field-group" id="hourlyRateGroup">
+          <label class="field-label" for="hourlyRate">Hourly Rate ($)</label>
+          <input type="number" id="hourlyRate" inputmode="decimal" min="0" step="25">
+        </div>
+        <div class="field-group" id="flatRateGroup" hidden>
+          <label class="field-label" for="flatRate">Package Price ($)</label>
+          <input type="number" id="flatRate" inputmode="decimal" min="0" step="100">
+        </div>
+      </div>
+
+      <div class="field-row field-row-2" id="travelRow">
+        <div class="field-group">
+          <label class="field-label" for="travelType">Travel &amp; Accommodation</label>
+          <select id="travelType">
+            <option value="none">Not Applicable</option>
+            <option value="fixed">Fixed Amount</option>
+            <option value="separate">Billed Separately</option>
+            <option value="included">Included</option>
+          </select>
+        </div>
+        <div class="field-group" id="travelAmountGroup" hidden>
+          <label class="field-label" for="travelAmount">Travel Amount ($)</label>
+          <input type="number" id="travelAmount" inputmode="decimal" min="0" step="50">
+        </div>
+      </div>
+
+      <div class="field-row field-row-2">
+        <div class="field-group">
+          <label class="intro-label" for="showIntro"><input type="checkbox" id="showIntro"> Show as Introductory Rate</label>
+          <input type="text" id="standardRate" placeholder="Standard Rate (e.g. $12,500)" aria-label="Standard rate" hidden>
+        </div>
+      </div>
+
+      <div id="pricingPreview" class="pricing-preview" aria-live="polite"></div>
+
+      <div class="field-row field-row-3">
+        <div class="field-group">
+          <label class="field-label" for="price">Price ($)</label>
+          <input id="price" type="number" min="0" step="50" inputmode="decimal">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="delivery">Delivery</label>
+          <input id="delivery" placeholder="3–4 weeks after the wedding">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="validUntil">Held until</label>
+          <input id="validUntil" type="date">
+        </div>
+      </div>
+
+      <h3 class="sub-label" id="breakdownHeading">Other lines in the total</h3>
+      <p class="hint" id="breakdownHint">For paid extras such as a livestream. Lines with an amount are added to the price.</p>
       <div id="breakdown"></div>
       <p id="breakdownCheck" class="hint"></p>
       <button type="button" class="btn-ghost" id="addBreakdown">+ Add line</button>
 
-      <h3 class="sub-h">Coverage &amp; add-ons <span class="hint">not in the total</span></h3>
+      <h3 class="sub-label">Coverage &amp; add-ons <span class="hint">not in the total</span></h3>
       <div id="addons"></div>
       <button type="button" class="btn-ghost" id="addAddon">+ Add line</button>
 
-      <label>Price notes <span class="hint">One per line, e.g. fees quoted separately.</span><textarea id="priceNotes" rows="2"></textarea></label>
+      <div class="field-row" style="margin-top:16px">
+        <div class="field-group">
+          <label class="field-label" for="priceNote">Note under the price <span class="hint">Leave blank for the standard line.</span></label>
+          <textarea id="priceNote" rows="2"></textarea>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="priceNotes">Price notes <span class="hint">One per line, e.g. fees quoted separately.</span></label>
+          <textarea id="priceNotes" rows="2"></textarea>
+        </div>
+      </div>
     </section>
 
     <section class="pb-section">

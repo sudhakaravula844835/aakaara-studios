@@ -111,7 +111,15 @@ function readForm() {
   });
   d.extras = extras;
 
-  d.priceBreakdown = pairs('breakdown');
+  if (!$('showIntro').checked) d.standardRate = '';
+  const pricing = readPricing();
+  d.pricing = pricing.model === 'custom' ? '' : prune({ ...pricing, extra: pairs('breakdown') });
+  if (pricing.model === 'custom') d.priceBreakdown = pairs('breakdown');
+  else {
+    const calc = calcPricing(pricing, dayHours(), pairs('breakdown'));
+    d.priceBreakdown = calc.lines;
+    d.price = calc.total;
+  }
   d.addons = pairs('addons');
   d.priceNotes = $('priceNotes').value.split('\n').map(l => l.trim()).filter(Boolean);
   d.terms = [...$('terms').children]
@@ -152,8 +160,16 @@ function fillForm() {
   extras.filter(x => !x.type).forEach(x => addRow('customExtras', 'extraRow', { title: x.title, text: x.text, sum: x.summary?.[1] || '' }));
   refreshEventSelects(Array.isArray(live?.events) ? live.events[0] : '');
 
+  const pr = data.pricing || { model: 'custom' };
+  $('pricingModel').value = pr.model || 'custom';
+  $('hourlyRate').value = pr.hourlyRate ?? '';
+  $('flatRate').value = pr.flatRate ?? '';
+  $('travelType').value = pr.travelType || 'none';
+  $('travelAmount').value = pr.travelAmount ?? '';
+  $('showIntro').checked = !!data.standardRate;
   $('breakdown').textContent = '';
-  (data.priceBreakdown || []).forEach(([a, b]) => addRow('breakdown', 'pairRow', { 0: a, 1: b }));
+  (data.pricing ? data.pricing.extra || [] : data.priceBreakdown || []).forEach(([a, b]) => addRow('breakdown', 'pairRow', { 0: a, 1: b }));
+  togglePricingFields();
   $('addons').textContent = '';
   (data.addons || []).forEach(([a, b]) => addRow('addons', 'pairRow', { 0: a, 1: b }));
   $('priceNotes').value = (data.priceNotes || []).join('\n');
@@ -161,10 +177,115 @@ function fillForm() {
   (data.terms || []).forEach(t => addRow('terms', 'termRow', t));
 }
 
+// ── pricing: hourly or package, as in the quote generator ──────────
+const usd = n => `$${Number(n).toLocaleString()}`;
+const amountOf = v => (/^\$[\d,]+(\.\d+)?$/.test(v) ? Number(v.replace(/[$,]/g, '')) : null);
+
+function readPricing() {
+  return {
+    model: $('pricingModel').value,
+    hourlyRate: num($('hourlyRate').value),
+    flatRate: num($('flatRate').value),
+    travelType: $('travelType').value,
+    travelAmount: num($('travelAmount').value),
+  };
+}
+
+// Hours per day block, from its events' times (or hours), labelled as the quote labels them.
+function dayHours() {
+  return [...$('days').querySelectorAll('.day-block')].map((block, i) => {
+    const date = block.querySelector('[data-d="date"]').value;
+    const day = block.querySelector('[data-d="day"]').value.trim();
+    let label = day || `Day ${i + 1}`;
+    if (date) label = new Date(`${date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const hours = [...block.querySelectorAll('[data-event-item]')].reduce((h, item) => h + eventHours(item), 0);
+    return { label, hours: Math.round(hours * 100) / 100 };
+  });
+}
+
+// The price and its lines, worded the way the quote generator words them for the page.
+export function calcPricing(p, days, extra = []) {
+  const rate = Number(p.hourlyRate) || 0;
+  const lines = [];
+  let base = 0;
+  if (p.model === 'hourly') {
+    days.filter(d => d.hours).forEach(d => {
+      lines.push([`${d.label} · ${d.hours} ${d.hours === 1 ? 'hour' : 'hours'} × ${usd(rate)}`, usd(d.hours * rate)]);
+      base += d.hours * rate;
+    });
+  } else {
+    base = Number(p.flatRate) || 0;
+    lines.push(['Package rate, all-inclusive coverage', usd(base)]);
+  }
+  const travel = p.travelType === 'fixed' ? Number(p.travelAmount) || 0 : 0;
+  if (p.travelType === 'fixed') lines.push(['Travel & accommodation', usd(travel)]);
+  if (p.travelType === 'separate') lines.push(['Travel & accommodation', 'Calculated separately']);
+  if (p.travelType === 'included') lines.push(['Travel & accommodation', 'Included']);
+  const extraSum = extra.reduce((sum, [, v]) => sum + (amountOf(v) || 0), 0);
+  return { lines: [...lines, ...extra], base, travel, extraSum, total: base + travel + extraSum };
+}
+
+function togglePricingFields() {
+  const model = $('pricingModel').value;
+  const auto = model !== 'custom';
+  $('hourlyRateGroup').hidden = model !== 'hourly';
+  $('flatRateGroup').hidden = model !== 'flat';
+  $('travelRow').hidden = !auto;
+  $('travelAmountGroup').hidden = !auto || $('travelType').value !== 'fixed';
+  $('standardRate').hidden = !$('showIntro').checked;
+  $('price').readOnly = auto;
+  $('price').title = auto ? 'Worked out from the pricing above' : '';
+  $('breakdownHeading').textContent = auto ? 'Other lines in the total' : 'How the price adds up';
+  $('breakdownHint').textContent = auto
+    ? 'For paid extras such as a livestream. Lines with an amount are added to the price.'
+    : 'Each line as the client sees it, e.g. “Wedding day · 8 hours × $400” and “$3,200”.';
+}
+
+// Custom keeps every worked-out line so nothing is lost; hourly/package drop
+// those lines from the list again, since they're worked out (else counted twice).
+const AUTO_LINE = /× \$|^Package rate|^Travel & accommodation$/;
+function switchPricingModel(model) {
+  const lines = model === 'custom'
+    ? (data.pricing ? data.priceBreakdown || [] : pairs('breakdown'))
+    : pairs('breakdown').filter(([l]) => !AUTO_LINE.test(l));
+  $('breakdown').textContent = '';
+  lines.forEach(([a, b]) => addRow('breakdown', 'pairRow', { 0: a, 1: b }));
+}
+
+// The quote generator's pricing summary, for hourly and package pricing.
+function renderPricingPreview() {
+  const box = $('pricingPreview');
+  box.textContent = '';
+  const p = readPricing();
+  if (p.model === 'custom') return;
+  const row = (l, r, cls = 'pr-row') => {
+    const el = Object.assign(document.createElement('div'), { className: cls });
+    el.append(Object.assign(document.createElement('span'), { textContent: l }), Object.assign(document.createElement('span'), { textContent: r }));
+    box.appendChild(el);
+    return el;
+  };
+  const days = dayHours();
+  const calc = calcPricing(p, days, pairs('breakdown'));
+  if (p.model === 'hourly') {
+    const rate = Number(p.hourlyRate) || 0;
+    days.forEach(d => row(`${d.label}: ${d.hours} hrs × ${usd(rate)}`, usd(d.hours * rate)));
+    row(`Base Total (${days.reduce((sum, d) => sum + d.hours, 0)} hours)`, usd(calc.base));
+  } else row('Package Rate', usd(calc.base));
+  if (p.travelType === 'fixed') row('Travel & Accommodation', usd(calc.travel));
+  if (p.travelType === 'separate') row('Travel & Accommodation', 'Billed Separately');
+  if (p.travelType === 'included') row('Travel & Accommodation', 'Included');
+  pairs('breakdown').forEach(([l, v]) => row(l, v));
+  box.appendChild(Object.assign(document.createElement('div'), { className: 'pr-divider' }));
+  const t = row('Estimated Total', usd(calc.total), 'pr-total');
+  t.firstChild.className = 'pr-lbl';
+  t.lastChild.className = 'pr-val';
+}
+
 // The price lines should add up to the price; say so when they don't.
 function checkBreakdown() {
   const out = $('breakdownCheck');
-  const amounts = (data.priceBreakdown || []).map(([, v]) => /^\$[\d,]+(\.\d+)?$/.test(v) ? Number(v.replace(/[$,]/g, '')) : null).filter(n => n !== null);
+  if (data.pricing) { out.textContent = ''; out.classList.remove('warn'); return; }
+  const amounts = (data.priceBreakdown || []).map(([, v]) => amountOf(v)).filter(n => n !== null);
   if (!amounts.length || data.price == null) { out.textContent = ''; out.classList.remove('warn'); return; }
   const sum = amounts.reduce((a, b) => a + b, 0);
   const ok = sum === Number(data.price);
@@ -276,6 +397,9 @@ function sync() {
   $('linkOut').textContent = url || '—';
   $('linkOut').href = url || '#';
   $('folderOut').textContent = `proposals/clients/${slug || '<code>'}/proposal.json`;
+  if (data.pricing) $('price').value = data.price ?? '';
+  togglePricingFields();
+  renderPricingPreview();
   checkBreakdown();
   if (!$('json').matches(':focus')) $('json').value = JSON.stringify(data, null, 2);
   cancelAnimationFrame(raf);
@@ -322,6 +446,15 @@ export function proposalFromQuote(draft, total, today = new Date(), fromQuote = 
     extras,
     sample: isWedding ? { slug: 'pooja-amit-wedding', kicker: 'A wedding we’ve filmed' } : '',
     price: num(total),
+    pricing: draft.pricingModel ? prune({
+      model: draft.pricingModel === 'flat' ? 'flat' : 'hourly',
+      hourlyRate: num(draft.hourlyRate),
+      flatRate: num(draft.flatRate),
+      travelType: draft.travelType || 'none',
+      travelAmount: num(draft.travelAmount),
+      // Paid extras the quote adds to its total (livestream, engagement session).
+      extra: (fromQuote.priceBreakdown || []).filter(([l]) => /^(livestream|engagement)/i.test(l)),
+    }) : '',
     delivery: timeline ? `${timeline} after the ${isWedding ? 'wedding' : 'event'}` : '',
     validUntil,
     standardRate: fromQuote.standardRate || '',
@@ -343,7 +476,10 @@ function importQuote() {
   client = clientFromQuote(draft);
   slug = makeSlug(data.names || 'client'); slugAuto = true;
   fillForm(); sync();
-  setStatus(`Filled from the quote for ${data.names || 'this client'}. Check the times, photos and wording.`);
+  const quoted = num(handoff?.total);
+  setStatus(quoted !== '' && data.pricing && data.price !== quoted
+    ? `Filled from the quote, but the event hours give $${Number(data.price).toLocaleString()} where the quote says $${quoted.toLocaleString()}. Check the times in the schedule.`
+    : `Filled from the quote for ${data.names || 'this client'}. Check the times, photos and wording.`);
 }
 
 // Event type sets the page label and what the events are called; both stay editable.
@@ -383,7 +519,7 @@ function init() {
     history.replaceState(null, '', location.pathname);
   } else {
     if (saved) { data = saved.data || {}; slug = saved.slug || ''; slugAuto = saved.slugAuto ?? true; client = saved.client || {}; }
-    else data = { events: [{}], terms: STANDARD_TERMS };
+    else data = { events: [{}], terms: STANDARD_TERMS, pricing: { model: 'hourly', travelType: 'none' } };
     fillForm(); sync();
   }
 
@@ -399,6 +535,8 @@ function init() {
   $('builder').addEventListener('change', e => {
     if (e.target.id === 'live') refreshEventSelects();
     if (e.target.id === 'eventType') applyEventType(e.target.value);
+    // Runs before sync() re-reads the lines (the select's input event is stopped below).
+    if (e.target.id === 'pricingModel') switchPricingModel(e.target.value);
     if (e.target.id === 'quickImportText') return;
     sync();
   });
@@ -425,6 +563,7 @@ function init() {
     refreshEventSelects(); sync();
   });
 
+  $('pricingModel').addEventListener('input', e => e.stopPropagation());
   $('addDay').addEventListener('click', () => { addDay().querySelector('[data-d="date"]').focus(); refreshEventSelects(); sync(); });
   $('importBtn').addEventListener('click', importBrief);
   $('addFilm').addEventListener('click', () => { addRow('films', 'filmRow'); refreshEventSelects(); sync(); });
@@ -451,7 +590,7 @@ function init() {
   $('backBtn').addEventListener('click', () => { location.href = 'quote-generator.html'; });
   $('newBtn').addEventListener('click', () => {
     if (!confirm('Start a new proposal? The current one stays only if you downloaded it.')) return;
-    data = { events: [{}], terms: STANDARD_TERMS }; client = {}; slug = ''; slugAuto = true; delete $('greeting').dataset.touched;
+    data = { events: [{}], terms: STANDARD_TERMS, pricing: { model: 'hourly', travelType: 'none' } }; client = {}; slug = ''; slugAuto = true; delete $('greeting').dataset.touched;
     fillForm(); sync();
   });
   $('openFile').addEventListener('change', async e => {

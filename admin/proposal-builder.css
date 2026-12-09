@@ -108,3 +108,17 @@ details[open]{display:grid;gap:8px}
   .event-fields{grid-template-columns:1fr 1fr}
   .event-fields .field-group:first-child{grid-column:1/-1}
 }
+/* Pricing (copied from quote-generator.css) */
+.qg-section .intro-label{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--warm-grey);cursor:pointer}
+.qg-section .intro-label input{width:14px;height:14px;accent-color:var(--gold)}
+.pricing-preview{background:var(--panel-2);border:1px solid rgba(201,168,76,.06);border-radius:6px;padding:12px 16px;margin-bottom:16px;font-size:11px}
+.pricing-preview:empty{display:none}
+.pricing-preview .pr-row{display:flex;justify-content:space-between;gap:12px;padding:4px 0;border-bottom:1px solid #1e1d1a;color:var(--warm-grey)}
+.pricing-preview .pr-row span:last-child{color:var(--cream);white-space:nowrap}
+.pricing-preview .pr-row:last-of-type{border-bottom:none}
+.pricing-preview .pr-divider{border-top:1px solid rgba(201,168,76,.12);margin:8px 0}
+.pricing-preview .pr-total{display:flex;justify-content:space-between;align-items:baseline;padding-top:4px}
+.pricing-preview .pr-lbl{color:rgba(250,246,241,.5);font-size:9px;letter-spacing:1px;text-transform:uppercase}
+.pricing-preview .pr-val{color:var(--gold);font:300 18px var(--font-disp)}
+.qg-section input[readonly]#price{color:var(--gold);cursor:default}
+.qg-section #breakdown,.qg-section #addons{margin-bottom:10px}

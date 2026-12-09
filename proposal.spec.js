@@ -137,21 +137,45 @@ test('the builder fills a proposal from the quote generator and previews it', as
   await expect(frame.locator('.sums')).toContainText('Package rate, all-inclusive coverage');
   await expect(frame.locator('.sums')).toContainText('Travel & accommodation');
   await expect(frame.locator('.sums')).toContainText('$150/hour');
-  await expect(page.locator('#breakdownCheck')).toHaveText('The lines add up to the price ($7,500).');
+  // Package pricing comes across from the quote, with its summary as in the quote generator.
+  await expect(page.locator('#pricingModel')).toHaveValue('flat');
+  await expect(page.locator('#flatRate')).toHaveValue('7000');
+  await expect(page.locator('#travelAmount')).toHaveValue('500');
+  await expect(page.locator('#price')).not.toBeEditable();
+  await expect(page.locator('#pricingPreview .pr-row')).toHaveText([/Package Rate\s*\$7,000/, /Travel & Accommodation\s*\$500/]);
+  await expect(page.locator('#pricingPreview .pr-val')).toHaveText('$7,500');
   const terms = frame.locator('.tlist dt');
   await expect(terms).toContainText(['Proposal valid until', 'Delivery timeline', 'Payment details', 'Data handling & RAW delivery', 'Final deliverables & online gallery', 'Other terms']);
   await expect(frame.locator('.tlist')).toContainText('Venue parking to be provided for the team.');
   await expect(frame.locator('.held')).toContainText('held for you until');
 
-  // Editing the form redraws the preview; adding an event makes it a two-event page.
-  await page.locator('#price').fill('8500');
+  // Editing the package price redraws the total.
+  await page.locator('#flatRate').fill('8000');
+  await expect(page.locator('#price')).toHaveValue('8500');
   await expect(frame.locator('.total')).toHaveText('$8,500');
-  await expect(page.locator('#breakdownCheck')).toHaveText('The lines add up to $7,500, but the price is $8,500.');
+
+  // Hourly: each day's hours from the schedule × the rate.
+  await page.locator('#pricingModel').selectOption('hourly');
+  await page.locator('#hourlyRate').fill('400');
+  await expect(page.locator('#pricingPreview .pr-row').first()).toHaveText(/May 20: 4 hrs × \$400\s*\$1,600/);
+  await expect(page.locator('#price')).toHaveValue('2100');
+  await expect(frame.locator('.total')).toHaveText('$2,100');
+  await expect(frame.locator('.sums')).toContainText('May 20 · 4 hours × $400');
+  // A paid extra line adds to the total.
+  await page.locator('#addBreakdown').click();
+  await page.locator('#breakdown [data-k="0"]').fill('Livestream');
+  await page.locator('#breakdown [data-k="1"]').fill('$300');
+  await expect(page.locator('#price')).toHaveValue('2400');
+
+  // Adding an event makes it a two-event page, and adds its day to the hourly price.
   await page.locator('#addDay').click();
   const day2 = page.locator('#days .day-block').nth(1);
   await expect(day2.locator('.day-label')).toHaveText('Day 2');
   await day2.locator('[data-d="date"]').fill('2027-05-21');
   await day2.locator('[data-k="name"]').fill('Reception');
+  await day2.locator('[data-k="start"]').fill('18:00');
+  await day2.locator('[data-k="end"]').fill('23:00');
+  await expect(page.locator('#price')).toHaveValue('4400');
   await expect(frame.locator('.chapter')).toHaveCount(2);
   await expect(frame.locator('.hero .sub')).toHaveText('Two days, two ceremonies, one story');
 
@@ -175,5 +199,12 @@ test('the builder fills a proposal from the quote generator and previews it', as
   // Private client details stay out of the public proposal file.
   expect(JSON.stringify(file)).not.toContain('meera@example.com');
   expect(JSON.stringify(file)).not.toContain('Pierre');
-  expect(file.price).toBe(8500);
+  expect(file.price).toBe(2800);
+  expect(file.pricing).toMatchObject({ model: 'hourly', hourlyRate: 400 });
+
+  // Custom: type the price; the check says when the lines don't add up.
+  await page.locator('#pricingModel').selectOption('custom');
+  await page.locator('#price').fill('9000');
+  await expect(frame.locator('.total')).toHaveText('$9,000');
+  await expect(page.locator('#breakdownCheck')).toHaveText('The lines add up to $2,800, but the price is $9,000.');
 });
