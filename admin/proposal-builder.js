@@ -41,7 +41,8 @@ const num = v => (v === '' || v == null || Number.isNaN(Number(v)) ? '' : Number
 function setStatus(msg) { $('status').textContent = msg; if (msg) setTimeout(() => { if ($('status').textContent === msg) $('status').textContent = ''; }, 6000); }
 
 // ── form → data ────────────────────────────────────────────────────
-const SIMPLE = ['names', 'label', 'greeting', 'subtitle', 'intro', 'priceNote', 'standardRate', 'delivery', 'validUntil'];
+const SIMPLE = ['names', 'label', 'greeting', 'subtitle', 'intro', 'priceNote', 'standardRate', 'delivery', 'validUntil', 'validity'];
+const OTHER_TERMS = 'Other terms';
 
 // The quote generator's standard terms (its defaults for these fields).
 const STANDARD_TERMS = [
@@ -251,7 +252,13 @@ function readForm() {
     .filter(t => t.title || t.text);
   const autoTitles = new Set(auto.terms.map(t => t.title));
   const kept = manual.filter(t => !autoTitles.has(t.title));
-  d.terms = [...kept.filter(t => t.title === PAYMENT_TERM.title), ...auto.terms, ...kept.filter(t => t.title !== PAYMENT_TERM.title)];
+  // Additional Terms, as in the quote: payment details, then the rest, then Extra Notes as "Other terms".
+  const payment = $('paymentTerm').checked ? [PAYMENT_TERM] : [];
+  const extraNotes = $('extraNotes').value.trim();
+  d.terms = [
+    ...payment, ...kept.filter(t => t.title === PAYMENT_TERM.title), ...auto.terms,
+    ...kept.filter(t => t.title !== PAYMENT_TERM.title), ...(extraNotes ? [{ title: OTHER_TERMS, text: extraNotes }] : []),
+  ];
   return prune(d);
 }
 
@@ -311,7 +318,12 @@ function fillForm() {
   $('priceNotes').value = (data.priceNotes || []).filter(n => !auto.priceNotes.includes(n)).join('\n');
   $('terms').textContent = '';
   const autoTitles = new Set(auto.terms.map(t => t.title));
-  (data.terms || []).filter(t => !autoTitles.has(t.title)).forEach(t => addRow('terms', 'termRow', t));
+  const terms = (data.terms || []).filter(t => !autoTitles.has(t.title));
+  const isPayment = t => sameRow(t, PAYMENT_TERM);
+  const other = terms.find(t => t.title === OTHER_TERMS);
+  $('paymentTerm').checked = terms.some(isPayment);
+  $('extraNotes').value = other?.text || '';
+  terms.filter(t => !isPayment(t) && t !== other).forEach(t => addRow('terms', 'termRow', t));
   toggleDeliverableFields();
 }
 
@@ -607,6 +619,7 @@ export function proposalFromQuote(draft, total, today = new Date(), fromQuote = 
     }) : '',
     delivery: timeline ? `${timeline} after the ${isWedding ? 'wedding' : 'event'}` : '',
     validUntil,
+    validity: (draft.validity || '').trim(),
     standardRate: fromQuote.standardRate || '',
     deliverables,
     // Payment details and "Other terms"; the deliverables add their own notes.
@@ -629,6 +642,15 @@ function importQuote() {
   setStatus(quoted !== '' && data.pricing && data.price !== quoted
     ? `Filled from the quote, but the event hours give $${Number(data.price).toLocaleString()} where the quote says $${quoted.toLocaleString()}. Check the times in the schedule.`
     : `Filled from the quote for ${data.names || 'this client'}. Check the times, photos and wording.`);
+}
+
+// "Valid for 14 days" → held until the quote date (or today) + 14 days.
+export function heldUntil(validity, from) {
+  const days = Number(String(validity || '').match(/(\d+)\s*day/i)?.[1]);
+  const start = from ? new Date(`${from}T12:00:00`) : new Date();
+  if (!days || Number.isNaN(start.getTime())) return '';
+  start.setDate(start.getDate() + days);
+  return `${start.getFullYear()}-${String(start.getMonth() + 1).padStart(2, '0')}-${String(start.getDate()).padStart(2, '0')}`;
 }
 
 // Event type sets the page label and what the events are called; both stay editable.
@@ -680,6 +702,10 @@ function init() {
     if (e.target.id === 'slug') slugAuto = false;
     if (e.target.id === 'names' && !$('greeting').dataset.touched) $('greeting').value = greetingFor(e.target.value.trim());
     if (e.target.id === 'greeting') $('greeting').dataset.touched = '1';
+    if (e.target.id === 'validity' || (e.target.id === 'quoteDate' && $('validity').value.trim())) {
+      const until = heldUntil($('validity').value, $('quoteDate').value);
+      if (until) $('validUntil').value = until;
+    }
     if (e.target.dataset.k === 'name' && e.target.closest('#days')) refreshEventSelects();
     if (e.target.id === 'quickImportText') return;
     sync();
@@ -736,7 +762,7 @@ function init() {
   $('addTerm').addEventListener('click', () => { addRow('terms', 'termRow'); sync(); });
   $('addStandardTerms').addEventListener('click', () => {
     const have = new Set((data.terms || []).map(t => t.title));
-    if (!have.has(PAYMENT_TERM.title)) addRow('terms', 'termRow', PAYMENT_TERM);
+    if (!have.has(PAYMENT_TERM.title)) $('paymentTerm').checked = true;
     if (!data.deliverables) data.deliverables = {};
     if (!$('dataHandling').value.trim()) $('dataHandling').value = DEFAULT_DATA_HANDLING;
     if (!$('galleryDelivery').value.trim()) $('galleryDelivery').value = DEFAULT_GALLERY_DELIVERY;

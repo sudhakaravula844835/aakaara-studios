@@ -334,10 +334,6 @@
           <label class="field-label" for="price">Price ($)</label>
           <input id="price" type="number" min="0" step="50" inputmode="decimal">
         </div>
-        <div class="field-group">
-          <label class="field-label" for="validUntil">Held until</label>
-          <input id="validUntil" type="date">
-        </div>
       </div>
 
       <h3 class="sub-label" id="breakdownHeading">Other lines in the total</h3>
@@ -364,9 +360,32 @@
       </div>
     </section>
 
-    <section class="pb-section">
-      <h2>05 — Booking terms</h2>
-      <p class="hint">Shown below the price. “Held until”, the delivery time and the notes from Deliverables are added on their own.</p>
+    <section class="pb-section qg-section" id="sectionTerms">
+      <h2 class="section-label">05 — Additional Terms</h2>
+
+      <label class="del-check" for="paymentTerm"><input type="checkbox" id="paymentTerm"> Payment details</label>
+      <p class="field-help">Deposit and remaining payment details will be shared in the contract after the final quote is agreed.</p>
+
+      <div class="field-row field-row-2">
+        <div class="field-group">
+          <label class="field-label" for="validity">Quote Validity</label>
+          <input type="text" id="validity" placeholder="Valid for 14 days">
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="validUntil">Held until <span class="hint">worked out from the validity</span></label>
+          <input id="validUntil" type="date">
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group">
+          <label class="field-label" for="extraNotes">Extra Notes</label>
+          <textarea id="extraNotes" rows="3" placeholder="Any other terms or notes for the client…"></textarea>
+        </div>
+      </div>
+      <p class="hint">On the page these are “Booking terms”: held until, delivery timeline, payment details, the notes from Deliverables, then Extra Notes as “Other terms”.</p>
+
+      <h3 class="sub-label">More terms</h3>
       <div id="terms"></div>
       <div class="btn-row">
         <button type="button" class="btn-ghost" id="addTerm">+ Add term</button>

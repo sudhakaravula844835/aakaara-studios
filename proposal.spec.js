@@ -148,6 +148,11 @@ test('the builder fills a proposal from the quote generator and previews it', as
   await expect(terms).toContainText(['Proposal valid until', 'Delivery timeline', 'Payment details', 'Data handling & RAW delivery', 'Final deliverables & online gallery', 'Other terms']);
   await expect(frame.locator('.tlist')).toContainText('Venue parking to be provided for the team.');
   await expect(frame.locator('.held')).toContainText('held for you until');
+  // Additional Terms come across as in the quote.
+  await expect(page.locator('#paymentTerm')).toBeChecked();
+  await expect(page.locator('#validity')).toHaveValue('Valid for 14 days');
+  await expect(page.locator('#extraNotes')).toHaveValue('Venue parking to be provided for the team.');
+  await expect(page.locator('#terms .item')).toHaveCount(0);
 
   // Editing the package price redraws the total.
   await page.locator('#flatRate').fill('8000');
@@ -282,4 +287,24 @@ test('a proposal made before the deliverables section comes back out of the buil
   await expect(page.locator('#live')).toBeChecked();
   const sort = v => Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map(k => [k, sort(v[k])])) : v;
   expect(sort(JSON.parse(await page.locator('#json').inputValue()))).toEqual(sort(original));
+});
+
+test('additional terms: validity sets the held-until date, extra notes become "Other terms"', async ({ page }) => {
+  await page.goto('/admin/proposal-builder.html');
+  await page.evaluate(() => localStorage.removeItem('aakaaraProposalBuilder'));
+  await page.reload();
+  const frame = page.frameLocator('#preview');
+  await page.locator('#names').fill('Meera & Arjun');
+  await page.locator('#quoteDate').fill('2027-01-10');
+  await page.locator('#validity').fill('Valid for 14 days');
+  await expect(page.locator('#validUntil')).toHaveValue('2027-01-24');
+  await page.locator('#extraNotes').fill('Venue parking for the team.');
+  await expect(frame.locator('.tlist dt').last()).toHaveText('Other terms');
+  await expect(frame.locator('.tlist')).toContainText('Venue parking for the team.');
+  await expect(frame.locator('.tlist dt')).toContainText(['Payment details']);
+  await page.locator('#paymentTerm').uncheck();
+  await expect(frame.locator('.tlist')).not.toContainText('Payment details');
+  const file = JSON.parse(await page.locator('#json').inputValue());
+  expect(file.validity).toBe('Valid for 14 days');
+  expect(file.terms.at(-1)).toEqual({ title: 'Other terms', text: 'Venue parking for the team.' });
 });
