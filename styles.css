@@ -3230,8 +3230,15 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
   .cs-text-overlay { left: 2rem; right: 5rem; top: clamp(7rem, 13vh, 9rem); min-height: min(24rem, 48vh); }
 }
 
-/* Menu: the full link row needs about 1080px; below that (iPad portrait,
-   small laptops, phones) it folds into the ☰ menu instead of wrapping. */
+/* Nav row: eight links need about 1190px at the 2.2rem gap; from 1081px to
+   1199px the gap tightens so the row still clears the logo. */
+@media (min-width: 1081px) and (max-width: 1199px) {
+  .nav-links { gap: 1.2rem; }
+}
+
+/* Menu: the full link row needs about 1080px (at the tighter gap above);
+   below that (iPad portrait, small laptops, phones) it folds into the ☰ menu
+   instead of wrapping. */
 @media (max-width: 1080px) {
   .nav-links { display: none; }
   /* MOBILE FIX: hamburger was ~30×22px — Apple HIG + WCAG require 44×44px minimum touch target */
@@ -3651,7 +3658,8 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
   z-index: 4;
   transition: transform 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.vw-card:hover .vw-play-wrap { transform: translate(-50%, -50%) scale(1.15); }
+.vw-card:hover .vw-play-wrap,
+.wd-film:hover .vw-play-wrap { transform: translate(-50%, -50%) scale(1.15); } /* .wd-film: weddings.html */
 
 /* Expanding ring pulse on hover */
 .vw-play-ring {
@@ -3660,7 +3668,8 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
   border: 1px solid rgba(201,149,107,0.4);
   transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.5s;
 }
-.vw-card:hover .vw-play-ring { transform: scale(1.35); opacity: 0; }
+.vw-card:hover .vw-play-ring,
+.wd-film:hover .vw-play-ring { transform: scale(1.35); opacity: 0; }
 
 .vw-play-icon {
   width: 54px; height: 54px; border-radius: 50%;
@@ -3670,7 +3679,8 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
   display: flex; align-items: center; justify-content: center;
   transition: background 0.4s, border-color 0.4s;
 }
-.vw-card:hover .vw-play-icon {
+.vw-card:hover .vw-play-icon,
+.wd-film:hover .vw-play-icon {
   background: rgba(201,149,107,0.28); border-color: var(--rose);
 }
 .vw-play-icon svg { width: 18px; height: 18px; margin-left: 3px; color: var(--rose); }

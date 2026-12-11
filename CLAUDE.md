@@ -55,12 +55,13 @@ Test files: `gallery.spec.js`, `location-guide.test.js`, `mobile.integration.spe
 |------|---------|
 | `index.html` | Main site (intro → hero → portfolio → films → about → services → testimonials → contact → footer) |
 | `couple-portraits.html` | Gallery page for couple portraits |
+| `weddings.html` | Weddings page (hero → films → how it works → what's included → wedding photos), built like `couple-portraits.html`: standalone, inline CSS |
 | `404.html` / `thank-you.html` | Utility pages |
 | `styles.css` | All styles (~5,300 lines) |
 | `Script.js` | All JS for `index.html` (~4,800 lines) |
 | `favicon.svg` | Site logo SVG favicon |
 | `package.json` | Dev deps: Vitest, Playwright |
-| `playwright.config.js` / `vitest.config.js` | Test config |
+| `playwright.config.js` / `vitest.config.mjs` | Test config |
 
 ### Directories
 
@@ -173,7 +174,7 @@ sessionStorage.setItem('skipIntro', '1');
 sessionStorage.setItem('returnScrollY', window.scrollY);
 ```
 
-intro won't replay + scroll position restored on return.
+intro won't replay + scroll position restored on return. Same for `weddings.html`. Home-page links to either page get this from the delegated click handler in `Script.js` ("SUB-PAGE LINKS"), which matches the page name in the href so Netlify's pretty `/weddings` form matches too. On both pages, links back home carry `data-skip-intro`. On arrival, a link with a section hash (`index.html#contact`) lands on that section; otherwise `returnScrollY` is restored. Before 2026-12-11 the restore ran even with a hash and, when the page had loaded first, undid the browser's jump to the section, so visitors sometimes landed at the top (`weddings.spec.js` holds frames until load to reproduce it).
 
 ### Video Modal
 
@@ -208,7 +209,7 @@ Global functions exposed to inline HTML:
 
 **New gallery project:** Copy `<a class="gallery-item">` inside `#galleryGrid`, set `data-cat`, `data-title`, `data-type`, `data-folder`, `data-count`. Place images as `1.jpg`…`N.jpg` in folder.
 
-**New video card:** Copy `<div class="vw-card">` inside `#vwGrid`, set `data-vcat`, `data-video` (HLS `.m3u8`), `data-poster`, `data-title`, `data-type`. Coming-soon works (empty `data-video`, "Coming Soon" `.vw-duration`; gallery items with `data-coming-soon="true"`) were removed from `index.html` on 2026-09-21 — the CSS/JS for them is intact, so re-adding one just works. Original markup: `git show 0480bac:index.html`.
+**New video card:** Copy `<div class="vw-card">` inside `#vwGrid`, set `data-vcat`, `data-video` (HLS `.m3u8`), `data-poster`, `data-title`, `data-type`. Coming-soon works (empty `data-video`, "Coming Soon" `.vw-duration`; gallery items with `data-coming-soon="true"`) were removed from `index.html` on 2026-09-21 — the CSS/JS for them is intact, so re-adding one just works. Original markup: `git show 0480bac:index.html`. A wedding film (`data-vcat="wedding"`) also needs a `.wd-film` card in `#wedding-films` on `weddings.html`, linking `/films/<slug>` with the `/thumbs/` cover; `weddings.spec.js` fails until it's there.
 
 **New multi-event wedding project (Haldi/Sangeet/Wedding, etc.):** Instead of one `.vw-card` per film, author a single `.vw-card` (its own `data-video`/`data-type` should point at the default/hero film) and add a nested `<div class="vw-chapters">` with one `<button class="vw-chapter" data-label="..." data-video="..." data-type="...">` per event. Mark exactly one chapter `active` to control which film plays by default when the modal opens. The grid tile auto-shows an "N Films" badge; the video modal auto-shows chapter tabs. No live example ships in `index.html` right now; `video-chapters.spec.js` splices a sample "Wedding Weekend" card into the page as a test fixture — copy its markup.
 

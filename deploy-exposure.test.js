@@ -29,7 +29,7 @@ test('internal folders are hidden and the rules beat the /board/* passthrough', 
 
 test('public pages and assets are not hidden', () => {
   for (const path of ['/', '/index.html', '/styles.css', '/Script.js', '/photo-journal.js', '/experience-3d.js',
-    '/couple-portraits.html', '/intake.html', '/films/watch.html', '/board/index.html', '/templates/include.js',
+    '/couple-portraits.html', '/weddings.html', '/intake.html', '/films/watch.html', '/board/index.html', '/templates/include.js',
     '/robots.txt', '/sitemap.xml', '/testimonials.json']) {
     expect(isHidden(path), path).toBe(false);
   }

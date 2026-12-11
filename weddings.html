@@ -1,0 +1,1949 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Google tag (gtag.js) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-R0B8G15NCL"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+
+      gtag('config', 'G-R0B8G15NCL');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <meta name="description" content="South Asian wedding photography and films in New York, New Jersey and beyond. Full-day coverage with a second shooter, starting from $2,500.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <meta property="og:title" content="NYC Wedding Photographer &amp; Videographer — Aakaara Studios NYC">
+    <meta property="og:description" content="Cinematic South Asian wedding photography and films in New York, New Jersey and wherever your celebration takes place.">
+    <meta property="og:image" content="https://aakaarastudios.com/images/og-cover.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Aakaara Studios NYC — South Asian wedding photography and films in New York.">
+    <meta property="og:url" content="https://aakaarastudios.com/weddings">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Aakaara Studios NYC">
+    <meta property="og:locale" content="en_US">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="NYC Wedding Photographer &amp; Videographer — Aakaara Studios NYC">
+    <meta name="twitter:description" content="Cinematic South Asian wedding photography and films in New York, New Jersey and wherever your celebration takes place.">
+    <meta name="twitter:image" content="https://aakaarastudios.com/images/og-cover.jpg">
+    <link rel="canonical" href="https://aakaarastudios.com/weddings">
+    <title>NYC Wedding Photographer &amp; Videographer | Aakaara Studios NYC</title>
+    <meta name="theme-color" content="#09080b">
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      "name": "NYC Wedding Photographer & Videographer — Aakaara Studios NYC",
+      "url": "https://aakaarastudios.com/weddings",
+      "description": "Cinematic South Asian wedding photography and films in New York, New Jersey and beyond — full-day coverage with a second shooter, starting from $2,500.",
+      "isPartOf": { "@id": "https://aakaarastudios.com/#business" },
+      "about": {
+        "@type": "Service",
+        "name": "Wedding Photography & Videography",
+        "provider": { "@id": "https://aakaarastudios.com/#business" },
+        "areaServed": [
+          { "@type": "City", "name": "New York City" },
+          { "@type": "State", "name": "New Jersey" },
+          { "@type": "Country", "name": "United States" }
+        ],
+        "offers": {
+          "@type": "Offer",
+          "priceSpecification": { "@type": "PriceSpecification", "minPrice": 2500, "priceCurrency": "USD" }
+        }
+      },
+      "breadcrumb": {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "Home", "item": "https://aakaarastudios.com/" },
+          { "@type": "ListItem", "position": 2, "name": "Weddings", "item": "https://aakaarastudios.com/weddings" }
+        ]
+      }
+    }
+    </script>
+    <link rel="stylesheet" href="https://use.typekit.net/ffu1awu.css">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400&family=Outfit:wght@200;300&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <!-- Page styles follow couple-portraits.html (same class names, so the two
+         can share one stylesheet later). Differences: wedding photos, the films
+         section (.wd-*), and secondary text raised to the CLAUDE.md contrast
+         tokens (--ivory-soft on dark, --bronze-deep for gold on cream). -->
+    <style>
+        body {
+            margin: 0;
+            background: #161216;
+            color: var(--ivory);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: none;
+        }
+
+        .back-btn {
+            position: fixed;
+            top: 1.5rem;
+            left: 1.5rem;
+            z-index: 100;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.85rem;
+            padding: 0.8rem 1rem;
+            font-size: 0.58rem;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            color: var(--ivory);
+            background: rgba(24, 21, 24, 0.68);
+            border: 1px solid rgba(214, 190, 170, 0.2);
+            box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .back-btn span {
+            width: 26px;
+            height: 1px;
+            background: var(--rose);
+            transition: width 0.35s var(--ease), background-color 0.35s var(--ease);
+        }
+
+        .back-btn:hover span {
+            width: 42px;
+            background: var(--rose-light);
+        }
+
+        /* ===== HERO ===== */
+
+        .cp-hero {
+            position: relative;
+            min-height: 100svh;
+            padding: 7.5rem 1.5rem 4.5rem;
+            background:
+                radial-gradient(circle at 16% 20%, rgba(216, 191, 168, 0.18), transparent 30%),
+                radial-gradient(circle at 82% 14%, rgba(108, 93, 108, 0.24), transparent 25%),
+                linear-gradient(180deg, #221c21 0%, #19151a 56%, #141216 100%);
+            color: var(--ivory);
+            overflow: hidden;
+        }
+
+        .cp-hero::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: linear-gradient(180deg, rgba(31, 26, 31, 0.16), rgba(19, 17, 21, 0.6)), url('/images/weddings/abhinav-megha/1.jpg');
+            background-size: cover;
+            background-position: center;
+            filter: grayscale(100%) blur(6px) brightness(0.92);
+            transform: scale(1.08);
+            opacity: 0.42;
+        }
+
+        .cp-hero-inner,
+        .cp-section-inner,
+        .gallery-intro,
+        .wd-film-grid,
+        .masonry-grid,
+        .gallery-footer {
+            position: relative;
+            z-index: 1;
+        }
+
+        .cp-hero-inner {
+            max-width: 1180px;
+            margin: 0 auto;
+        }
+
+        .cp-hero-top {
+            display: flex;
+            justify-content: space-between;
+            gap: 1rem;
+            margin-bottom: 1.35rem;
+            color: var(--ivory-soft);
+            font-size: 0.62rem;
+            letter-spacing: 0.34em;
+            text-transform: uppercase;
+        }
+
+        .cp-hero-marquee {
+            position: relative;
+            isolation: isolate;
+            display: grid;
+            grid-template-columns: minmax(0, 14rem) minmax(0, 1fr) minmax(0, 14rem);
+            gap: 1rem;
+            align-items: center;
+            margin-bottom: 2.2rem;
+        }
+
+        .cp-thumb {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            min-height: 15rem;
+            box-shadow: 0 24px 60px rgba(0, 0, 0, 0.4);
+            transform: translateY(0);
+            animation: cpFloat 7s ease-in-out infinite;
+        }
+
+        .cp-thumb:nth-child(3) {
+            animation-delay: -2.5s;
+        }
+
+        .cp-thumb img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            filter: saturate(0.92) contrast(1.05);
+        }
+
+        .cp-marquee-core {
+            position: relative;
+            min-height: 17rem;
+            overflow: hidden;
+            border-radius: 28px;
+            border: 1px solid rgba(246, 236, 228, 0.12);
+            background: rgba(33, 27, 32, 0.44);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            isolation: isolate;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.06),
+                0 28px 72px rgba(0, 0, 0, 0.24);
+        }
+
+        .cp-marquee-core::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(90deg, rgba(9, 8, 11, 0.52), rgba(9, 8, 11, 0.18)),
+                url('/images/weddings/bhavya-subodh/31.jpg');
+            background-size: cover;
+            background-position: center 30%;
+            filter: grayscale(100%) blur(1px);
+            transform: scale(1.06);
+            opacity: 0.76;
+        }
+
+        .cp-marquee-core::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(130deg, rgba(255, 255, 255, 0.08), transparent 26%, transparent 74%, rgba(255, 255, 255, 0.06)),
+                linear-gradient(90deg, rgba(250, 246, 241, 0.05), transparent 22%, transparent 78%, rgba(250, 246, 241, 0.05));
+            mix-blend-mode: screen;
+            opacity: 0.4;
+        }
+
+        .cp-marquee-label {
+            position: relative;
+            z-index: 1;
+            display: inline-block;
+            padding: 0.72rem 2rem 0.86rem;
+            font-size: clamp(2rem, 5vw, 3.8rem);
+            line-height: 1;
+            letter-spacing: 0.07em;
+            font-weight: 300;
+            color: rgba(248, 240, 232, 0.9);
+            text-align: center;
+            text-shadow: 0 10px 26px rgba(0, 0, 0, 0.24);
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.03));
+            border: 1px solid rgba(247, 236, 225, 0.14);
+            border-radius: 999px;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.08),
+                0 18px 40px rgba(0, 0, 0, 0.18);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+        }
+
+        .cp-hero-copy {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 0.8fr);
+            gap: 2.5rem;
+            align-items: end;
+        }
+
+        .cp-brand-watermark-wrap {
+            display: none;
+        }
+
+        .cp-hero-text {
+            position: relative;
+            z-index: 1;
+            min-width: 0;
+        }
+
+        .cp-overline {
+            font-size: 0.62rem;
+            letter-spacing: 0.36em;
+            text-transform: uppercase;
+            color: var(--rose);
+            margin-bottom: 0.9rem;
+        }
+
+        .cp-hero-text h1 {
+            font-family: var(--font-display);
+            font-weight: 300;
+            font-size: clamp(2.9rem, 7vw, 5.4rem);
+            line-height: 0.96;
+            letter-spacing: 0.03em;
+            margin: 0 0 1rem;
+            max-width: 12ch;
+            text-wrap: balance;
+        }
+
+        .cp-hero-desc {
+            max-width: 34rem;
+            font-size: 0.92rem;
+            line-height: 1.9;
+            color: rgba(250, 246, 241, 0.72);
+        }
+
+        .cp-hero-meta {
+            position: relative;
+            z-index: 1;
+            padding: 1.5rem 0 0;
+            border-top: 1px solid rgba(250, 246, 241, 0.12);
+        }
+
+        .cp-hero-meta p {
+            font-size: 0.82rem;
+            line-height: 1.9;
+            color: rgba(250, 246, 241, 0.68);
+            margin: 0 0 1.35rem;
+        }
+
+        .cp-hero-meta strong {
+            font-weight: 400;
+            color: var(--rose);
+        }
+
+        .cp-hero-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.9rem;
+        }
+
+        .cp-cta {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 46px;
+            padding: 0.8rem 1.35rem;
+            font-size: 0.75rem;
+            letter-spacing: 0.19em;
+            text-transform: uppercase;
+            text-decoration: none;
+            transition:
+                background-color 0.35s var(--ease),
+                border-color 0.35s var(--ease),
+                color 0.35s var(--ease),
+                transform 0.35s var(--ease);
+        }
+
+        /* Dark text on gold (7.6:1) — the a11y audit's fix on the sibling page */
+        .cp-cta-primary {
+            background: var(--rose);
+            color: var(--noir);
+            font-weight: 500;
+            border: 1px solid var(--rose);
+        }
+
+        .cp-cta-primary:hover {
+            background: var(--rose-light);
+            border-color: var(--rose-light);
+            color: var(--noir);
+            transform: translateY(-1px);
+        }
+
+        .cp-cta-secondary {
+            color: var(--ivory);
+            border: 1px solid rgba(250, 246, 241, 0.16);
+            background: rgba(250, 246, 241, 0.03);
+        }
+
+        .cp-cta-secondary:hover {
+            border-color: rgba(201, 149, 107, 0.55);
+            color: var(--rose-light);
+            transform: translateY(-1px);
+        }
+
+        .cp-cta:focus-visible,
+        .back-btn:focus-visible,
+        .footer-cta:focus-visible,
+        .wd-film:focus-visible,
+        .gallery-intro a:focus-visible {
+            outline: 1px solid rgba(230, 200, 176, 0.82);
+            outline-offset: 4px;
+        }
+
+        .cp-section {
+            padding: 5.75rem 1.5rem;
+            position: relative;
+        }
+
+        .cp-section-inner {
+            max-width: var(--container-max);
+            margin: 0 auto;
+        }
+
+        /* ===== DARK SECTION HEADER (films + gallery) ===== */
+
+        .gallery-intro {
+            max-width: 1120px;
+            margin: 0 auto 3.25rem;
+            padding: 0 2rem;
+            text-align: center;
+        }
+
+        .gallery-intro .lg-title {
+            margin-bottom: 1rem;
+        }
+
+        .gallery-intro p {
+            font-size: 0.82rem;
+            line-height: 1.85;
+            color: var(--ivory-soft);
+            max-width: 42rem;
+            margin: 0 auto;
+        }
+
+        .gallery-intro p a {
+            color: var(--rose-light);
+            border-bottom: 1px solid rgba(219, 176, 138, 0.4);
+            transition: border-color 0.35s var(--ease);
+        }
+
+        .gallery-intro p a:hover {
+            border-bottom-color: var(--rose-light);
+        }
+
+        .lg-tag {
+            font-size: 0.6rem;
+            letter-spacing: 0.35em;
+            text-transform: uppercase;
+            color: var(--rose);
+            margin-bottom: 0.8rem;
+        }
+
+        .lg-title {
+            font-family: var(--font-display);
+            font-size: clamp(1.8rem, 4vw, 2.9rem);
+            font-weight: 300;
+            color: var(--ivory);
+            letter-spacing: 0.04em;
+            margin-bottom: 0.8rem;
+            text-wrap: balance;
+        }
+
+        /* ===== FILMS (this page only) ===== */
+
+        .wd-films {
+            position: relative;
+            padding: 5.5rem 0 5.75rem;
+            scroll-margin-top: 2rem;
+            background:
+                radial-gradient(circle at 82% 12%, rgba(201, 149, 107, 0.1), transparent 28%),
+                linear-gradient(180deg, #141216 0%, #171419 100%);
+            color: var(--ivory);
+        }
+
+        .wd-film-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .wd-film {
+            position: relative;
+            display: block;
+            overflow: hidden;
+            border-radius: 4px;
+            aspect-ratio: 16 / 9;
+            background: #141116;
+            border: 1px solid rgba(250, 246, 241, 0.06);
+            color: var(--ivory);
+            transition:
+                transform 0.8s var(--ease),
+                border-color 0.4s var(--ease),
+                box-shadow 0.8s var(--ease),
+                opacity 0.9s var(--ease);
+        }
+
+        .wd-film picture,
+        .wd-film img {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        .wd-film img {
+            object-fit: cover;
+            filter: grayscale(8%) contrast(1.04) brightness(0.92);
+            transition:
+                transform 1.2s var(--ease),
+                filter 1.2s var(--ease);
+        }
+
+        .wd-film:hover {
+            transform: translateY(-6px);
+            border-color: rgba(201, 149, 107, 0.26);
+            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.34);
+        }
+
+        .wd-film:hover img {
+            transform: scale(1.04);
+            filter: grayscale(0%) contrast(1) brightness(1);
+        }
+
+        /* The play button is the home page's .vw-play-wrap (styles.css),
+           whose hover rules also cover .wd-film. */
+
+        /* Caption: the home page's film overlay gradient (.vw-overlay) with the
+           gallery caption's type (.work-caption). Shown on hover or keyboard
+           focus where there is a mouse, always shown on touch. */
+        .wd-film-caption {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 0.3rem;
+            padding: 1.5rem 1rem 1rem;
+            background: linear-gradient(to top, rgba(9, 8, 11, 0.93) 0%, rgba(9, 8, 11, 0.18) 52%, transparent 100%);
+            text-align: center;
+            pointer-events: none;
+            transition: opacity 0.4s var(--ease);
+        }
+
+        @media (hover: hover) and (min-width: 769px) {
+            .wd-film-caption {
+                opacity: 0;
+            }
+
+            .wd-film:hover .wd-film-caption,
+            .wd-film:focus-visible .wd-film-caption {
+                opacity: 1;
+            }
+        }
+
+        .wd-film-title {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            line-height: 1.2;
+        }
+
+        .wd-film-type {
+            font-size: 0.58rem;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            color: var(--ivory-soft);
+        }
+
+        /* ===== THE EXPERIENCE ===== */
+
+        .cp-experience {
+            background:
+                radial-gradient(ellipse 80% 60% at 50% 0%, rgba(201,149,107,0.06) 0%, transparent 70%),
+                radial-gradient(ellipse 50% 40% at 80% 100%, rgba(201,149,107,0.04) 0%, transparent 60%),
+                #F7F2EA;
+            padding: 0 0 72px;
+            overflow: visible;
+            scroll-margin-top: 0;
+        }
+
+        .cp-experience::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.68' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+            opacity: 0.022;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .ae-header {
+            position: relative;
+            z-index: 2;
+            text-align: center;
+            padding: 86px 2rem 0;
+            margin-bottom: 54px;
+        }
+
+        .ae-tag {
+            font-size: 12px;
+            letter-spacing: 0.4em;
+            text-transform: uppercase;
+            color: var(--bronze-deep);
+            margin-bottom: 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 1.2rem;
+        }
+
+        .ae-tag::before,
+        .ae-tag::after {
+            content: '';
+            display: block;
+            width: 48px;
+            height: 1px;
+            background: rgba(200, 154, 100, 0.4);
+        }
+
+        .ae-heading {
+            font-family: var(--font-display);
+            font-size: clamp(2.25rem, 2.95vw, 3.5rem);
+            font-weight: 300;
+            line-height: 1.06;
+            color: #3B332E;
+            max-width: min(92vw, 1520px);
+            margin: 0 auto 1.6rem;
+            letter-spacing: 0;
+            text-wrap: balance;
+        }
+
+        .ae-sub {
+            font-family: var(--font-body);
+            font-size: clamp(0.9rem, 1.05vw, 1.02rem);
+            font-weight: 300;
+            line-height: 1.85;
+            color: rgba(59, 51, 46, 0.72);
+            max-width: min(92vw, 1160px);
+            margin: 0 auto;
+            letter-spacing: 0.015em;
+            text-wrap: balance;
+        }
+
+        .ae-canvas {
+            position: relative;
+            width: 100%;
+        }
+
+        .ae-card {
+            position: relative;
+            border-left: 1px dashed rgba(201, 149, 107, 0.5);
+            z-index: 2;
+            transition:
+                transform 1s var(--lab-ease),
+                box-shadow 0.4s ease,
+                border-left-color 0.3s ease;
+        }
+
+        @media (hover: hover) {
+            .ae-card:hover {
+                transform: translateY(-8px);
+                border-left-color: var(--rose);
+                box-shadow: 0 28px 64px rgba(200,154,100,0.13), 0 6px 24px rgba(0,0,0,0.07);
+            }
+            .ae-card:hover .ae-card-title { color: #1a100a; }
+        }
+
+        .ae-canvas[data-curve-disabled="true"] {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: clamp(2rem, 3vw, 3.4rem) clamp(1.4rem, 2.3vw, 2.6rem);
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        .ae-canvas[data-curve-disabled="true"] .ae-card {
+            padding: 0.2rem 0.6rem 1.4rem 1.35rem;
+        }
+
+        .ae-canvas[data-curve-disabled="true"] .ae-card[data-step="1"] { grid-column: 1 / span 2; }
+        .ae-canvas[data-curve-disabled="true"] .ae-card[data-step="2"] { grid-column: 3 / span 2; }
+        .ae-canvas[data-curve-disabled="true"] .ae-card[data-step="3"] { grid-column: 5 / span 2; }
+        .ae-canvas[data-curve-disabled="true"] .ae-card[data-step="4"] { grid-column: 2 / span 2; }
+        .ae-canvas[data-curve-disabled="true"] .ae-card[data-step="5"] { grid-column: 4 / span 2; }
+
+        .ae-card-num {
+            font-size: 10px;
+            letter-spacing: 0.32em;
+            text-transform: uppercase;
+            color: var(--bronze-deep);
+            margin-bottom: 1rem;
+        }
+
+        .ae-card-title {
+            font-family: "cofo-raffine", var(--font-body);
+            font-size: clamp(2.4rem, 3vw, 3.5rem);
+            font-weight: 400;
+            font-style: normal;
+            line-height: 1.05;
+            color: #3A322D;
+            margin: 0 0 0.9rem;
+            transition: color 0.35s ease;
+            letter-spacing: 0;
+        }
+
+        .ae-card-body {
+            font-size: clamp(0.9rem, 1.05vw, 1rem);
+            line-height: 1.9;
+            color: rgba(58, 50, 45, 0.72);
+            margin: 0;
+        }
+
+        /* ===== WHAT COMES WITH IT ===== */
+
+        .cp-includes {
+            background:
+                radial-gradient(circle at 18% 18%, rgba(201, 149, 107, 0.2), transparent 28%),
+                linear-gradient(180deg, #100d12, #171218 52%, #0b090d 100%);
+            color: var(--ivory);
+        }
+
+        .cp-includes-band {
+            display: grid;
+            grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr);
+            min-height: 14.5rem;
+            border: 1px solid rgba(250, 246, 241, 0.11);
+            border-radius: 30px;
+            overflow: hidden;
+            margin-bottom: 3rem;
+            background: linear-gradient(135deg, rgba(250, 246, 241, 0.03), rgba(250, 246, 241, 0.015));
+            box-shadow: 0 26px 72px rgba(0, 0, 0, 0.22);
+        }
+
+        .cp-includes-copy {
+            padding: clamp(1.7rem, 2.6vw, 2.45rem);
+            background: linear-gradient(140deg, rgba(250, 246, 241, 0.08), rgba(250, 246, 241, 0.025) 58%, rgba(250, 246, 241, 0.012));
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .cp-includes-kicker {
+            font-size: 0.62rem;
+            letter-spacing: 0.34em;
+            text-transform: uppercase;
+            color: var(--rose-light);
+            margin-bottom: 0.9rem;
+        }
+
+        .cp-includes-copy h2 {
+            margin: 0 0 1rem;
+            font-family: var(--font-display);
+            font-size: clamp(1.65rem, 2.15vw, 2.35rem);
+            line-height: 1.03;
+            letter-spacing: 0.02em;
+            font-weight: 300;
+            max-width: 14ch;
+            text-wrap: balance;
+        }
+
+        .cp-includes-copy p {
+            max-width: 24rem;
+            margin: 0;
+            font-size: 0.8rem;
+            line-height: 1.72;
+            color: rgba(250, 246, 241, 0.7);
+        }
+
+        .cp-includes-proof {
+            margin-top: 0.95rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.55rem 0.9rem;
+            font-size: 0.5rem;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: var(--ivory-soft);
+        }
+
+        .cp-includes-proof span {
+            position: relative;
+            padding-left: 0.95rem;
+        }
+
+        .cp-includes-proof span::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 50%;
+            width: 0.38rem;
+            height: 0.38rem;
+            border-radius: 50%;
+            background: rgba(201, 149, 107, 0.7);
+            transform: translateY(-50%);
+        }
+
+        .cp-includes-visual {
+            position: relative;
+            background-image:
+                linear-gradient(180deg, rgba(9, 8, 11, 0.12), rgba(9, 8, 11, 0.58)),
+                url('/images/weddings/bhavya-subodh/9.jpg');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .cp-includes-visual::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(9, 8, 11, 0), rgba(9, 8, 11, 0.3));
+        }
+
+        .cp-includes-visual::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(circle at 72% 28%, rgba(250, 246, 241, 0.14), transparent 28%),
+                linear-gradient(180deg, rgba(9, 8, 11, 0.02), rgba(9, 8, 11, 0.34));
+        }
+
+        .cp-includes-note {
+            position: absolute;
+            left: 1.5rem;
+            bottom: 1.5rem;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            padding: 0.66rem 0.88rem;
+            font-size: 0.54rem;
+            letter-spacing: 0.24em;
+            text-transform: uppercase;
+            color: rgba(250, 246, 241, 0.82);
+            background: rgba(9, 8, 11, 0.5);
+            border: 1px solid rgba(250, 246, 241, 0.14);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+
+        .cp-includes-ledger {
+            max-width: 1120px;
+            margin: 0 auto;
+            display: grid;
+            gap: 0;
+        }
+
+        .cp-includes-item {
+            display: grid;
+            grid-template-columns: 4.6rem minmax(0, 1fr);
+            gap: 1.5rem;
+            align-items: start;
+            padding: 1.5rem 0;
+            border-top: 1px solid rgba(250, 246, 241, 0.1);
+            transition: transform 0.35s var(--ease), border-color 0.35s var(--ease);
+        }
+
+        .cp-includes-item:last-child {
+            border-bottom: 1px solid rgba(250, 246, 241, 0.1);
+        }
+
+        .cp-includes-item:nth-child(even) {
+            padding-left: 2.8rem;
+        }
+
+        .cp-includes-item:hover {
+            transform: translateX(12px);
+            border-color: rgba(201, 149, 107, 0.26);
+        }
+
+        .cp-includes-num {
+            font-family: var(--font-display);
+            font-size: clamp(1.5rem, 2vw, 1.95rem);
+            font-weight: 300;
+            line-height: 1;
+            color: rgba(201, 149, 107, 0.62);
+            padding-top: 0.25rem;
+        }
+
+        .cp-includes-meta {
+            margin-bottom: 0.7rem;
+            font-size: 0.58rem;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            color: var(--ivory-soft);
+        }
+
+        .cp-includes-item h3 {
+            margin: 0 0 0.55rem;
+            font-family: var(--font-display);
+            font-size: clamp(1.45rem, 2.4vw, 2.2rem);
+            font-weight: 300;
+            line-height: 1.08;
+            color: var(--ivory);
+            max-width: 18ch;
+            text-wrap: balance;
+        }
+
+        .cp-includes-item p {
+            max-width: 40rem;
+            margin: 0;
+            font-size: 0.84rem;
+            line-height: 1.9;
+            color: var(--ivory-soft);
+        }
+
+        .cp-mid-cta {
+            margin: 2.3rem auto 0;
+            max-width: 38rem;
+            padding: 1.5rem 1.7rem 0;
+            text-align: center;
+            border-top: 1px solid rgba(250, 246, 241, 0.1);
+        }
+
+        .cp-mid-cta p {
+            margin: 0 auto 1rem;
+            max-width: 31rem;
+            font-size: 0.82rem;
+            line-height: 1.8;
+            color: var(--ivory-soft);
+        }
+
+        .cp-mid-cta .cp-cta {
+            min-width: 14rem;
+        }
+
+        /* ===== GALLERY ===== */
+
+        .gallery-shell {
+            position: relative;
+            padding: 5.5rem 0 0;
+            scroll-margin-top: 2rem;
+            background:
+                radial-gradient(circle at 20% 8%, rgba(220, 196, 173, 0.12), transparent 24%),
+                radial-gradient(circle at 82% 16%, rgba(116, 96, 108, 0.14), transparent 20%),
+                linear-gradient(180deg, #171419 0%, #1d181d 42%, #211b1d 100%);
+            color: var(--ivory);
+        }
+
+        .masonry-grid:focus-visible {
+            outline: 2px solid var(--rose);
+            outline-offset: -3px;
+        }
+
+        .masonry-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 18px;
+            padding: 0 2rem 5rem;
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+
+        .work-item {
+            position: relative;
+            overflow: hidden;
+            border-radius: 4px;
+            aspect-ratio: 4 / 5;
+            background: #141116;
+            border: 1px solid rgba(250, 246, 241, 0.06);
+            transition:
+                transform 0.8s var(--ease),
+                border-color 0.4s var(--ease),
+                box-shadow 0.8s var(--ease);
+        }
+
+        .work-item:hover {
+            transform: translateY(-6px);
+            border-color: rgba(201, 149, 107, 0.26);
+            box-shadow: 0 26px 60px rgba(0, 0, 0, 0.34);
+        }
+
+        .work-item img {
+            width: 100%;
+            height: 100%;
+            display: block;
+            object-fit: cover;
+            opacity: 0;
+            filter: grayscale(8%) contrast(1.04) brightness(0.92) blur(12px);
+            transform: scale(1.02);
+            transition:
+                opacity 0.8s var(--ease),
+                transform 1.2s var(--ease),
+                filter 1.2s var(--ease);
+        }
+
+        .work-item img.is-loaded {
+            opacity: 1;
+            filter: grayscale(8%) contrast(1.04) brightness(0.92) blur(0);
+            transform: scale(1);
+        }
+
+        .work-item:hover img.is-loaded {
+            transform: scale(1.04);
+            filter: grayscale(0%) contrast(1) brightness(1) blur(0);
+        }
+
+        .work-caption {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            padding: 1.5rem 1rem 1rem;
+            background: linear-gradient(180deg, transparent, rgba(9, 8, 11, 0.92));
+            color: var(--ivory);
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            text-align: center;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s var(--ease);
+        }
+
+        .work-item:hover .work-caption {
+            opacity: 1;
+        }
+
+        .gallery-footer {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+            text-align: center;
+            padding: 4rem 2rem 5rem;
+            max-width: none;
+            margin: 0 auto;
+            border-top: none;
+            background:
+                radial-gradient(circle at center, rgba(222, 201, 183, 0.08), transparent 60%);
+        }
+
+        .gallery-footer::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            top: 0;
+            width: min(160px, 18vw);
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(214, 190, 170, 0.48), transparent);
+            transform: translateX(-50%);
+        }
+
+        .gallery-footer p {
+            margin: 0;
+            font-size: 0.62rem;
+            letter-spacing: 0.38em;
+            text-transform: uppercase;
+            color: var(--ivory-soft);
+        }
+
+        .footer-cta {
+            position: relative;
+            display: inline-block;
+            padding: 0 0 0.35rem;
+            border: none;
+            color: rgba(156, 155, 154, 0.92);
+            font-family: var(--font-display);
+            font-size: clamp(1.55rem, 2.2vw, 2.2rem);
+            font-style: italic;
+            transition:
+                color 0.35s var(--ease),
+                transform 0.35s var(--ease);
+        }
+
+        .footer-cta::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(214, 190, 170, 0.58), transparent);
+            transform: scaleX(0.78);
+            transform-origin: center;
+            transition: transform 0.35s var(--ease);
+        }
+
+        .footer-cta:hover {
+            color: #fff1e3;
+            transform: translateY(-1px);
+        }
+
+        .footer-cta:hover::after {
+            transform: scaleX(1);
+        }
+
+        @keyframes cpFloat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes cpHeroIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (min-width: 1181px) {
+            .cp-hero-copy {
+                grid-template-columns: minmax(0, 1fr) minmax(22rem, 0.7fr);
+                gap: 1rem 2.75rem;
+                align-items: start;
+            }
+
+            .cp-brand-watermark-wrap {
+                display: block;
+                position: absolute;
+                left: 50%;
+                top: 5.4rem;
+                width: min(100vw, 102rem);
+                text-align: center;
+                pointer-events: none;
+                transform: translateX(-50%);
+                z-index: 0;
+            }
+
+            .cp-brand-watermark {
+                position: relative;
+                display: inline-block;
+                font-family: var(--font-display);
+                font-size: clamp(10rem, 20vw, 18rem);
+                line-height: 0.82;
+                letter-spacing: 0.09em;
+                color: rgba(0, 0, 0, 0.08);
+                white-space: nowrap;
+            }
+
+            .cp-brand-watermark-dots {
+                position: absolute;
+                top: 0.10em;
+                left: 0.77em;
+                display: flex;
+                gap: 0.16em;
+            }
+
+            .cp-brand-watermark-dots span {
+                width: 0.12em;
+                height: 0.12em;
+                border-radius: 50%;
+                background: currentColor;
+            }
+
+            .cp-thumb,
+            .cp-marquee-core {
+                z-index: 1;
+            }
+
+            .cp-hero-text {
+                grid-column: 1 / -1;
+            }
+
+            .cp-hero-text h1 {
+                max-width: 100%;
+                white-space: normal;
+                font-size: clamp(2.15rem, 2.8vw, 3.25rem);
+                letter-spacing: 0.02em;
+                text-wrap: balance;
+            }
+
+            .cp-hero-meta {
+                grid-column: 2;
+                justify-self: end;
+                max-width: 25rem;
+                margin-top: 0.45rem;
+            }
+
+            .ae-heading,
+            .ae-sub {
+                white-space: nowrap;
+            }
+
+            .cp-includes-item h3 {
+                max-width: none;
+                font-size: clamp(1.1rem, 1.22vw, 1.35rem);
+                line-height: 1.04;
+                white-space: nowrap;
+                text-wrap: nowrap;
+            }
+
+            .gallery-intro {
+                max-width: 1240px;
+                margin-bottom: 1.5rem;
+                padding: 0 2rem;
+                display: grid;
+                grid-template-columns: 1fr;
+                gap: 0.85rem;
+                align-items: start;
+                justify-items: center;
+                text-align: center;
+            }
+
+            .gallery-intro .lg-title {
+                margin: 0;
+                max-width: none;
+                font-size: clamp(1.3rem, 1.55vw, 1.72rem);
+                line-height: 1.08;
+                white-space: nowrap;
+                text-wrap: nowrap;
+            }
+
+            .gallery-intro p {
+                max-width: 44rem;
+                margin: 0;
+            }
+        }
+
+        @media (max-width: 1180px) {
+            .cp-hero-marquee {
+                grid-template-columns: minmax(0, 11rem) minmax(0, 1fr) minmax(0, 11rem);
+            }
+
+            .cp-hero-copy {
+                grid-template-columns: 1fr;
+                gap: 1.6rem;
+            }
+
+            .cp-includes-band {
+                grid-template-columns: 1fr;
+            }
+
+            /* Stacked band: the photo row has no content of its own, so give it
+               height (on couple-portraits.html it collapses to 0 at 769–1180px). */
+            .cp-includes-visual {
+                min-height: 16rem;
+            }
+
+            .cp-includes-item:nth-child(even) {
+                padding-left: 0;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .cp-hero {
+                padding: 6.5rem 1.25rem 4rem;
+            }
+
+            .cp-hero-top {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.45rem;
+            }
+
+            .cp-hero-marquee {
+                grid-template-columns: minmax(0, 5.25rem) minmax(0, 1fr) minmax(0, 5.25rem);
+                gap: 0.75rem;
+            }
+
+            .cp-thumb {
+                min-height: 10rem;
+                border-radius: 18px;
+            }
+
+            .cp-marquee-core {
+                min-height: 11.5rem;
+                border-radius: 22px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .back-btn {
+                position: absolute;
+                top: 1rem;
+                left: 1rem;
+                padding: 0.72rem 0.85rem;
+                font-size: 0.54rem;
+                letter-spacing: 0.22em;
+                z-index: 4;
+            }
+
+            .cp-section,
+            .gallery-shell,
+            .wd-films {
+                padding-top: 3.75rem;
+            }
+
+            .cp-section {
+                padding-left: 1.1rem;
+                padding-right: 1.1rem;
+                padding-bottom: 3.5rem;
+            }
+
+            .wd-films {
+                padding-bottom: 3.5rem;
+            }
+
+            .cp-hero-copy,
+            .gallery-intro,
+            .gallery-footer {
+                padding-left: 1rem;
+                padding-right: 1rem;
+            }
+
+            .wd-film-grid {
+                grid-template-columns: 1fr;
+                gap: 12px;
+                padding: 0 1.1rem;
+            }
+
+            .wd-film {
+                border-radius: 16px;
+            }
+
+            .wd-film:hover {
+                transform: none;
+            }
+
+            .wd-film-title {
+                font-size: 1rem;
+            }
+
+            .ae-header {
+                padding: 42px 1.5rem 0;
+                margin-bottom: 32px;
+            }
+
+            .ae-heading {
+                font-size: clamp(1.9rem, 8vw, 2.35rem);
+                line-height: 1.08;
+            }
+
+            .ae-sub {
+                font-size: 0.9rem;
+                line-height: 1.65;
+            }
+
+            .ae-canvas[data-curve-disabled="true"] {
+                display: flex;
+                flex-direction: column;
+                max-width: none;
+                gap: 0;
+                padding: 0 1.5rem 1rem;
+            }
+
+            .ae-canvas[data-curve-disabled="true"] .ae-card {
+                transition: none;
+                padding: 1rem 0 1rem 1.15rem;
+                border-bottom: 1px solid rgba(30, 26, 22, 0.07);
+            }
+
+            .ae-card:last-child {
+                border-bottom: none;
+            }
+
+            .ae-card-num {
+                margin-bottom: 0.65rem;
+            }
+
+            .ae-card-title {
+                font-size: clamp(2rem, 10vw, 2.65rem);
+                margin-bottom: 0.65rem;
+            }
+
+            .ae-card-body {
+                line-height: 1.68;
+            }
+
+            .cp-includes-band {
+                min-height: unset;
+            }
+
+            .cp-hero {
+                min-height: auto;
+                padding-top: 6.1rem;
+                padding-bottom: 3.6rem;
+            }
+
+            .cp-hero-copy {
+                gap: 1.2rem;
+            }
+
+            .cp-hero-text h1 {
+                font-size: clamp(1.75rem, 6vw, 2.5rem);
+                line-height: 1.15;
+                max-width: 100%;
+                margin-bottom: 0.75rem;
+                animation: cpHeroIn 0.9s 0.1s ease-out both;
+            }
+
+            .cp-hero-desc {
+                font-size: 0.87rem;
+                line-height: 1.72;
+            }
+
+            .cp-hero-meta {
+                padding-top: 1.1rem;
+            }
+
+            .cp-hero-meta p {
+                margin-bottom: 1rem;
+            }
+
+            .cp-hero-actions {
+                gap: 0.75rem;
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .cp-cta {
+                width: 100%;
+                text-align: center;
+            }
+
+            .cp-includes-copy h2 {
+                max-width: 100%;
+                font-size: clamp(1.5rem, 5.5vw, 2.1rem);
+                line-height: 1.12;
+            }
+
+            .cp-includes-item h3 {
+                font-size: clamp(1.25rem, 4.8vw, 1.75rem);
+                line-height: 1.18;
+                max-width: 100%;
+                margin-bottom: 0.45rem;
+            }
+
+            .cp-includes-visual {
+                min-height: 14rem;
+            }
+
+            .cp-mid-cta {
+                margin-top: 2rem;
+                padding-top: 1.35rem;
+            }
+
+            .cp-includes-proof {
+                gap: 0.65rem 0.9rem;
+            }
+
+            .cp-includes-item {
+                grid-template-columns: 1fr;
+                gap: 0.65rem;
+                padding: 1.4rem 0;
+            }
+
+            .cp-includes-num {
+                padding-top: 0;
+            }
+
+            /* Gallery → horizontal snap carousel */
+            .masonry-grid {
+                display: flex !important;
+                overflow-x: auto;
+                overflow-y: visible;
+                scroll-snap-type: x mandatory;
+                -webkit-overflow-scrolling: touch;
+                overscroll-behavior-x: contain;
+                gap: 12px;
+                padding: 0 20px 48px;
+                scroll-padding-left: 20px;
+                scrollbar-width: none;
+                max-width: 100%;
+                width: 100%;
+                box-sizing: border-box;
+            }
+
+            .masonry-grid::-webkit-scrollbar {
+                display: none;
+            }
+
+            .work-item {
+                min-width: 76%;
+                max-width: 76%;
+                flex: 0 0 76%;
+                scroll-snap-align: center;
+                border-radius: 16px;
+                aspect-ratio: 3 / 4;
+                height: auto;
+                transform: none;
+            }
+
+            .work-item:hover {
+                transform: none;
+            }
+
+            .work-item:active {
+                transform: scale(0.98);
+                transition: transform 0.12s ease;
+            }
+
+            /* Depth gradient, always visible on touch */
+            .work-item::after {
+                content: '';
+                position: absolute;
+                inset: 0;
+                background: linear-gradient(180deg, transparent 50%, rgba(9, 8, 11, 0.75));
+                border-radius: 14px;
+                pointer-events: none;
+                z-index: 1;
+            }
+
+            /* Caption always visible on touch (no hover) */
+            .work-item .work-caption {
+                opacity: 1;
+                z-index: 2;
+                font-size: 1rem;
+            }
+
+            .gallery-footer {
+                padding-bottom: 4rem;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .cp-hero {
+                padding-top: 5.45rem;
+                padding-bottom: 3.1rem;
+            }
+
+            .cp-hero-top {
+                margin-bottom: 1rem;
+                gap: 0.35rem;
+                font-size: 0.56rem;
+                letter-spacing: 0.28em;
+            }
+
+            .cp-hero-marquee {
+                grid-template-columns: minmax(0, 4.25rem) minmax(0, 1fr) minmax(0, 4.25rem);
+                gap: 0.55rem;
+                margin-bottom: 1.65rem;
+            }
+
+            .cp-thumb {
+                min-height: 7.7rem;
+                border-radius: 14px;
+            }
+
+            .cp-marquee-core {
+                min-height: 8.9rem;
+                border-radius: 16px;
+            }
+
+            .cp-marquee-label {
+                padding: 0.35rem 1rem 0.48rem;
+                letter-spacing: 0.08em;
+            }
+
+            .cp-hero-text h1 {
+                font-size: clamp(1.55rem, 5.5vw, 2rem);
+                line-height: 1.15;
+                max-width: 100%;
+            }
+
+            .cp-overline,
+            .lg-tag {
+                letter-spacing: 0.28em;
+            }
+
+            .cp-hero-desc,
+            .cp-hero-meta p,
+            .ae-card-body,
+            .cp-includes-item p,
+            .gallery-intro p {
+                font-size: 0.78rem;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .cp-hero-text h1,
+            .cp-thumb {
+                animation: none;
+            }
+
+            .ae-header,
+            .ae-card {
+                opacity: 1;
+                transform: none;
+                transition: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <a href="index.html" class="back-btn" data-skip-intro="true"><span></span> Back to Studio</a>
+
+    <header class="cp-hero">
+      <div class="cp-hero-inner">
+        <div class="cp-hero-top reveal">
+          <div>Aakaara Studios NYC</div>
+          <div>Wedding Photography &amp; Films</div>
+        </div>
+
+        <div class="cp-hero-marquee reveal">
+          <figure class="cp-thumb">
+            <img src="/images/weddings/Pradyuma-ausha/7.jpg" alt="A bride in an orange silk saree smiling at her groom — Pradyumna and Anusha's wedding in Harrison, New Jersey." width="1600" height="2400" decoding="async" fetchpriority="high">
+          </figure>
+          <div class="cp-marquee-core">
+            <div class="cp-marquee-label" lang="sa-Latn" data-text="Vivāha">Vivāha</div>
+          </div>
+          <figure class="cp-thumb">
+            <img src="/images/weddings/manishanthan-harshini/16.jpg" alt="A couple resting their foreheads together — Manishanthan and Harshini's wedding in Cleveland, Ohio." width="1600" height="2400" decoding="async" fetchpriority="high">
+          </figure>
+        </div>
+
+        <div class="cp-hero-copy">
+          <div class="cp-brand-watermark-wrap" aria-hidden="true">
+            <div class="cp-brand-watermark"><span class="cp-brand-watermark-dots"><span></span><span></span></span>Aakaara</div>
+          </div>
+          <div class="cp-hero-text reveal">
+            <div class="cp-overline">Weddings</div>
+            <h1>Every ritual, every glance, every chapter, kept the way it felt.</h1>
+            <p class="cp-hero-desc">Cinematic photography and films for South Asian weddings in New York, New Jersey, and wherever your celebration takes place.</p>
+          </div>
+          <div class="cp-hero-meta reveal">
+            <p>Full-day coverage with a second shooter and a curated online gallery, starting from <strong>$2,500</strong>. We plan with you and your families, then work quietly enough to catch the moments nobody choreographed.</p>
+            <div class="cp-hero-actions">
+              <a href="index.html#contact" class="cp-cta cp-cta-primary" data-skip-intro="true" data-return-top="true">Book a Session</a>
+              <a href="#wedding-films" class="cp-cta cp-cta-secondary">Watch the Films</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="wd-films" id="wedding-films">
+      <div class="gallery-intro reveal">
+        <div class="lg-tag">The Films</div>
+        <h2 class="lg-title">Watch a wedding, start to finish.</h2>
+        <p>Full films and highlights from recent weddings. Each one opens in our film player.</p>
+      </div>
+
+      <div class="wd-film-grid">
+        <a class="wd-film reveal" href="/films/pradyumn-anusha-wedding" aria-label="Watch Pradyumna &amp; Anusha — full film">
+          <picture>
+            <source type="image/webp" srcset="/thumbs/images/video-covers/wedding/pradyumn-anusha/cover.webp">
+            <img src="/thumbs/images/video-covers/wedding/pradyumn-anusha/cover.jpg" alt="" width="1000" height="666" loading="lazy" decoding="async">
+          </picture>
+          <span class="vw-play-wrap" aria-hidden="true"><span class="vw-play-ring"></span><span class="vw-play-icon"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></span></span>
+          <span class="wd-film-caption"><span class="wd-film-title">Pradyumna &amp; Anusha</span><span class="wd-film-type">Full Film</span></span>
+        </a>
+        <a class="wd-film reveal" href="/films/pooja-amit-wedding" aria-label="Watch Pooja &amp; Amit — highlight film">
+          <picture>
+            <source type="image/webp" srcset="/thumbs/images/video-covers/wedding/pooja-amit/cover.webp">
+            <img src="/thumbs/images/video-covers/wedding/pooja-amit/cover.jpg" alt="" width="1000" height="667" loading="lazy" decoding="async">
+          </picture>
+          <span class="vw-play-wrap" aria-hidden="true"><span class="vw-play-ring"></span><span class="vw-play-icon"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></span></span>
+          <span class="wd-film-caption"><span class="wd-film-title">Pooja &amp; Amit</span><span class="wd-film-type">Highlight</span></span>
+        </a>
+        <a class="wd-film reveal" href="/films/abhinav-megha-wedding" aria-label="Watch Abhinav &amp; Megha — full film">
+          <picture>
+            <source type="image/webp" srcset="/thumbs/images/video-covers/wedding/abhinav-megha/cover.webp">
+            <img src="/thumbs/images/video-covers/wedding/abhinav-megha/cover.jpg" alt="" width="1000" height="667" loading="lazy" decoding="async">
+          </picture>
+          <span class="vw-play-wrap" aria-hidden="true"><span class="vw-play-ring"></span><span class="vw-play-icon"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></span></span>
+          <span class="wd-film-caption"><span class="wd-film-title">Abhinav &amp; Megha</span><span class="wd-film-type">Full Film</span></span>
+        </a>
+        <a class="wd-film reveal" href="/films/rohith-harshitha-wedding" aria-label="Watch Rohith &amp; Harshitha — full film">
+          <picture>
+            <source type="image/webp" srcset="/thumbs/images/video-covers/wedding/rohith-harshitha/cover.webp">
+            <img src="/thumbs/images/video-covers/wedding/rohith-harshitha/cover.jpg" alt="" width="1000" height="469" loading="lazy" decoding="async">
+          </picture>
+          <span class="vw-play-wrap" aria-hidden="true"><span class="vw-play-ring"></span><span class="vw-play-icon"><svg viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg></span></span>
+          <span class="wd-film-caption"><span class="wd-film-title">Rohith &amp; Harshitha</span><span class="wd-film-type">Full Film</span></span>
+        </a>
+      </div>
+    </section>
+
+    <section class="cp-section cp-experience" id="wedding-experience">
+
+      <div class="ae-header reveal">
+        <div class="ae-tag">How It Feels</div>
+        <h2 class="ae-heading">Calm planning, so the day can simply happen.</h2>
+        <p class="ae-sub">Every family celebrates differently, so we learn your rituals and timeline first, then follow the day as it unfolds.</p>
+      </div>
+
+      <div class="ae-canvas" data-curve-disabled="true">
+        <article class="ae-card" data-step="1">
+          <div class="ae-card-num">01 · CONNECT</div>
+          <h3 class="ae-card-title">Connect</h3>
+          <p class="ae-card-body">Tell us about your celebration: how many events, which traditions, and who matters most. We listen for what you can't imagine the day without.</p>
+        </article>
+
+        <article class="ae-card" data-step="2">
+          <div class="ae-card-num">02 · PLAN</div>
+          <h3 class="ae-card-title">Plan the Timeline</h3>
+          <p class="ae-card-body">We build the timeline with you — getting ready, the ceremony, family portraits and the reception — so the coverage follows the day instead of interrupting it.</p>
+        </article>
+
+        <article class="ae-card" data-step="3">
+          <div class="ae-card-num">03 · CELEBRATE</div>
+          <h3 class="ae-card-title">Celebrate the Day</h3>
+          <p class="ae-card-body">With a second shooter beside us, we move between the big moments and the in-between ones: the rituals, the families, the dance floor, and the glances nobody planned.</p>
+        </article>
+
+        <article class="ae-card" data-step="4">
+          <div class="ae-card-num">04 · EDIT</div>
+          <h3 class="ae-card-title">Edit &amp; Storytelling</h3>
+          <p class="ae-card-body">Every photograph is selected and color-graded by hand, and every film is cut to the rhythm of your day, from the getting-ready hours to the last dance.</p>
+        </article>
+
+        <article class="ae-card" data-step="5">
+          <div class="ae-card-num">05 · DELIVERY</div>
+          <h3 class="ae-card-title">Delivery</h3>
+          <p class="ae-card-body">Your curated online gallery arrives ready to share, download and print, for everyone who was there and everyone who wished they could be.</p>
+        </article>
+      </div>
+
+    </section>
+
+    <section class="cp-section cp-includes">
+      <div class="cp-section-inner">
+        <div class="cp-includes-band reveal">
+          <div class="cp-includes-copy">
+            <div class="cp-includes-kicker">What Comes With It</div>
+            <h2>Full-day coverage, told as one story.</h2>
+            <p>Every wedding is covered by two photographers and shaped into a single, finished story. Coverage starts from $2,500, and every quote is built around your events.</p>
+            <div class="cp-includes-proof">
+              <span>Full-day coverage</span>
+              <span>Second shooter</span>
+              <span>Curated online gallery</span>
+              <span>From $2,500</span>
+            </div>
+          </div>
+          <div class="cp-includes-visual">
+            <div class="cp-includes-note">Every chapter</div>
+          </div>
+        </div>
+
+        <div class="cp-includes-ledger">
+          <article class="cp-includes-item reveal">
+            <div class="cp-includes-num">01</div>
+            <div>
+              <div class="cp-includes-meta">Consultation · Timeline · Family Portraits</div>
+              <h3>Planning that starts long before the first ritual.</h3>
+              <p>We go through your events, timings and the family groupings you want, so nothing important is left to chance on the day.</p>
+            </div>
+          </article>
+
+          <article class="cp-includes-item reveal">
+            <div class="cp-includes-num">02</div>
+            <div>
+              <div class="cp-includes-meta">Full-Day Coverage · Second Shooter</div>
+              <h3>Two photographers, so no part of the day is missed.</h3>
+              <p>A second shooter means two angles on every big moment, and someone free to catch the families, the guests and the quiet corners.</p>
+            </div>
+          </article>
+
+          <article class="cp-includes-item reveal">
+            <div class="cp-includes-num">03</div>
+            <div>
+              <div class="cp-includes-meta">Photographs · Films · Color</div>
+              <h3>Every frame and every film, finished with care.</h3>
+              <p>Images are curated and color-graded by hand for one consistent look, and films are cut as full-length stories or highlights.</p>
+            </div>
+          </article>
+
+          <article class="cp-includes-item reveal">
+            <div class="cp-includes-num">04</div>
+            <div>
+              <div class="cp-includes-meta">Online Gallery · Sharing · Downloads</div>
+              <h3>A gallery for family near and far.</h3>
+              <p>Your curated online gallery is easy to share with relatives in every time zone, and ready to download and print.</p>
+            </div>
+          </article>
+        </div>
+
+        <div class="cp-mid-cta reveal">
+          <p>Tell us your date and your events, and we'll put together coverage for your celebration.</p>
+          <a href="index.html#contact" class="cp-cta cp-cta-primary" data-skip-intro="true" data-return-top="true">Book a Session</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="gallery-shell" id="wedding-gallery">
+      <div class="gallery-intro reveal">
+        <div class="lg-tag">Wedding Stories</div>
+        <h2 class="lg-title">Celebrations from Houston to Central Park.</h2>
+        <p>A few frames from recent weddings in Texas, North Carolina, Ohio, Connecticut, New Jersey and New York. The full galleries are in our <a href="index.html#portfolio" data-skip-intro="true" data-return-top="true">portfolio</a>.</p>
+      </div>
+
+    <main class="masonry-grid" tabindex="0" aria-label="Wedding photographs">
+        <!-- Abhinav & Megha · Houston, Texas -->
+        <div class="work-item">
+            <img src="/images/weddings/abhinav-megha/1.jpg" alt="Megha in a gold saree on a lit wooden walkway at dusk — Abhinav and Megha's wedding in Houston, Texas." loading="lazy" decoding="async" width="1601" height="2400">
+            <div class="work-caption">Abhinav &amp; Megha</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/abhinav-megha/8.jpg" alt="The groom holding the bride close as family looks on — Abhinav and Megha's wedding in Houston, Texas." loading="lazy" decoding="async" width="1601" height="2400">
+            <div class="work-caption">Abhinav &amp; Megha</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/abhinav-megha/24.jpg" alt="The bride seated during a ritual, surrounded by family — Abhinav and Megha's wedding in Houston, Texas." loading="lazy" decoding="async" width="1601" height="2400">
+            <div class="work-caption">Abhinav &amp; Megha</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/abhinav-megha/47.jpg" alt="The couple walking away together down a garden path — Abhinav and Megha's wedding in Houston, Texas." loading="lazy" decoding="async" width="1601" height="2400">
+            <div class="work-caption">Abhinav &amp; Megha</div>
+        </div>
+
+        <!-- Pradyumna & Anusha · Harrison, New Jersey -->
+        <div class="work-item">
+            <img src="/images/weddings/Pradyuma-ausha/6.jpg" alt="The bride's flower-woven braid in front, the groom smiling behind — Pradyumna and Anusha's wedding in Harrison, New Jersey." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Pradyumna &amp; Anusha</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/Pradyuma-ausha/12.jpg" alt="The bride's braid with roses and jasmine against an orange silk blouse — Pradyumna and Anusha's wedding in Harrison, New Jersey." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Pradyumna &amp; Anusha</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/Pradyuma-ausha/36.jpg" alt="The bride in a white and red saree with a flower garland during the ceremony — Pradyumna and Anusha's wedding in Harrison, New Jersey." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Pradyumna &amp; Anusha</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/Pradyuma-ausha/44.jpg" alt="The couple laughing as they reach into a painted pot during a wedding game — Pradyumna and Anusha's wedding in Harrison, New Jersey." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Pradyumna &amp; Anusha</div>
+        </div>
+
+        <!-- Bhavya & Subodh · Raleigh, North Carolina -->
+        <div class="work-item">
+            <img src="/images/weddings/bhavya-subodh/1.jpg" alt="The couple holding hands in a field at golden hour — Bhavya and Subodh's wedding in Raleigh, North Carolina." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Bhavya &amp; Subodh</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/bhavya-subodh/7.jpg" alt="The couple walking side by side across a lawn — Bhavya and Subodh's wedding in Raleigh, North Carolina." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Bhavya &amp; Subodh</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/bhavya-subodh/19.jpg" alt="Close-up of the bride's earrings and red flower garland — Bhavya and Subodh's wedding in Raleigh, North Carolina." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Bhavya &amp; Subodh</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/bhavya-subodh/22.jpg" alt="The bride standing beside a decorated altar — Bhavya and Subodh's wedding in Raleigh, North Carolina." loading="lazy" decoding="async" width="1920" height="2363">
+            <div class="work-caption">Bhavya &amp; Subodh</div>
+        </div>
+
+        <!-- Manishanthan & Harshini · Cleveland, Ohio -->
+        <div class="work-item">
+            <img src="/images/weddings/manishanthan-harshini/1.jpg" alt="The couple embracing on the lawn below a white temple tower — Manishanthan and Harshini's wedding in Cleveland, Ohio." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Manishanthan &amp; Harshini</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/manishanthan-harshini/33.jpg" alt="The bride in a gold and pink silk saree during the ceremony — Manishanthan and Harshini's wedding in Cleveland, Ohio." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Manishanthan &amp; Harshini</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/manishanthan-harshini/36.jpg" alt="The couple seated together in flower garlands — Manishanthan and Harshini's wedding in Cleveland, Ohio." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Manishanthan &amp; Harshini</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/manishanthan-harshini/60.jpg" alt="The couple in garlands outdoors, the groom leaning in close — Manishanthan and Harshini's wedding in Cleveland, Ohio." loading="lazy" decoding="async" width="1600" height="2400">
+            <div class="work-caption">Manishanthan &amp; Harshini</div>
+        </div>
+
+        <!-- Abhishek & Tanya · Connecticut -->
+        <div class="work-item">
+            <img src="/images/weddings/abhishek-tanya/1.jpg" alt="The couple seated in a wood-panelled room, the bride in a red lehenga — Abhishek and Tanya's wedding in Connecticut." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Abhishek &amp; Tanya</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/abhishek-tanya/2.jpg" alt="The bride under an embroidered red veil — Abhishek and Tanya's wedding in Connecticut." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Abhishek &amp; Tanya</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/abhishek-tanya/7.jpg" alt="The couple close together at a festive evening celebration — Abhishek and Tanya's wedding in Connecticut." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Abhishek &amp; Tanya</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/abhishek-tanya/10.jpg" alt="The couple in yellow walking down an autumn path — Abhishek and Tanya's wedding in Connecticut." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Abhishek &amp; Tanya</div>
+        </div>
+
+        <!-- Sophie & Eric · New York City -->
+        <div class="work-item">
+            <img src="/images/weddings/sophie-eric/1.jpg" alt="The couple standing among marble columns, the bride in a sculpted off-shoulder gown — Sophie and Eric's wedding in New York City." loading="lazy" decoding="async" width="1920" height="2400">
+            <div class="work-caption">Sophie &amp; Eric</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/sophie-eric/2.jpg" alt="The groom kissing the bride's temple beside a marble wall — Sophie and Eric's wedding in New York City." loading="lazy" decoding="async" width="1920" height="2879">
+            <div class="work-caption">Sophie &amp; Eric</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/sophie-eric/11.jpg" alt="The bride's sculpted bow from behind on a stone staircase, the groom beside her — Sophie and Eric's wedding in New York City." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Sophie &amp; Eric</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/sophie-eric/15.jpg" alt="The bride glancing back beside tall wooden doors — Sophie and Eric's wedding in New York City." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Sophie &amp; Eric</div>
+        </div>
+
+        <!-- Central Park Wedding · Central Park, NYC -->
+        <div class="work-item">
+            <img src="/images/weddings/central-park-wedding/2.jpg" alt="The couple at the lake railing, the bride holding her bouquet — a wedding in Central Park, New York City." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Central Park Wedding</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/central-park-wedding/4.jpg" alt="The couple laughing by the lake railing, the groom waving — a wedding in Central Park, New York City." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Central Park Wedding</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/central-park-wedding/6.jpg" alt="The couple smiling at each other by the lake — a wedding in Central Park, New York City." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Central Park Wedding</div>
+        </div>
+        <div class="work-item">
+            <img src="/images/weddings/central-park-wedding/7.jpg" alt="The couple embracing by the lake under green trees — a wedding in Central Park, New York City." loading="lazy" decoding="async" width="1920" height="2880">
+            <div class="work-caption">Central Park Wedding</div>
+        </div>
+    </main>
+
+    <button id="backToTop" class="back-to-top" aria-label="Back to Top">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 15l-6-6-6 6"/></svg>
+    </button>
+
+    <footer class="gallery-footer">
+        <p>End of Gallery</p>
+        <a href="index.html#contact" class="footer-cta" data-skip-intro="true" data-return-top="true">Ready to start your story?</a>
+    </footer>
+    </section>
+
+    <script>
+      (() => {
+        const revealTargets = document.querySelectorAll('.reveal');
+        const backToTop = document.getElementById('backToTop');
+        const images = document.querySelectorAll('.cp-thumb img, .work-item img');
+        const returnLinks = document.querySelectorAll('[data-skip-intro="true"]');
+
+        if (revealTargets.length && 'IntersectionObserver' in window) {
+          const revealObserver = new IntersectionObserver((entries, observer) => {
+            entries.forEach((entry) => {
+              if (!entry.isIntersecting) return;
+              entry.target.classList.add('visible');
+              observer.unobserve(entry.target);
+            });
+          }, { threshold: 0.12 });
+
+          revealTargets.forEach((target) => revealObserver.observe(target));
+        } else {
+          revealTargets.forEach((target) => target.classList.add('visible'));
+        }
+
+        if (backToTop) {
+          window.addEventListener('scroll', () => {
+            backToTop.classList.toggle('visible', window.scrollY > 500);
+          }, { passive: true });
+
+          backToTop.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          });
+        }
+
+        images.forEach((image) => {
+          const markLoaded = () => image.classList.add('is-loaded');
+          if (image.complete && image.naturalWidth > 0) {
+            requestAnimationFrame(markLoaded);
+            return;
+          }
+
+          image.addEventListener('load', markLoaded, { once: true });
+          image.addEventListener('error', markLoaded, { once: true });
+        });
+
+        // Coming back to the home page skips its intro; CTAs land on the form, not the old scroll spot.
+        returnLinks.forEach((link) => {
+          link.addEventListener('click', () => {
+            sessionStorage.setItem('skipIntro', '1');
+            if (link.dataset.returnTop === 'true') {
+              sessionStorage.setItem('returnScrollY', '0');
+            }
+          });
+        });
+      })();
+    </script>
+</body>
+</html>

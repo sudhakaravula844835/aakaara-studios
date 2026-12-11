@@ -228,8 +228,19 @@ function ensureFlatpickrLibrary() {
     sessionStorage.removeItem('skipIntro');
     sessionStorage.removeItem('returnScrollY');
     revealHeroImmediately();
-    // Restore scroll after layout settles
-    requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo(0, savedY)));
+    // After layout settles: a link to a section (index.html#contact) lands on
+    // that section; otherwise restore where the visitor left. Restoring the
+    // old position on a section link used to undo the browser's own jump to
+    // the section whenever the page had finished loading first.
+    const sectionTarget = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (!sectionTarget) { window.scrollTo(0, savedY); return; }
+      // A jump, not the page's smooth scroll: the browser is usually there already.
+      const root = document.documentElement;
+      root.style.scrollBehavior = 'auto';
+      sectionTarget.scrollIntoView({ block: 'start' });
+      root.style.scrollBehavior = '';
+    }));
     return;
   }
 
@@ -3968,11 +3979,12 @@ let portfolioCarousel, videoCarousel;
   servicesObserver.observe(servicesSection);
 })();
 
-// ═══════ COUPLE PORTRAITS LINKS: SKIP INTRO + REMEMBER SCROLL ═══════
+// ═══════ SUB-PAGE LINKS (COUPLE PORTRAITS, WEDDINGS): SKIP INTRO + REMEMBER SCROLL ═══════
 // Delegated instead of inline onclick: Netlify's Pretty URLs rewrite
 // re-quotes inline handlers on .html links and breaks them in production.
+// Matched on the page name so the pretty form (/weddings) matches too.
 document.addEventListener('click', (e) => {
-  const link = e.target.closest('a[href*="couple-portraits"]');
+  const link = e.target.closest('a[href*="couple-portraits"], a[href*="weddings"]');
   if (!link) return;
   sessionStorage.setItem('skipIntro', '1');
   sessionStorage.setItem('returnScrollY', String(window.scrollY));
