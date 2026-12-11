@@ -380,6 +380,16 @@ body.intro-active .hero-title-float { animation-play-state: paused; }
   position: absolute; bottom: 90px; left: 50%; transform: translateX(-50%);
   z-index: 4; display: flex; flex-direction: column; align-items: center; gap: 0.6rem;
 }
+/* Book button under the tagline; on short screens it takes the scroll hint's place */
+.hero-cta { margin-top: -1rem; }
+@media (max-height: 700px) { .hero-scroll { display: none; } }
+/* Landscape phone: drop the big mark (the nav shows the logo) and tighten the gaps so the button fits */
+@media (max-width: 959px) and (max-height: 500px) {
+  .hero { padding-top: calc(76px + 0.5rem); padding-bottom: 0.5rem; }
+  .hero-mark { display: none; }
+  .hero-subtitle { margin-bottom: 0.8rem; }
+  .hero-tagline { margin-bottom: 2rem; }
+}
 .hero-scroll span { font-size: 0.45rem; letter-spacing: 0.4em; text-transform: uppercase; color: rgba(250,246,241,0.15); }
 .scroll-line { width: 1px; height: 30px; position: relative; overflow: hidden; background: rgba(201,149,107,0.06); }
 .scroll-line::after { content: ''; position: absolute; top: -100%; left: 0; width: 1px; height: 100%; background: var(--rose); animation: scrollPulse 2s ease-in-out infinite; }

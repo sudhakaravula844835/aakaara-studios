@@ -420,7 +420,11 @@ function ensureFlatpickrLibrary() {
     const progress = Math.min(y / heroH, 1);
     heroTitle.style.letterSpacing = (heroSpacingMin + progress * (heroSpacingMax - heroSpacingMin)) + 'em';
     bgMark.style.opacity = progress > 0.2 ? Math.min((progress - 0.2) * 1.5, 1) : 0;
-    document.getElementById('heroContent').style.opacity = Math.max(1 - progress * 1.5, 0);
+    const heroContent = document.getElementById('heroContent');
+    const heroOpacity = Math.max(1 - progress * 1.5, 0);
+    heroContent.style.opacity = heroOpacity;
+    // Faded out: take the Book button out of taps and Tab order too
+    heroContent.style.visibility = heroOpacity === 0 ? 'hidden' : '';
     document.getElementById('navbar').classList.toggle('scrolled', y > 60);
   }, { passive: true });
   window.addEventListener('resize', updateHeroSpacing, { passive: true });
