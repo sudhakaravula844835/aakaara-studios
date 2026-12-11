@@ -4887,6 +4887,25 @@ document.addEventListener('click', (e) => {
   });
 })();
 
+// ═══════ INQUIRY FORM: GUEST COUNT ONLY FOR WEDDINGS & CELEBRATIONS ═══════
+// Hidden + disabled otherwise, so it is neither shown nor sent to Formspree.
+(function() {
+  const type = document.getElementById('contactEventType');
+  const row = document.getElementById('guestCountRow');
+  const input = document.getElementById('contactGuests');
+  const form = document.getElementById('contactForm');
+  if (!type || !row || !input) return;
+  const WITH_GUESTS = ['Wedding', 'Celebration'];
+  const sync = () => {
+    const show = WITH_GUESTS.includes(type.value);
+    row.hidden = !show;
+    input.disabled = !show;
+  };
+  type.addEventListener('change', sync);
+  if (form) form.addEventListener('reset', () => setTimeout(sync, 0));
+  sync();
+})();
+
 // ═══════ A11Y: BACK-TO-TOP STAYS OFF THE INQUIRY FORM ═══════
 // a11y audit #20: at phone widths the floating button covered the corner of
 // the form card next to "Send Message"; hide it while the form is on screen.

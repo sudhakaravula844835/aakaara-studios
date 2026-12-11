@@ -2117,12 +2117,16 @@
         <input type="hidden" name="_subject" value="New inquiry from aakaarastudios.com">
         <input type="text" name="_gotcha" style="display:none" tabindex="-1" autocomplete="off" aria-hidden="true">
         <div class="form-row"><div class="form-group"><label for="contactName">Your Name <span class="req" aria-hidden="true">*</span></label><input id="contactName" type="text" name="name" placeholder="Full name" autocomplete="name" required></div><div class="form-group"><label for="contactEmail">Email <span class="req" aria-hidden="true">*</span></label><input id="contactEmail" type="email" name="email" placeholder="you@email.com" autocomplete="email" required></div></div>
+        <div class="form-row"><div class="form-group"><label for="contactPhone">Phone <span class="form-optional">(optional)</span></label><input id="contactPhone" type="tel" name="phone" placeholder="(555) 123-4567" autocomplete="tel" inputmode="tel"></div><div class="form-group"><label for="contactVenue">Venue or City <span class="form-optional">(optional)</span></label><input id="contactVenue" type="text" name="venue" placeholder="e.g. Oheka Castle or Edison, NJ"></div></div>
         <div class="form-row">
           <div class="form-group"><label for="contactEventType">Event Type <span class="req" aria-hidden="true">*</span></label><select id="contactEventType" name="event_type" required>
             <option value="">Select a service</option>
-            <optgroup label="Weddings &amp; couples"><option>Wedding</option><option>Engagement / Pre-Wedding</option><option>Couple Portrait</option></optgroup>
-            <optgroup label="Family &amp; milestones"><option>Family Portraits</option><option>Maternity</option><option>Newborn</option><option>Baby Shower</option><option>Gender Reveal</option><option>First Birthday</option><option>Sweet Sixteen</option><option>Graduation</option><option>Housewarming</option></optgroup>
-            <optgroup label="Creative &amp; brand"><option>Commercial</option><option>Brand Collab</option><option>Conceptual</option></optgroup>
+            <option>Wedding</option>
+            <option>Engagement &amp; Pre-Wedding</option>
+            <option>Couple Portrait</option>
+            <option value="Family &amp; Maternity">Family &amp; Maternity (incl. newborn)</option>
+            <option value="Celebration">Celebration (birthday, shower, graduation, housewarming)</option>
+            <option>Brand, Commercial &amp; Conceptual</option>
             <option>Other</option>
           </select></div>
           <div class="form-group">
@@ -2130,6 +2134,7 @@
             <div class="date-grid"><input type="text" id="dateFrom" name="date_from" placeholder="From" aria-label="Preferred start date"><input type="text" id="dateTo" name="date_to" placeholder="To" aria-label="Preferred end date"></div>
           </div>
         </div>
+        <div class="form-row" id="guestCountRow" hidden><div class="form-group"><label for="contactGuests">Guest Count <span class="form-optional">(optional, approx.)</span></label><input id="contactGuests" type="number" name="guest_count" min="1" step="1" inputmode="numeric" placeholder="e.g. 150" disabled></div></div>
         <div class="form-group"><label for="contactMessage">Tell Us Your Story <span class="req" aria-hidden="true">*</span></label><textarea id="contactMessage" name="message" placeholder="Share a bit about your vision — we'd love to know what makes your celebration special..." required></textarea></div>
         <button type="submit" class="form-submit"><span>Send Message</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></button>
         <div id="formStatus"></div>
