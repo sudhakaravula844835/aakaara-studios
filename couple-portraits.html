@@ -495,7 +495,7 @@
             max-width: min(92vw, 1520px);
             margin: 0 auto 1.6rem;
             letter-spacing: 0;
-            white-space: nowrap;
+            text-wrap: balance;
         }
 
         .ae-sub {
@@ -507,7 +507,7 @@
             max-width: min(92vw, 1160px);
             margin: 0 auto;
             letter-spacing: 0.015em;
-            white-space: nowrap;
+            text-wrap: balance;
         }
 
         .ae-canvas {
@@ -1482,6 +1482,12 @@
                 margin-top: 0.45rem;
             }
 
+            /* One line only where it fits; tablets and phones wrap it. */
+            .ae-heading,
+            .ae-sub {
+                white-space: nowrap;
+            }
+
             .cp-includes-item h3 {
                 max-width: none;
                 font-size: clamp(1.1rem, 1.22vw, 1.35rem);
@@ -1602,6 +1608,13 @@
                 grid-template-columns: 1fr;
             }
 
+            /* Stacked band: the photo row has no content of its own (its note is
+               positioned), so give it height, or it collapses to 0 and the note
+               rides up over the text. */
+            .cp-includes-visual {
+                min-height: 16rem;
+            }
+
             .nyc-layout {
                 display: flex;
                 flex-direction: column;
@@ -1716,13 +1729,11 @@
             .ae-heading {
                 font-size: clamp(1.9rem, 8vw, 2.35rem);
                 line-height: 1.08;
-                white-space: normal;
             }
 
             .ae-sub {
                 font-size: 0.9rem;
                 line-height: 1.65;
-                white-space: normal;
             }
 
             .ae-canvas {

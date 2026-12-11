@@ -31,6 +31,7 @@ https://www.aakaarastudiosnyc.com/*  https://aakaarastudios.com/:splat  301!
 /vitest.config.mjs         /404.html  404!
 /animation_spatial_gallery.html  /404.html  404!
 /about-redesign.spec.js    /404.html  404!
+/couple-portraits.spec.js  /404.html  404!
 /cover-color.spec.js       /404.html  404!
 /gallery.spec.js           /404.html  404!
 /hash-links.spec.js        /404.html  404!

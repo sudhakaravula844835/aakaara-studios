@@ -1204,8 +1204,9 @@
                 grid-template-columns: 1fr;
             }
 
-            /* Stacked band: the photo row has no content of its own, so give it
-               height (on couple-portraits.html it collapses to 0 at 769–1180px). */
+            /* Stacked band: the photo row has no content of its own (its note is
+               positioned), so give it height, or it collapses to 0 and the note
+               rides up over the text. */
             .cp-includes-visual {
                 min-height: 16rem;
             }
