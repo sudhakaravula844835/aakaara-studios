@@ -2254,6 +2254,16 @@ body.intro-active .hero-title-float { animation-play-state: paused; }
   color: rgba(245, 238, 232, 0.62);
 }
 
+/* Starting price under the meaning line (Weddings shows a figure, others "Custom quote"). */
+.sov-orbit-price {
+  margin: 0.15rem 0 0;
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
+  color: var(--ivory-soft);
+}
+.sov-orbit-price strong { color: var(--rose); font-weight: 400; }
+
 /* ── Phone (.sov-orbit-phone): a looping ring of cards ──────────────
    Script.js adds .sov-orbit-phone with .sov-orbit-on at ≤599px wide, or a
    landscape phone (≤959px wide and ≤500px tall). The heading clears the nav
