@@ -1200,6 +1200,14 @@
                 gap: 1.6rem;
             }
 
+            /* Tablets: two balanced lines, between the phone and desktop sizes
+               (the base 12ch box at 7vw broke it into 6 lines). */
+            .cp-hero-text h1 {
+                max-width: 100%;
+                font-size: clamp(2.5rem, 4.4vw, 3.25rem);
+                line-height: 1.08;
+            }
+
             .cp-includes-band {
                 grid-template-columns: 1fr;
             }

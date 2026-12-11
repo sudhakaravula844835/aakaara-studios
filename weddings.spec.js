@@ -115,6 +115,20 @@ test.describe('Weddings page', () => {
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
     expect(overflow).toBeLessThanOrEqual(0);
   });
+
+  for (const width of [769, 1180]) {
+    test(`the page title takes at most three lines on a ${width}px tablet`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto('/weddings.html');
+      await page.evaluate(async () => { await document.fonts.ready; });
+      const lines = await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('.cp-hero-text h1'));
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      expect(lines).toBeLessThanOrEqual(3);
+    });
+  }
 });
 
 test.describe('Links to the Weddings page from the home page', () => {

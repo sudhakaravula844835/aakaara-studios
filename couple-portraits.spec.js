@@ -34,6 +34,16 @@ test.describe('Couple Portraits page on a tablet', () => {
       expect(box.noteBottom, 'note bottom, against the bottom of the photo').toBeLessThanOrEqual(box.photoBottom);
     });
 
+    test(`the page title takes at most three lines at ${width}px`, async ({ page }) => {
+      await open(page, width);
+      const lines = await page.evaluate(() => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector('.cp-hero-text h1'));
+        return new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size;
+      });
+      expect(lines).toBeLessThanOrEqual(3);
+    });
+
     test(`the experience heading and the line under it fit the screen at ${width}px`, async ({ page }) => {
       await open(page, width);
       const edges = await page.evaluate(() => ['.ae-heading', '.ae-sub'].map((selector) => {
