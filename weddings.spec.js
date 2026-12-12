@@ -177,3 +177,30 @@ test.describe('Links to the Weddings page from the home page', () => {
     });
   }
 });
+
+test.describe('Weddings photos', () => {
+  test('every photo loads a small copy, with the original kept as a fallback', async ({ page, request }) => {
+    await page.goto('/weddings.html');
+    const photos = await page.evaluate(() => [...document.querySelectorAll('img:not(picture img)')].map((img) => ({
+      src: img.getAttribute('src'),
+      full: img.dataset.full,
+    })));
+    expect(photos.length).toBeGreaterThan(20);
+    for (const { src, full } of photos) {
+      expect(src, `${src} should be a /thumbs/ copy`).toMatch(/^\/thumbs\/images\/.+\.webp$/);
+      expect(full, `${src} keeps its original`).toBe(src.replace(/^\/thumbs/, '').replace(/\.webp$/, '.jpg'));
+      const res = await request.get(src);
+      expect(res.status(), src).toBe(200);
+      expect((await res.body()).length, `${src} is over 500 KB`).toBeLessThan(500_000);
+    }
+  });
+
+  test('a photo whose copy is missing shows the original instead', async ({ page }) => {
+    await page.route('**/thumbs/**', (route) => route.fulfill({ status: 404, body: '' }));
+    await page.goto('/weddings.html');
+    const tile = page.locator('.work-item img').first();
+    await tile.scrollIntoViewIfNeeded();
+    await expect.poll(() => tile.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
+    expect(await tile.evaluate((img) => img.currentSrc)).toContain('/images/');
+  });
+});

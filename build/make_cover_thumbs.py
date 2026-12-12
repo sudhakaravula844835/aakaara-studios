@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Make small copies of the homepage carousel covers.
+"""Make small copies of the homepage carousel covers and the service-page photos.
 
 The Portfolio and Films cards show their cover at ~400px wide on a phone
 (~600px on desktop), but the originals are 1600-1920px and 500-800 KB each.
@@ -11,6 +11,15 @@ this again after adding a gallery or film card:
     python3 build/make_cover_thumbs.py
 
 Only missing or out-of-date copies are (re)made.
+
+It also writes a 1000px WebP of every photo on the service pages (PAGES).
+Their photos are only ever shown as grid tiles (at most ~550px wide), so each
+<img> loads the copy and keeps its original in data-full, which the page's
+script swaps in if the copy fails to load:
+
+    <img src="/thumbs/images/a/b/1.webp" data-full="/images/a/b/1.jpg" ...>
+
+After adding a photo to one of those pages, write it that way and run this.
 """
 import html.parser
 import sys
@@ -19,6 +28,7 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 ROOT = Path(__file__).resolve().parent.parent
+PAGES = ('couple-portraits.html', 'weddings.html')
 WIDTH = 1000
 QUALITY = 72
 WEBP_QUALITY = 72  # about a third smaller than the JPEG at the same look
@@ -42,6 +52,22 @@ class Covers(html.parser.HTMLParser):
             self.paths.add(src.split('?')[0].lstrip('/'))
 
 
+class PagePhotos(html.parser.HTMLParser):
+    """The original of every <img> on a service page: data-full, or an /images/ src."""
+
+    def __init__(self):
+        super().__init__()
+        self.paths = set()
+
+    def handle_starttag(self, tag, attrs):
+        if tag != 'img':
+            return
+        a = dict(attrs)
+        src = a.get('data-full') or a.get('src') or ''
+        if src.startswith('/images/'):
+            self.paths.add(src.split('?')[0].lstrip('/'))
+
+
 def thumb_path(rel, ext='.jpg'):
     return ROOT / 'thumbs' / (str(Path(rel).with_suffix('')) + ext)
 
@@ -49,9 +75,12 @@ def thumb_path(rel, ext='.jpg'):
 def main():
     parser = Covers()
     parser.feed((ROOT / 'index.html').read_text(encoding='utf-8'))
+    photos = PagePhotos()
+    for page in PAGES:
+        photos.feed((ROOT / page).read_text(encoding='utf-8'))
     made = skipped = missing = 0
     before = after = after_webp = 0
-    for rel in sorted(parser.paths):
+    for rel in sorted(parser.paths | photos.paths):
         src = ROOT / rel
         if not src.exists():
             print(f'  missing source: {rel}')
@@ -59,7 +88,10 @@ def main():
             continue
         out = thumb_path(rel)
         out_webp = thumb_path(rel, '.webp')
-        if all(o.exists() and o.stat().st_mtime >= src.stat().st_mtime for o in (out, out_webp)):
+        # Home covers need a JPEG too (Script.js falls back to it); page photos
+        # fall back to the original, so a WebP is enough for them.
+        wanted = (out, out_webp) if rel in parser.paths else (out_webp,)
+        if all(o.exists() and o.stat().st_mtime >= src.stat().st_mtime for o in wanted):
             skipped += 1
             continue
         out.parent.mkdir(parents=True, exist_ok=True)
@@ -67,10 +99,11 @@ def main():
             im = ImageOps.exif_transpose(im).convert('RGB')
             if im.width > WIDTH:
                 im = im.resize((WIDTH, round(im.height * WIDTH / im.width)), Image.LANCZOS)
-            im.save(out, 'JPEG', quality=QUALITY, optimize=True, progressive=True)
+            if out in wanted:
+                im.save(out, 'JPEG', quality=QUALITY, optimize=True, progressive=True)
             im.save(out_webp, 'WEBP', quality=WEBP_QUALITY, method=6)
         before += src.stat().st_size
-        after += out.stat().st_size
+        after += out.stat().st_size if out in wanted else 0
         after_webp += out_webp.stat().st_size
         made += 1
     print(f'{made} made, {skipped} up to date, {missing} missing sources')

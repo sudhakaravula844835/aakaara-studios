@@ -215,6 +215,8 @@ Global functions exposed to inline HTML:
 
 **Carousel cover copies:** after adding or changing a gallery item or film card, run `python3 build/make_cover_thumbs.py`. It saves 1000px copies of every card cover in `index.html` under `/thumbs/` (same path, `.webp` and `.jpg`); `setCoverSrc()` in `Script.js` loads the WebP, then the JPEG, then the original. The gallery viewer and video player still use the originals.
 
+**Service-page photo copies** (`couple-portraits.html`, `weddings.html`): every photo there is only shown as a tile, so each `<img>` loads a 1000px WebP copy and keeps the original in `data-full` (the page's script swaps it in if the copy fails): `<img src="/thumbs/images/<path>.webp" data-full="/images/<path>.jpg" …>`. Add new photos that way and run the same script, which also makes these copies (WebP only). Both page specs fail on a photo without a copy. CSS background pictures on these pages still use originals.
+
 **Gradient fallback classes:** Gallery `gi-1`–`gi-8`; video `vw-gi-1`–`vw-gi-8`. Defined in `styles.css`. Reuse or add following same pattern.
 
 ## CSS Conventions
