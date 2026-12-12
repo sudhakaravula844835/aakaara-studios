@@ -20,8 +20,13 @@ script swaps in if the copy fails to load:
     <img src="/thumbs/images/a/b/1.webp" data-full="/images/a/b/1.jpg" ...>
 
 After adding a photo to one of those pages, write it that way and run this.
+
+CSS background pictures on those pages that point at a copy,
+url('/thumbs/images/a/b/1.webp'), get one made from /images/a/b/1.jpg too.
+(CSS has no fallback if a copy is missing; both page specs check each one.)
 """
 import html.parser
+import re
 import sys
 from pathlib import Path
 
@@ -67,6 +72,11 @@ class PagePhotos(html.parser.HTMLParser):
         if src.startswith('/images/'):
             self.paths.add(src.split('?')[0].lstrip('/'))
 
+    def feed_css(self, text):
+        """Originals of the CSS background pictures that point at a /thumbs/ copy."""
+        for m in re.finditer(r"url\(['\"]?/thumbs/(images/[^'\")]+)\.webp", text):
+            self.paths.add(m.group(1) + '.jpg')
+
 
 def thumb_path(rel, ext='.jpg'):
     return ROOT / 'thumbs' / (str(Path(rel).with_suffix('')) + ext)
@@ -77,7 +87,9 @@ def main():
     parser.feed((ROOT / 'index.html').read_text(encoding='utf-8'))
     photos = PagePhotos()
     for page in PAGES:
-        photos.feed((ROOT / page).read_text(encoding='utf-8'))
+        text = (ROOT / page).read_text(encoding='utf-8')
+        photos.feed(text)
+        photos.feed_css(text)
     made = skipped = missing = 0
     before = after = after_webp = 0
     for rel in sorted(parser.paths | photos.paths):

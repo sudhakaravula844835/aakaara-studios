@@ -203,4 +203,44 @@ test.describe('Weddings photos', () => {
     await expect.poll(() => tile.evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
     expect(await tile.evaluate((img) => img.currentSrc)).toContain('/images/');
   });
+
+  // CSS background pictures (not <img>): every one loads a /thumbs/ copy except the
+  // full-width title photo, which fills screens up to 2560px. Retina laptops and
+  // tablets keep the originals of the two wide band pictures so they stay sharp.
+  const backgrounds = (page) => page.evaluate(() => {
+    const out = [];
+    for (const el of document.querySelectorAll('body *')) {
+      for (const pseudo of [null, '::before']) {
+        const m = getComputedStyle(el, pseudo).backgroundImage.match(/url\("?(?:https?:\/\/[^/]+)?(\/[^")]+)"?\)/);
+        if (m && !m[1].startsWith('/data:')) out.push([(el.className || el.tagName) + (pseudo || ''), m[1]]);
+      }
+    }
+    return out;
+  });
+
+  test('background pictures load small copies, except the title photo', async ({ page, request }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto('/weddings.html');
+    const urls = (await backgrounds(page)).map(([, url]) => url);
+    expect(urls, 'every background picture on the page').toHaveLength(3);
+    for (const url of urls) {
+      if (url === '/images/weddings/abhinav-megha/1.jpg') continue;
+      expect(url, `${url} should be a /thumbs/ copy`).toMatch(/^\/thumbs\/images\/.+\.webp$/);
+      const res = await request.get(url);
+      expect(res.status(), url).toBe(200);
+      expect((await res.body()).length, `${url} is over 500 KB`).toBeLessThan(500_000);
+    }
+    expect(urls).toContain('/images/weddings/abhinav-megha/1.jpg');
+  });
+
+  test('on a retina laptop the wide band pictures keep their originals', async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 2 });
+    const page = await context.newPage();
+    await page.goto('/weddings.html');
+    const bg = Object.fromEntries(await backgrounds(page));
+    expect(bg['cp-marquee-core::before']).toMatch(/^\/images\/.+\.jpg$/);
+    expect(bg['cp-includes-visual']).toMatch(/^\/images\/.+\.jpg$/);
+    await context.close();
+  });
 });
+

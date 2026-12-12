@@ -219,7 +219,7 @@
             inset: 0;
             background-image:
                 linear-gradient(90deg, rgba(9, 8, 11, 0.52), rgba(9, 8, 11, 0.18)),
-                url('/images/couple-portraits/yogesh-supritha/1.jpg');
+                url('/thumbs/images/couple-portraits/yogesh-supritha/1.webp');
             background-size: cover;
             background-position: center;
             filter: grayscale(100%) blur(1px);
@@ -790,9 +790,15 @@
             position: relative;
             background-image:
                 linear-gradient(180deg, rgba(9, 8, 11, 0.12), rgba(9, 8, 11, 0.58)),
-                url('/images/couple-portraits/suprith-pragnya/2.jpg');
+                url('/thumbs/images/couple-portraits/suprith-pragnya/2.webp');
             background-size: cover;
             background-position: center;
+        }
+        /* The two band pictures load 1000px copies (build/make_cover_thumbs.py);
+           wider than a phone on a retina screen they need the originals to stay sharp. */
+        @media (min-width: 769px) and (min-resolution: 2dppx) {
+            .cp-marquee-core::before { background-image: linear-gradient(90deg, rgba(9, 8, 11, 0.52), rgba(9, 8, 11, 0.18)), url('/images/couple-portraits/yogesh-supritha/1.jpg'); }
+            .cp-includes-visual { background-image: linear-gradient(180deg, rgba(9, 8, 11, 0.12), rgba(9, 8, 11, 0.58)), url('/images/couple-portraits/suprith-pragnya/2.jpg'); }
         }
 
         .cp-includes-visual::before {
@@ -2223,27 +2229,27 @@
         </div>
         <div class="nyc-preview">
           <div class="nyc-preview-img active nyc-cp" data-preview-aspect="1371 / 2056" data-preview-width="21rem">
-            <div class="preview-bg" style="background-image: url('/images/nyc/cp.jpg');"></div>
+            <div class="preview-bg" style="background-image: url('/thumbs/images/nyc/cp.webp');"></div>
             <div class="nyc-preview-info"><h5>Central Park</h5><div class="tag-line">Best · Golden Hour · Spring &amp; Autumn</div><a href="https://maps.google.com/?q=Central+Park+New+York" target="_blank" class="nyc-maps-link" rel="noopener" aria-label="Open Central Park in Google Maps (new tab)">Maps</a></div>
           </div>
           <div class="nyc-preview-img nyc-dumbo" data-preview-aspect="1371 / 2056" data-preview-width="21rem">
-            <div class="preview-bg" style="background-image: url('/images/nyc/dumbo.jpg');"></div>
+            <div class="preview-bg" style="background-image: url('/thumbs/images/nyc/dumbo.webp');"></div>
             <div class="nyc-preview-info"><h5>DUMBO</h5><div class="tag-line">Best · Sunrise · Blue Hour</div><a href="https://maps.google.com/?q=DUMBO+Brooklyn" target="_blank" class="nyc-maps-link" rel="noopener" aria-label="Open DUMBO in Google Maps (new tab)">Maps</a></div>
           </div>
           <div class="nyc-preview-img nyc-bb" data-preview-aspect="1375 / 2056" data-preview-width="21rem">
-            <div class="preview-bg" style="background-image: url('/images/nyc/bb.jpg');"></div>
+            <div class="preview-bg" style="background-image: url('/thumbs/images/nyc/bb.webp');"></div>
             <div class="nyc-preview-info"><h5>Brooklyn Bridge</h5><div class="tag-line">Best · Early Morning · Sunset</div><a href="https://maps.google.com/?q=Brooklyn+Bridge" target="_blank" class="nyc-maps-link" rel="noopener" aria-label="Open Brooklyn Bridge in Google Maps (new tab)">Maps</a></div>
           </div>
           <div class="nyc-preview-img nyc-subway" data-preview-aspect="1371 / 2056" data-preview-width="21rem">
-            <div class="preview-bg" style="background-image: url('/images/nyc/subway.jpg');"></div>
+            <div class="preview-bg" style="background-image: url('/thumbs/images/nyc/subway.webp');"></div>
             <div class="nyc-preview-info"><h5>NYC Subway</h5><div class="tag-line">Best · Off-Peak · Any Season</div><a href="https://maps.google.com/?q=Grand+Central+Station" target="_blank" class="nyc-maps-link" rel="noopener" aria-label="Open NYC Subway in Google Maps (new tab)">Maps</a></div>
           </div>
           <div class="nyc-preview-img nyc-lib" data-preview-aspect="1600 / 2400" data-preview-width="21rem">
-            <div class="preview-bg" style="background-image: url('/images/nyc/lib.jpg');"></div>
+            <div class="preview-bg" style="background-image: url('/thumbs/images/nyc/lib.webp');"></div>
             <div class="nyc-preview-info"><h5>NYC Public Library</h5><div class="tag-line">Best · Weekdays · Soft Light</div><a href="https://maps.google.com/?q=New+York+Public+Library" target="_blank" class="nyc-maps-link" rel="noopener" aria-label="Open NYC Public Library in Google Maps (new tab)">Maps</a></div>
           </div>
           <div class="nyc-preview-img nyc-st" data-preview-aspect="1920 / 1079" data-preview-width="32rem">
-            <div class="preview-bg" style="background-image: url('/images/nyc/st.jpg');"></div>
+            <div class="preview-bg" style="background-image: url('/thumbs/images/nyc/st.webp');"></div>
             <div class="nyc-preview-info"><h5>NYC Streets</h5><div class="tag-line">Best · Blue Hour · Rainy Evenings</div><a href="https://maps.google.com/?q=Times+Square+NYC" target="_blank" class="nyc-maps-link" rel="noopener" aria-label="Open NYC Streets in Google Maps (new tab)">Maps</a></div>
           </div>
         </div>

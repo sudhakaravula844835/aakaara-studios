@@ -222,7 +222,7 @@
             inset: 0;
             background-image:
                 linear-gradient(90deg, rgba(9, 8, 11, 0.52), rgba(9, 8, 11, 0.18)),
-                url('/images/weddings/bhavya-subodh/31.jpg');
+                url('/thumbs/images/weddings/bhavya-subodh/31.webp');
             background-size: cover;
             background-position: center 30%;
             filter: grayscale(100%) blur(1px);
@@ -785,9 +785,15 @@
             position: relative;
             background-image:
                 linear-gradient(180deg, rgba(9, 8, 11, 0.12), rgba(9, 8, 11, 0.58)),
-                url('/images/weddings/bhavya-subodh/9.jpg');
+                url('/thumbs/images/weddings/bhavya-subodh/9.webp');
             background-size: cover;
             background-position: center;
+        }
+        /* The two band pictures load 1000px copies (build/make_cover_thumbs.py);
+           wider than a phone on a retina screen they need the originals to stay sharp. */
+        @media (min-width: 769px) and (min-resolution: 2dppx) {
+            .cp-marquee-core::before { background-image: linear-gradient(90deg, rgba(9, 8, 11, 0.52), rgba(9, 8, 11, 0.18)), url('/images/weddings/bhavya-subodh/31.jpg'); }
+            .cp-includes-visual { background-image: linear-gradient(180deg, rgba(9, 8, 11, 0.12), rgba(9, 8, 11, 0.58)), url('/images/weddings/bhavya-subodh/9.jpg'); }
         }
 
         .cp-includes-visual::before {
