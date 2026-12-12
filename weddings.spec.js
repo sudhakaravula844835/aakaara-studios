@@ -204,8 +204,10 @@ test.describe('Weddings photos', () => {
     expect(await tile.evaluate((img) => img.currentSrc)).toContain('/images/');
   });
 
-  // CSS background pictures (not <img>): every one loads a /thumbs/ copy except the
-  // full-width title photo, which fills screens up to 2560px. Retina laptops and
+  // CSS background pictures (not <img>): every one loads a 1000px /thumbs/ copy except
+  // the full-width title photo, which fills screens up to 2560px and so loads a
+  // full-size WebP (/thumbs/full/), with the JPEG for browsers without image-set
+  // type(). Retina laptops and
   // tablets keep the originals of the two wide band pictures so they stay sharp.
   const backgrounds = (page) => page.evaluate(() => {
     const out = [];
@@ -218,19 +220,28 @@ test.describe('Weddings photos', () => {
     return out;
   });
 
-  test('background pictures load small copies, except the title photo', async ({ page, request }) => {
+  test('background pictures load small copies; the title photo a full-size WebP', async ({ page, request }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
+    const requested = [];
+    page.on('request', (req) => requested.push(new URL(req.url()).pathname));
     await page.goto('/weddings.html');
+    await page.waitForLoadState('networkidle');
     const urls = (await backgrounds(page)).map(([, url]) => url);
     expect(urls, 'every background picture on the page').toHaveLength(3);
     for (const url of urls) {
-      if (url === '/images/weddings/abhinav-megha/1.jpg') continue;
-      expect(url, `${url} should be a /thumbs/ copy`).toMatch(/^\/thumbs\/images\/.+\.webp$/);
+      expect(url, `${url} should be a /thumbs/ copy`).toMatch(/^\/thumbs\/(full\/)?images\/.+\.webp$/);
       const res = await request.get(url);
       expect(res.status(), url).toBe(200);
-      expect((await res.body()).length, `${url} is over 500 KB`).toBeLessThan(500_000);
+      const size = (await res.body()).length;
+      if (url.startsWith('/thumbs/full/')) {
+        const original = await request.get(url.replace('/thumbs/full', '').replace(/\.webp$/, '.jpg'));
+        expect(size, `${url} is not smaller than its original`).toBeLessThan((await original.body()).length);
+      } else {
+        expect(size, `${url} is over 500 KB`).toBeLessThan(500_000);
+      }
     }
-    expect(urls).toContain('/images/weddings/abhinav-megha/1.jpg');
+    expect(urls).toContain('/thumbs/full/images/weddings/abhinav-megha/1.webp');
+    expect(requested, 'the title photo original is not downloaded').not.toContain('/images/weddings/abhinav-megha/1.jpg');
   });
 
   test('on a retina laptop the wide band pictures keep their originals', async ({ browser }) => {

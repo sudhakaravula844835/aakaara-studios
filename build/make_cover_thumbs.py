@@ -24,6 +24,8 @@ After adding a photo to one of those pages, write it that way and run this.
 CSS background pictures on those pages that point at a copy,
 url('/thumbs/images/a/b/1.webp'), get one made from /images/a/b/1.jpg too.
 (CSS has no fallback if a copy is missing; both page specs check each one.)
+A picture that fills the screen points at /thumbs/full/images/a/b/1.webp
+instead: a WebP at the original's own size.
 """
 import html.parser
 import re
@@ -37,6 +39,7 @@ PAGES = ('couple-portraits.html', 'weddings.html')
 WIDTH = 1000
 QUALITY = 72
 WEBP_QUALITY = 72  # about a third smaller than the JPEG at the same look
+FULL_QUALITY = 75  # full-screen photos: about the originals' own JPEG quality
 
 
 class Covers(html.parser.HTMLParser):
@@ -63,6 +66,7 @@ class PagePhotos(html.parser.HTMLParser):
     def __init__(self):
         super().__init__()
         self.paths = set()
+        self.full = set()  # full-size WebP copies, under /thumbs/full/
 
     def handle_starttag(self, tag, attrs):
         if tag != 'img':
@@ -76,6 +80,8 @@ class PagePhotos(html.parser.HTMLParser):
         """Originals of the CSS background pictures that point at a /thumbs/ copy."""
         for m in re.finditer(r"url\(['\"]?/thumbs/(images/[^'\")]+)\.webp", text):
             self.paths.add(m.group(1) + '.jpg')
+        for m in re.finditer(r"url\(['\"]?/thumbs/full/(images/[^'\")]+)\.webp", text):
+            self.full.add(m.group(1) + '.jpg')
 
 
 def thumb_path(rel, ext='.jpg'):
@@ -118,8 +124,23 @@ def main():
         after += out.stat().st_size if out in wanted else 0
         after_webp += out_webp.stat().st_size
         made += 1
+    for rel in sorted(photos.full):
+        src = ROOT / rel
+        if not src.exists():
+            print(f'  missing source: {rel}')
+            missing += 1
+            continue
+        out = ROOT / 'thumbs' / 'full' / Path(rel).with_suffix('.webp')
+        if out.exists() and out.stat().st_mtime >= src.stat().st_mtime:
+            skipped += 1
+            continue
+        out.parent.mkdir(parents=True, exist_ok=True)
+        with Image.open(src) as im:
+            ImageOps.exif_transpose(im).convert('RGB').save(out, 'WEBP', quality=FULL_QUALITY, method=6)
+        print(f'  full size: {rel} {src.stat().st_size / 1e3:.0f} KB -> {out.stat().st_size / 1e3:.0f} KB')
+        made += 1
     print(f'{made} made, {skipped} up to date, {missing} missing sources')
-    if made:
+    if before:
         print(f'{before / 1e6:.1f} MB of originals -> {after / 1e6:.1f} MB of JPEG copies, '
               f'{after_webp / 1e6:.1f} MB of WebP copies')
     return 1 if missing else 0

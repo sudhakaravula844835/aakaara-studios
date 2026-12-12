@@ -126,6 +126,9 @@
             position: absolute;
             inset: 0;
             background-image: linear-gradient(180deg, rgba(31, 26, 31, 0.16), rgba(19, 17, 21, 0.6)), url('/images/couple-portraits/sachin-poojitha/2.jpg');
+            /* Full-size WebP (build/make_cover_thumbs.py): this photo fills the screen,
+               so it keeps its size; browsers without image-set type() keep the JPEG above. */
+            background-image: linear-gradient(180deg, rgba(31, 26, 31, 0.16), rgba(19, 17, 21, 0.6)), image-set(url('/thumbs/full/images/couple-portraits/sachin-poojitha/2.webp') type('image/webp'), url('/images/couple-portraits/sachin-poojitha/2.jpg') type('image/jpeg'));
             background-size: cover;
             background-position: center;
             filter: grayscale(100%) blur(6px) brightness(0.92);
