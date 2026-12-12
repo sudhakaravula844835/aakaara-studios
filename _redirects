@@ -59,9 +59,9 @@ https://www.aakaarastudiosnyc.com/*  https://aakaarastudios.com/:splat  301!
 /weddings.spec.js          /404.html  404!
 
 /the-experience.html   /couple-portraits.html   301
-/couple-portraits      /couple-portraits.html   301
-/weddings              /weddings.html           301
-/index.html            /                        301
+# No rules for /weddings, /couple-portraits or /index.html: Netlify serves those
+# files before any unforced rule runs, so such rules never fire. Each page's
+# canonical link names its preferred address instead.
 /admin/*              /admin/:splat            200
 /tools/*              /tools/:splat            200
 /board/*              /board/:splat            200
