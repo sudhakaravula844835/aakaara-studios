@@ -100,16 +100,20 @@ main:focus { outline: none; } /* programmatic focus target of the skip link */
 .intro-mark { margin-bottom: 3rem; opacity: 0; transform: scale(0.7); }
 .intro-mark svg { width: 120px; height: 120px; }
 .intro-mark svg path { stroke-dasharray: 200; stroke-dashoffset: 200; }
+/* LOGO DOTS: every "Aakaara" sets its letter-spacing through --tracking, and its
+   dots use the same value: 0.94em is the middle of the second letter before
+   spacing. Change --tracking (never letter-spacing) and the dots follow.
+   Checked by logo-dots.spec.js. */
 .intro-title {
   font-family: var(--font-display); font-weight: 300;
   font-size: clamp(3rem, 7vw, 5.5rem); color: var(--ivory);
-  letter-spacing: 0.35em; display: flex;
+  --tracking: 0.35em; letter-spacing: var(--tracking); display: flex;
   position: relative;
 }
 .intro-title .v-dots {
   position: absolute;
   top: 0.45em;
-  left: 1.08em;
+  left: calc(0.94em + var(--tracking)); translate: -50% 0;
   display: flex;
   gap: 0.16em;
   opacity: 0;
@@ -175,13 +179,13 @@ nav.scrolled {
 }
 .nav-logo-text {
   font-family: var(--font-display); font-weight: 300;
-  font-size: 1.5rem; color: var(--ivory); letter-spacing: 0.12em;
+  font-size: 1.5rem; color: var(--ivory); --tracking: 0.12em; letter-spacing: var(--tracking);
   position: relative;
 }
 .nav-logo-text .nav-logo-dots {
   position: absolute;
   top: 0.4em;
-  left: 0.75em;
+  left: calc(0.94em + var(--tracking)); translate: -50% 0;
   display: flex;
   gap: 0.16em;
 }
@@ -272,7 +276,7 @@ nav.scrolled {
 .hero-title {
   font-family: var(--font-display); font-weight: 300;
   font-size: clamp(3.5rem, 9vw, 8rem);
-  letter-spacing: 0.18em; line-height: 1; margin-bottom: 0.5rem;
+  --tracking: 0.18em; letter-spacing: var(--tracking); line-height: 1; margin-bottom: 0.5rem;
   position: relative; display: inline-flex;
   background: linear-gradient(135deg, var(--ivory) 0%, var(--rose-light) 50%, var(--ivory) 100%);
   -webkit-background-clip: text;
@@ -324,7 +328,7 @@ body.intro-active #heroScroll { opacity: 0; }
 body.intro-active .hero-title,
 body.intro-active .hero-title-float { animation-play-state: paused; }
 .hero-title .v-dots {
-  position: absolute; top: 0.14em; left: 0.9em;
+  position: absolute; top: 0.14em; left: calc(0.94em + var(--tracking)); translate: -50% 0;
   display: flex; gap: 0.14em;
 }
 .hero-title .v-dots span {
@@ -3101,7 +3105,8 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
   font-family: var(--font-display);
   font-weight: 300;
   font-size: 1.5rem;
-  letter-spacing: 0.3em;
+  --tracking: 0.3em;
+  letter-spacing: var(--tracking);
   color: var(--ivory);
   margin-bottom: 0;
   position: relative;
@@ -3110,7 +3115,7 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
 .footer-logo-dots {
   position: absolute;
   top: 0.32em;
-  left: 1.0em;
+  left: calc(0.94em + var(--tracking)); translate: -50% 0;
   display: flex;
   gap: 0.16em;
 }
@@ -3281,8 +3286,7 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
   .gallery-grid { grid-template-columns: 1fr; }
   .form-row, .date-grid { grid-template-columns: 1fr; }
   .date-grid input { min-width: 0; width: 100%; }
-  .intro-title { font-size: clamp(2.1rem, 7.5vw, 3rem); letter-spacing: 0.28em; }
-  .intro-title .v-dots { left: 1.16em; }
+  .intro-title { font-size: clamp(2.1rem, 7.5vw, 3rem); --tracking: 0.28em; }
   .footer-top { grid-template-columns: 1fr; gap: 1rem; margin-bottom: 1.5rem; }
   .footer-bottom { flex-direction: column; gap: 0.6rem; text-align: center; }
   footer { padding: 2.5rem 1.5rem 1.5rem; }
@@ -3408,28 +3412,25 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
   }
   .hero-title {
     font-size: clamp(1.85rem, 8.4vw, 2.65rem);
-    letter-spacing: 0.12em;
+    --tracking: 0.12em;
   }
   .hero-title .v-dots {
     top: 0.12em;
-    left: 0.78em;
     gap: 0.12em;
   }
   .nav-logo-text {
     font-size: 1.35rem;
-    letter-spacing: 0.08em;
+    --tracking: 0.08em;
   }
   .nav-logo-text .nav-logo-dots {
     top: 0.36em;
-    left: 0.74em;
   }
   .footer-logo-text {
     font-size: 1.35rem;
-    letter-spacing: 0.18em;
+    --tracking: 0.18em;
   }
   .footer-logo-dots {
     top: 0.34em;
-    left: 0.82em;
   }
   .section-title { font-size: clamp(1.4rem, 6vw, 1.8rem); }
   .section { padding: var(--section-space-mobile) var(--page-gutter-mobile); }

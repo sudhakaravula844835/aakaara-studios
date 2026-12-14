@@ -36,6 +36,7 @@ https://www.aakaarastudiosnyc.com/*  https://aakaarastudios.com/:splat  301!
 /gallery.spec.js           /404.html  404!
 /hash-links.spec.js        /404.html  404!
 /kind-words.spec.js        /404.html  404!
+/logo-dots.spec.js         /404.html  404!
 /mobile-journal.spec.js    /404.html  404!
 /mobile.integration.spec.js  /404.html  404!
 /quote-generator.spec.js   /404.html  404!

@@ -429,7 +429,8 @@ function ensureFlatpickrLibrary() {
   window.addEventListener('scroll', () => {
     const y = window.scrollY;
     const progress = Math.min(y / heroH, 1);
-    heroTitle.style.letterSpacing = (heroSpacingMin + progress * (heroSpacingMax - heroSpacingMin)) + 'em';
+    // --tracking spaces the letters and keeps the logo dots over the second one
+    heroTitle.style.setProperty('--tracking', (heroSpacingMin + progress * (heroSpacingMax - heroSpacingMin)) + 'em');
     bgMark.style.opacity = progress > 0.2 ? Math.min((progress - 0.2) * 1.5, 1) : 0;
     const heroContent = document.getElementById('heroContent');
     const heroOpacity = Math.max(1 - progress * 1.5, 0);
