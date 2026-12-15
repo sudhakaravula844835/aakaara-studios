@@ -1115,7 +1115,10 @@
                 font-family: var(--font-display);
                 font-size: clamp(10rem, 20vw, 18rem);
                 line-height: 0.82;
-                letter-spacing: 0.09em;
+                /* --tracking spaces the letters; the dots use the same value
+                   (LOGO DOTS in styles.css; checked by logo-dots.spec.js) */
+                --tracking: 0.09em;
+                letter-spacing: var(--tracking);
                 color: rgba(0, 0, 0, 0.08);
                 white-space: nowrap;
             }
@@ -1123,7 +1126,8 @@
             .cp-brand-watermark-dots {
                 position: absolute;
                 top: 0.10em;
-                left: 0.77em;
+                left: calc(0.94em + var(--tracking));
+                translate: -50% 0;
                 display: flex;
                 gap: 0.16em;
             }
