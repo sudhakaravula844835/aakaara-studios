@@ -3858,6 +3858,9 @@ footer::before { content: ''; position: absolute; top: 0; left: 10%; right: 10%;
 }
 /* Toggle video/placeholder visibility */
 .vm-stage.vm-has-video .vm-placeholder { display: none; }
+/* closeModal() resets the stage to "coming soon" as the 0.4s fade starts;
+   keep that from flashing over the film that was just playing. */
+.video-modal:not(.vm-open) .vm-placeholder { visibility: hidden; }
 .vm-stage.vm-has-video #vmVideo { display: block; }
 /* a11y audit #02: load-failure state — readable message + retry, never "coming soon" */
 .vm-stage.vm-load-error .vm-placeholder p {

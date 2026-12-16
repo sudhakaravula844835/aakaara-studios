@@ -72,3 +72,41 @@ test.describe('Film progress accessibility', () => {
     await expect(page.locator('#vmTimeDisplay')).toHaveText('0:00');
   });
 });
+
+test.describe('Closing the film player', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('https://**', route => route.abort());
+    await page.addInitScript(() => sessionStorage.setItem('skipIntro', '1'));
+    await page.goto('/');
+  });
+
+  // The player resets to its "coming soon" state as it closes; that state must
+  // not show during the fade-out after a film was playing (QA, 2026-12-16).
+  test('never shows "Video coming soon" while a film fades out', async ({ page }) => {
+    await page.locator('#videoModal').evaluate(el => el.classList.add('vm-open'));
+    await page.locator('#vmStage').evaluate(el => el.classList.add('vm-has-video'));
+    await expect.poll(() => page.locator('#videoModal').evaluate(el => getComputedStyle(el).opacity)).toBe('1');
+    const mostVisible = await page.evaluate(async () => {
+      const text = document.getElementById('vmPlaceholderText');
+      const shown = () => {
+        let opacity = 1;
+        for (let el = text; el; el = el.parentElement) {
+          const s = getComputedStyle(el);
+          if (s.display === 'none' || s.visibility === 'hidden') return 0;
+          opacity *= Number(s.opacity);
+        }
+        return opacity;
+      };
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      let most = 0;
+      const start = performance.now();
+      while (performance.now() - start < 600) {
+        most = Math.max(most, shown());
+        await new Promise(r => requestAnimationFrame(r));
+      }
+      return most;
+    });
+    await expect(page.locator('#videoModal')).not.toHaveClass(/vm-open/);
+    expect(mostVisible).toBeLessThan(0.05);
+  });
+});
