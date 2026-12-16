@@ -12,7 +12,8 @@ import { renderDashboardView } from './dashboard-view.js';
 import { renderListView } from './list-view.js';
 import { renderCalendarView } from './calendar-view.js';
 import { renderStaffView } from './staff.js';
-import { POST_PRODUCTION_STAGES, stageEntryTimes } from './attention.js';
+import { POST_PRODUCTION_STAGES, stageEntryTimes, localDateKey } from './attention.js';
+import { fillDueDate } from './due-date.js';
 
 async function requireSession() {
   const { data } = await supabase.auth.getSession();
@@ -106,7 +107,7 @@ function renderColumns() {
   });
 }
 
-function renderCard(project) {
+function renderCard(project, todayKey) {
   const card = document.createElement('div');
   card.className = 'project-card';
   card.dataset.id = project.id;
@@ -125,6 +126,10 @@ function renderCard(project) {
   date.className = 'card-date';
   date.textContent = formatDate(deriveWeddingDate(project.sub_events));
   card.appendChild(date);
+
+  const due = document.createElement('div');
+  due.className = 'card-date due-line';
+  if (fillDueDate(due, project, todayKey)) card.appendChild(due);
 
   if (project.package_tier) {
     const tier = document.createElement('div');
@@ -201,6 +206,7 @@ async function handleDrop(e, newStage) {
 }
 
 function renderBoard() {
+  const todayKey = localDateKey(new Date());
   PROJECT_STAGES.forEach(col => {
     const columnCardsEl = document.querySelector(`.board-column-cards[data-stage="${col.key}"]`);
     if (!columnCardsEl) return;
@@ -216,7 +222,7 @@ function renderBoard() {
       return;
     }
 
-    columnProjects.forEach(p => columnCardsEl.appendChild(renderCard(p)));
+    columnProjects.forEach(p => columnCardsEl.appendChild(renderCard(p, todayKey)));
   });
 }
 

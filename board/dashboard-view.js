@@ -10,6 +10,7 @@ import {
   SHOOT_WINDOW_DAYS, STALLED_AFTER_DAYS, localDateKey, relativeDayLabel,
   upcomingShoots, confirmedWithoutDeposit, stalledInStage,
 } from './attention.js';
+import { fillDueDate } from './due-date.js';
 
 // Quotes and confirmed projects share the same searchable dashboard.
 let searchTerm = '';
@@ -99,7 +100,7 @@ function priceCell(label, value) {
   return cell;
 }
 
-function renderCard(project) {
+function renderCard(project, todayKey) {
   const group = stageGroup(project.stage);
   const card = document.createElement('div');
   card.className = `dash-card stage-${group}`;
@@ -126,6 +127,17 @@ function renderCard(project) {
   addField(card, '<rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>', formatDate(deriveWeddingDate(project.sub_events)));
   addField(card, '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>', dated?.venue);
   addField(card, '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>', project.package_tier);
+
+  // Delivery due: same icon row as the fields above, holding a badge or link.
+  const dueLine = document.createElement('span');
+  dueLine.className = 'due-line';
+  if (fillDueDate(dueLine, project, todayKey)) {
+    const dueRow = document.createElement('div');
+    dueRow.className = 'dash-card-field';
+    dueRow.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+    dueRow.appendChild(dueLine);
+    card.appendChild(dueRow);
+  }
 
   const divider = document.createElement('hr');
   divider.className = 'dash-card-divider';
@@ -180,7 +192,8 @@ function renderCardsGrid() {
     return;
   }
 
-  filtered.forEach(p => container.appendChild(renderCard(p)));
+  const todayKey = localDateKey(new Date());
+  filtered.forEach(p => container.appendChild(renderCard(p, todayKey)));
 }
 
 function attentionRow(project, metaText) {

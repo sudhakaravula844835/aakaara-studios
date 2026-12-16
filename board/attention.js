@@ -5,6 +5,7 @@ import { deriveWeddingDate } from './board-utils.js';
 
 export const SHOOT_WINDOW_DAYS = 14;
 export const STALLED_AFTER_DAYS = 30;
+export const DUE_SOON_DAYS = 7;
 
 // Every step after the shoot and before Completed.
 export const POST_PRODUCTION_STAGES = [
@@ -98,4 +99,29 @@ export function stalledInStage(projects, entryTimes, now, thresholdDays = STALLE
     if (days > thresholdDays) rows.push({ project, days, date: deriveWeddingDate(project.sub_events) });
   });
   return rows.sort((a, b) => b.days - a.days || byClientName(a.project, b.project));
+}
+
+// What a card or list row shows for the expected delivery date
+// (expected_delivery_date):
+//   none       nothing: open or declined quotes, or Completed with no date
+//   delivered  the date, unjudged: Completed is the only delivered stage
+//   unset      a "Set due date" link
+//   late       date passed, not delivered
+//   soon       due today through DUE_SOON_DAYS out
+//   scheduled  further out
+export function deliveryDue(project, todayKey, soonDays = DUE_SOON_DAYS) {
+  const date = project.expected_delivery_date || null;
+  if (project.stage === 'quote_sent' || project.stage === 'declined') return { state: 'none', date };
+  if (project.stage === 'completed') return { state: date ? 'delivered' : 'none', date };
+  if (!date) return { state: 'unset', date };
+  const daysAway = daysBetween(todayKey, date);
+  if (daysAway < 0) return { state: 'late', date, daysAway };
+  if (daysAway <= soonDays) return { state: 'soon', date, daysAway };
+  return { state: 'scheduled', date, daysAway };
+}
+
+// Delivery due date ascending, projects without one last. The List flips
+// the whole comparison for a descending sort, as it does for Date.
+export function compareDueDates(a, b) {
+  return compareDateKeys(a.expected_delivery_date || null, b.expected_delivery_date || null);
 }

@@ -15,8 +15,17 @@ import { showErrorToast } from './board-shared.js';
 // hazard — a TDZ error at page load — so watch for that.
 import { openDetailPanel, openProjectModal } from './project-modal.js';
 import { refreshProjects } from './board.js';
+import { localDateKey, compareDueDates } from './attention.js';
+import { fillDueDate } from './due-date.js';
 
 let sortState = { column: null, direction: 1 };
+
+// board-utils.js's compareProjectsByField is shared with the editor and
+// client pages, so the List-only "Delivery due" column sorts here.
+function compareRows(a, b, column) {
+  if (column === 'due') return compareDueDates(a, b);
+  return compareProjectsByField(a, b, column);
+}
 
 export function renderListView(projects) {
   const container = document.getElementById('listViewContainer');
@@ -25,6 +34,7 @@ export function renderListView(projects) {
   const columns = [
     { key: 'client_name', label: 'Client Name' },
     { key: 'date', label: 'Date' },
+    { key: 'due', label: 'Delivery due' },
     { key: 'package_tier', label: 'Package Tier' },
     { key: 'stage', label: 'Stage' },
     { key: 'progress', label: 'Progress' },
@@ -56,8 +66,9 @@ export function renderListView(projects) {
 
   const tbody = document.createElement('tbody');
   const sorted = sortState.column
-    ? [...projects].sort((a, b) => sortState.direction * compareProjectsByField(a, b, sortState.column))
+    ? [...projects].sort((a, b) => sortState.direction * compareRows(a, b, sortState.column))
     : projects;
+  const todayKey = localDateKey(new Date());
 
   if (sorted.length === 0) {
     const emptyRow = document.createElement('tr');
@@ -68,13 +79,13 @@ export function renderListView(projects) {
     emptyRow.appendChild(emptyCell);
     tbody.appendChild(emptyRow);
   } else {
-    sorted.forEach(project => tbody.appendChild(renderListRow(project)));
+    sorted.forEach(project => tbody.appendChild(renderListRow(project, todayKey)));
   }
   table.appendChild(tbody);
   container.appendChild(table);
 }
 
-function renderListRow(project) {
+function renderListRow(project, todayKey) {
   const row = document.createElement('tr');
   row.className = 'list-row';
   row.addEventListener('click', () => openDetailPanel(project));
@@ -86,6 +97,13 @@ function renderListRow(project) {
   const dateCell = document.createElement('td');
   dateCell.textContent = formatDate(deriveWeddingDate(project.sub_events));
   row.appendChild(dateCell);
+
+  const dueCell = document.createElement('td');
+  const dueLine = document.createElement('span');
+  dueLine.className = 'due-line';
+  if (fillDueDate(dueLine, project, todayKey)) dueCell.appendChild(dueLine);
+  else dueCell.textContent = '—';
+  row.appendChild(dueCell);
 
   const tierCell = document.createElement('td');
   tierCell.textContent = project.package_tier || '—';

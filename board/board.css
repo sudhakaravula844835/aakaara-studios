@@ -481,6 +481,22 @@ body {
 .dash-attention-more:hover { text-decoration: underline; }
 .dash-attention-more:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
 
+/* Delivery due line — Dashboard cards, Kanban cards, List rows. Badges keep
+   the .dash-card-badge shape: Late in the red of .staff-status-inactive, Due
+   soon in the amber of .dash-balance-due. The "Set due date" link takes its
+   size from the line it sits in, like .dash-attention-more's rose link. */
+.due-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.4rem; }
+.dash-badge-late { background: rgba(224,112,112,0.12); color: #e07070; }
+.dash-badge-soon { background: rgba(224,164,88,0.12); color: #e0a458; }
+.due-set-link {
+  background: none; border: none; padding: 0; font: inherit; color: var(--rose); cursor: pointer;
+}
+.due-set-link:hover { text-decoration: underline; }
+.due-set-link:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+/* Never break a due date or the link mid-phrase; on phones the List table
+   scrolls sideways instead. */
+.due-date-text, .due-set-link { white-space: nowrap; }
+
 @media (max-width: 1024px) {
   .dash-cards { grid-template-columns: repeat(2, 1fr); }
 }

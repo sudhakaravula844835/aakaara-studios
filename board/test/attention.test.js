@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   POST_PRODUCTION_STAGES, localDateKey, daysBetween, relativeDayLabel,
   upcomingShoots, confirmedWithoutDeposit, stageEntryTimes, stalledInStage,
+  deliveryDue, compareDueDates,
 } from '../attention.js';
 
 // Offline: these rules are plain functions over the rows fetchProjects()
@@ -138,5 +139,44 @@ describe('stalledInStage', () => {
 
   it('skips a project whose entry time is unknown', () => {
     expect(stalledInStage([project({ stage: 'video_editing' })], new Map(), now)).toEqual([]);
+  });
+});
+
+describe('deliveryDue', () => {
+  const today = '2026-12-16';
+  const due = (stage, expected_delivery_date) => deliveryDue(project({ stage, expected_delivery_date }), today);
+
+  it('is late once the date has passed and the project is not Completed', () => {
+    expect(due('video_editing', '2026-12-15')).toMatchObject({ state: 'late', date: '2026-12-15', daysAway: -1 });
+    expect(due('final_delivery', '2026-11-01').state).toBe('late');
+  });
+
+  it('is due soon from today through 7 days out, then just scheduled', () => {
+    expect(due('video_editing', '2026-12-16').state).toBe('soon');
+    expect(due('video_editing', '2026-12-23').state).toBe('soon');
+    expect(due('video_editing', '2026-12-24').state).toBe('scheduled');
+  });
+
+  it('asks for a date on confirmed work that has none', () => {
+    expect(due('booked', null).state).toBe('unset');
+    expect(due('photo_selection', '').state).toBe('unset');
+  });
+
+  it('shows a Completed project\'s date without judging it, and nothing for quotes', () => {
+    expect(due('completed', '2026-11-01')).toMatchObject({ state: 'delivered', date: '2026-11-01' });
+    expect(due('completed', null).state).toBe('none');
+    expect(due('quote_sent', '2026-11-01').state).toBe('none');
+    expect(due('declined', null).state).toBe('none');
+  });
+});
+
+describe('compareDueDates', () => {
+  it('sorts by delivery due date, projects without one last', () => {
+    const sorted = [
+      project({ id: 'none', expected_delivery_date: null }),
+      project({ id: 'late', expected_delivery_date: '2027-02-01' }),
+      project({ id: 'early', expected_delivery_date: '2027-01-01' }),
+    ].sort(compareDueDates);
+    expect(sorted.map(p => p.id)).toEqual(['early', 'late', 'none']);
   });
 });
