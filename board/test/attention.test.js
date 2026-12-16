@@ -3,7 +3,7 @@ import {
   POST_PRODUCTION_STAGES, localDateKey, daysBetween, relativeDayLabel,
   upcomingShoots, confirmedWithoutDeposit, stageEntryTimes, stalledInStage,
   deliveryDue, compareDueDates, balanceDue, isClosedStage, sortProjects, SORT_OPTIONS,
-  cardMoney, openQuotesTotal, owedProjects,
+  cardMoney, balanceLeft, openQuotesTotal, owedProjects,
 } from '../attention.js';
 
 // Offline: these rules are plain functions over the rows fetchProjects()
@@ -234,6 +234,19 @@ describe('cardMoney', () => {
 
   it('reads amounts sent as text', () => {
     expect(cardMoney(project({ confirmed_price: '6000', deposit_amount: '1000' }))[2]).toEqual({ label: 'Balance left', amount: 5000 });
+  });
+});
+
+describe('balanceLeft', () => {
+  it('is nothing for quotes, open or declined', () => {
+    expect(balanceLeft(project({ stage: 'quote_sent', confirmed_price: 6000 }))).toBeNull();
+    expect(balanceLeft(project({ stage: 'declined', confirmed_price: 6000 }))).toBeNull();
+  });
+
+  it('is the amount still owed, paid, or unknown without an agreed price', () => {
+    expect(balanceLeft(project({ confirmed_price: 6000, deposit_amount: 1500 }))).toEqual({ amount: 4500 });
+    expect(balanceLeft(project({ stage: 'completed', confirmed_price: 6000, balance_paid: true }))).toEqual({ amount: null, paid: true });
+    expect(balanceLeft(project({ confirmed_price: null }))).toEqual({ amount: null });
   });
 });
 

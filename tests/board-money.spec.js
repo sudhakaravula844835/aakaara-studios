@@ -67,9 +67,32 @@ test.describe('Money on the Dashboard', () => {
     await expect(headerStat(page, 'Total Quoted')).toHaveText('$7,500');
     await expect(headerStat(page, 'Total Confirmed')).toHaveText('$21,000');
     await expect(headerStat(page, 'Outstanding Balance')).toHaveText('$12,000');
+    await expect(page.locator('.board-finance-outstanding-label')).toHaveText('Balance left');
     await expect(page.locator('.board-finance-outstanding-item')).toHaveText([
       'Booked Couple · $6,000',
       'Editing Couple · $6,000',
     ]);
+    await expect(page.locator('#dashSort option[value="balance"]')).toHaveText('Balance left');
+  });
+
+  test('List rows show Balance left, sortable by its heading', async ({ page }) => {
+    await page.locator('.view-toggle-btn[data-view="list"]').click();
+    await page.locator('#listShowClosed').check();
+    const heading = page.locator('.list-table th').last();
+    await expect(heading).toHaveText('Balance left');
+
+    const cell = name => page.locator('.list-row', { hasText: name }).locator('td').last();
+    await expect(cell('Booked Couple')).toHaveText('$6,000');
+    await expect(cell('No Price Couple')).toHaveText('—');
+    await expect(cell('Open Quote')).toHaveText('—');
+    await expect(cell('Paid Couple')).toHaveText('Paid');
+    await expect(cell('Paid Couple').locator('.dash-price-paid')).toHaveCount(1);
+
+    // Second click: largest balance first. Equal balances go by name, and
+    // that order flips with the direction too.
+    await heading.click();
+    await heading.click();
+    const names = await page.locator('.list-row td:first-child').allTextContents();
+    expect(names.slice(0, 2)).toEqual(['Editing Couple', 'Booked Couple']);
   });
 });

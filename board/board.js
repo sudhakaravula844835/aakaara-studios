@@ -1,7 +1,7 @@
 import { supabase } from './supabase-client.js';
 import {
   PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, progressSegments,
-  deriveWeddingDate, formatDate, compareProjectsByDate,
+  deriveWeddingDate, formatDate, formatCurrency, compareProjectsByDate,
 } from './board-utils.js';
 import { showErrorToast, setCurrentProfile } from './board-shared.js';
 import {
@@ -265,18 +265,14 @@ function renderCounters(projects) {
   });
 }
 
-function formatCurrency(amount) {
-  return `$${Math.round(amount).toLocaleString('en-US')}`;
-}
-
 function renderFinancialSummary(projects) {
   const summaryEl = document.getElementById('financeSummary');
   const outstandingEl = document.getElementById('financeOutstanding');
   if (!summaryEl || !outstandingEl) return;
 
   // Total Quoted counts open quotes only. What is owed comes from
-  // balanceDue(), the same rule as the Dashboard card's Balance left and the
-  // Balance due sort, so the figures always agree.
+  // balanceDue(), the same rule as the Balance left on cards and List rows
+  // and the Balance left sort, so the figures always agree.
   const totalConfirmed = projects.filter(p => !isUnconfirmedStage(p.stage)).reduce((sum, p) => sum + (p.confirmed_price || 0), 0);
   const unpaidBalances = owedProjects(projects);
   const totalOutstanding = unpaidBalances.reduce((sum, p) => sum + balanceDue(p), 0);
@@ -304,7 +300,7 @@ function renderFinancialSummary(projects) {
   outstandingEl.textContent = '';
   const outstandingLabel = document.createElement('span');
   outstandingLabel.className = 'board-finance-outstanding-label';
-  outstandingLabel.textContent = 'Balance Due';
+  outstandingLabel.textContent = 'Balance left';
   outstandingEl.appendChild(outstandingLabel);
 
   if (unpaidBalances.length === 0) {

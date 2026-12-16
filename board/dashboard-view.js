@@ -1,5 +1,5 @@
 import {
-  PROJECT_STAGES, isUnconfirmedStage, stageLabel, formatDate, deriveWeddingDate,
+  PROJECT_STAGES, isUnconfirmedStage, stageLabel, formatDate, formatCurrency, deriveWeddingDate,
 } from './board-utils.js';
 // Same board.js <-> project-modal.js import cycle documented in
 // list-view.js and project-modal.js — safe here because openDetailPanel is
@@ -25,10 +25,6 @@ let searchWired = false;
 // "Needs attention" lists stay short; the rest opens with "Show N more".
 const ATTENTION_ROW_LIMIT = 5;
 const expandedAttentionLists = new Set();
-
-function formatCurrency(amount) {
-  return `$${Math.round(amount).toLocaleString('en-US')}`;
-}
 
 // Status badges distinguish open quotes, closed quotes, and production.
 function stageGroup(stage) {

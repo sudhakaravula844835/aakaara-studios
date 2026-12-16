@@ -132,15 +132,16 @@ export const SORT_OPTIONS = [
   { key: 'next', label: 'What’s next' },
   { key: 'event', label: 'Event date' },
   { key: 'stage', label: 'Stage' },
-  { key: 'balance', label: 'Balance due' },
+  { key: 'balance', label: 'Balance left' },
 ];
 
 // Hidden from the Dashboard and List unless asked for.
 export const isClosedStage = stage => stage === 'completed' || stage === 'declined';
 
 // What is still owed: agreed price minus deposit, on confirmed work whose
-// balance isn't marked paid. The header's Outstanding Balance and Balance Due
-// strip, the card's Balance left and the Balance due sort all use this.
+// balance isn't marked paid. The header's Outstanding Balance and Balance left
+// strip, the card's and List's Balance left and the Balance left sort all use
+// this.
 export function balanceDue(project) {
   if (isUnconfirmedStage(project.stage) || project.balance_paid) return 0;
   const agreed = Number(project.confirmed_price);
@@ -162,15 +163,20 @@ export function cardMoney(project) {
   if (isUnconfirmedStage(project.stage)) {
     return [{ label: 'Quoted', amount: amountOrNull(project.quoted_price) }];
   }
-  const agreed = amountOrNull(project.confirmed_price);
-  const left = project.balance_paid
-    ? { label: 'Balance left', amount: null, paid: true }
-    : { label: 'Balance left', amount: agreed > 0 ? balanceDue(project) : null };
   return [
-    { label: 'Agreed', amount: agreed },
+    { label: 'Agreed', amount: amountOrNull(project.confirmed_price) },
     { label: 'Deposit', amount: amountOrNull(project.deposit_amount) },
-    left,
+    { label: 'Balance left', ...balanceLeft(project) },
   ];
+}
+
+// "Balance left" on a card or List row: null for quotes; { paid: true } once
+// Balance Paid is ticked; otherwise the amount owed (null without an agreed
+// price, shown as "—").
+export function balanceLeft(project) {
+  if (isUnconfirmedStage(project.stage)) return null;
+  if (project.balance_paid) return { amount: null, paid: true };
+  return { amount: amountOrNull(project.confirmed_price) > 0 ? balanceDue(project) : null };
 }
 
 // Header "Total Quoted": open quotes only, not declined or confirmed work.
@@ -180,7 +186,7 @@ export function openQuotesTotal(projects) {
     .reduce((sum, project) => sum + (amountOrNull(project.quoted_price) || 0), 0);
 }
 
-// Header "Balance Due" strip: who still owes money, largest balance first.
+// Header "Balance left" strip: who still owes money, largest balance first.
 export function owedProjects(projects) {
   return projects
     .filter(project => balanceDue(project) > 0)

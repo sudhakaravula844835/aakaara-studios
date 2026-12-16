@@ -1,6 +1,7 @@
 import { supabase } from './supabase-client.js';
 import {
-  PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, formatDate, deriveWeddingDate, compareProjectsByField, progressSegments,
+  PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, formatDate, formatCurrency, deriveWeddingDate,
+  compareProjectsByField, progressSegments,
 } from './board-utils.js';
 import { showErrorToast } from './board-shared.js';
 // Circular import: board.js imports renderListView from this module, and
@@ -15,7 +16,9 @@ import { showErrorToast } from './board-shared.js';
 // hazard — a TDZ error at page load — so watch for that.
 import { openDetailPanel, openProjectModal } from './project-modal.js';
 import { refreshProjects } from './board.js';
-import { localDateKey, compareDueDates, sortProjects } from './attention.js';
+import {
+  localDateKey, compareDueDates, sortProjects, balanceDue, balanceLeft,
+} from './attention.js';
 import { fillDueDate } from './due-date.js';
 import {
   orderState, onSortChange, mountOrderControls, isShownClosedOrOpen, HIDDEN_CLOSED_MESSAGE,
@@ -28,9 +31,13 @@ let lastListProjects = [];
 let orderWired = false;
 
 // board-utils.js's compareProjectsByField is shared with the editor and
-// client pages, so the List-only "Delivery due" column sorts here.
+// client pages, so the List-only "Delivery due" and "Balance left" columns
+// sort here. Quotes and paid balances count as nothing left.
 function compareRows(a, b, column) {
   if (column === 'due') return compareDueDates(a, b);
+  if (column === 'balance') {
+    return balanceDue(a) - balanceDue(b) || compareProjectsByField(a, b, 'client_name');
+  }
   return compareProjectsByField(a, b, column);
 }
 
@@ -55,6 +62,7 @@ export function renderListView(projects) {
     { key: 'package_tier', label: 'Package Tier' },
     { key: 'stage', label: 'Stage' },
     { key: 'progress', label: 'Progress' },
+    { key: 'balance', label: 'Balance left' },
   ];
 
   const table = document.createElement('table');
@@ -193,6 +201,19 @@ function renderListRow(project, todayKey) {
   }
   progressCell.appendChild(bar);
   row.appendChild(progressCell);
+
+  // Same figure as the Dashboard card's Balance left; "—" for quotes.
+  const balanceCell = document.createElement('td');
+  const left = balanceLeft(project);
+  if (left?.paid) {
+    const paid = document.createElement('span');
+    paid.className = 'dash-price-paid';
+    paid.textContent = 'Paid';
+    balanceCell.appendChild(paid);
+  } else {
+    balanceCell.textContent = left?.amount != null ? formatCurrency(left.amount) : '—';
+  }
+  row.appendChild(balanceCell);
 
   return row;
 }
