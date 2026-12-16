@@ -20,6 +20,7 @@ import {
   localDateKey, compareDueDates, sortProjects, balanceDue, balanceLeft,
 } from './attention.js';
 import { fillDueDate } from './due-date.js';
+import { confirmStageChange } from './confirm-stage.js';
 import {
   orderState, onSortChange, mountOrderControls, isShownClosedOrOpen, HIDDEN_CLOSED_MESSAGE,
 } from './order-controls.js';
@@ -138,6 +139,7 @@ function renderListRow(project, todayKey) {
   const stageCell = document.createElement('td');
   const select = document.createElement('select');
   select.className = 'list-stage-select';
+  select.setAttribute('aria-label', `Stage for ${project.client_name}`);
   PROJECT_STAGES.forEach(col => {
     const option = document.createElement('option');
     option.value = col.key;
@@ -157,6 +159,10 @@ function renderListRow(project, todayKey) {
       select.value = previousStage;
       showErrorToast('Enter the agreed price before confirming this quote.');
       await openProjectModal(project);
+      return;
+    }
+    if (!(await confirmStageChange(project, newStage))) {
+      select.value = previousStage;
       return;
     }
     select.disabled = true;

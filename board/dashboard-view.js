@@ -5,7 +5,13 @@ import {
 // list-view.js and project-modal.js — safe here because openDetailPanel is
 // only invoked from inside a card click/keydown handler, never at
 // module-eval time.
-import { openDetailPanel, openProjectModal } from './project-modal.js';
+import { openDetailPanel } from './project-modal.js';
+// board.js imports this module too (the same cycle as list-view.js's);
+// refreshProjects is only called from a click handler.
+import { refreshProjects } from './board.js';
+import { supabase } from './supabase-client.js';
+import { showErrorToast } from './board-shared.js';
+import { confirmStageChange } from './confirm-stage.js';
 import {
   SHOOT_WINDOW_DAYS, STALLED_AFTER_DAYS, localDateKey, relativeDayLabel,
   upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects, cardMoney,
@@ -99,10 +105,35 @@ function priceCell(label, value) {
   return cell;
 }
 
+// Same write and message as the List's stage dropdown. PostgREST reports
+// "0 rows matched" as success, so an empty reply counts as a failure.
+async function saveStage(project, stage) {
+  const { data, error } = await supabase.from('projects').update({ stage }).eq('id', project.id).select('id');
+  if (error || !data || data.length === 0) {
+    showErrorToast('Could not update stage — please try again.');
+    return false;
+  }
+  return true;
+}
+
+// The redraw after a decline or reopen replaces the card that had focus. Put
+// keyboard focus back near it: the same card's button if it is still shown,
+// otherwise the card now in its place. Leaves focus alone if it has already
+// moved somewhere else.
+function refocusAfterStageSave(projectId, place) {
+  const active = document.activeElement;
+  if (active && active !== document.body && active.isConnected) return;
+  const cards = [...document.querySelectorAll('#dashCards .dash-card')];
+  const same = cards.find(c => c.dataset.id === projectId);
+  const target = same ? same.querySelector('.dash-quote-action') : cards[Math.min(place, cards.length - 1)];
+  target?.focus();
+}
+
 function renderCard(project, todayKey) {
   const group = stageGroup(project.stage);
   const card = document.createElement('div');
   card.className = `dash-card stage-${group}`;
+  card.dataset.id = project.id;
   card.setAttribute('role', 'listitem');
   card.tabIndex = 0;
   card.addEventListener('click', () => openDetailPanel(project));
@@ -160,13 +191,19 @@ function renderCard(project, todayKey) {
     action.type = 'button';
     action.className = 'btn btn-secondary dash-quote-action';
     action.textContent = project.stage === 'declined' ? 'Reopen quote' : 'Mark as declined';
+    // Declining asks first; reopening undoes a decline, so it doesn't. Both
+    // save the stage alone, as the List's stage dropdown does.
     action.addEventListener('click', async event => {
       event.stopPropagation();
-      await openProjectModal(project);
-      const stageSelect = document.getElementById('fProjectStage');
-      if (!stageSelect) return;
-      stageSelect.value = project.stage === 'declined' ? 'quote_sent' : 'declined';
-      stageSelect.focus();
+      const newStage = project.stage === 'declined' ? 'quote_sent' : 'declined';
+      if (newStage === 'declined' && !(await confirmStageChange(project, newStage))) return;
+      const place = [...document.querySelectorAll('#dashCards .dash-card')].indexOf(card);
+      action.disabled = true;
+      const saved = await saveStage(project, newStage);
+      action.disabled = false;
+      if (!saved) return;
+      await refreshProjects();
+      refocusAfterStageSave(project.id, place);
     });
     card.appendChild(action);
   }

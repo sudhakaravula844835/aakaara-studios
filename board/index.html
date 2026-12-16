@@ -285,6 +285,21 @@
     </div>
   </div>
 
+  <!-- Stage change confirmation: List stage dropdown, Kanban drag, "Mark as declined" (confirm-stage.js) -->
+  <div class="modal-backdrop" id="confirmStageBackdrop">
+    <div class="modal-box modal-box-small" role="alertdialog" aria-modal="true" aria-labelledby="confirmStageTitle" aria-describedby="confirmStageText" tabindex="-1">
+      <div class="modal-header">
+        <div class="modal-title" id="confirmStageTitle">Change stage?</div>
+        <button type="button" class="modal-close" id="confirmStageClose" aria-label="Close">&times;</button>
+      </div>
+      <p class="confirm-stage-text" id="confirmStageText"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" id="confirmStageCancel">Cancel</button>
+        <button type="button" class="btn-modal-save" id="confirmStageOk">Move</button>
+      </div>
+    </div>
+  </div>
+
 <script type="module" src="project-modal.js"></script>
 <script type="module" src="dashboard-view.js"></script>
 <script type="module" src="list-view.js"></script>

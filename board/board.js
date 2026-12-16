@@ -12,6 +12,7 @@ import { renderDashboardView } from './dashboard-view.js';
 import { renderListView } from './list-view.js';
 import { renderCalendarView } from './calendar-view.js';
 import { renderStaffView } from './staff.js';
+import { confirmStageChange } from './confirm-stage.js';
 import {
   POST_PRODUCTION_STAGES, stageEntryTimes, localDateKey, balanceDue, openQuotesTotal, owedProjects,
 } from './attention.js';
@@ -178,8 +179,11 @@ async function handleDrop(e, newStage) {
     // already lives in shouldn't hit Supabase at all.
     const sourceColumn = card.closest('.board-column-cards');
     if (sourceColumn && sourceColumn.dataset.stage === newStage) return;
-    card.classList.add('card-pending');
   }
+  // Ask first; Cancel leaves the card where it was. Nothing to ask about
+  // when the drop wasn't one of our cards.
+  if (!project || !(await confirmStageChange(project, newStage))) return;
+  if (card) card.classList.add('card-pending');
 
   const { data, error } = await supabase.from('projects').update({ stage: newStage }).eq('id', projectId).select('id');
 

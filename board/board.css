@@ -81,6 +81,15 @@ body {
   outline: none; transition: border-color 0.15s var(--ease); width: 100%; box-sizing: border-box;
 }
 .form-input:focus { border-color: rgba(201,149,107,0.45); background: rgba(0,0,0,0.3); }
+/* Dropdowns open dark instead of on the system's white list: the form's
+   selects here and the List / Staff tables' .list-stage-select (the Sort by
+   menu, .order-sort-select, sets its own color-scheme). Options get the
+   modal surface only in single-choice dropdowns, so the Editors multi-select
+   keeps the browser's highlight on chosen names. */
+select.form-input, .list-stage-select { color-scheme: dark; }
+select.form-input:not([multiple]) option, .list-stage-select option, .order-sort-select option {
+  background-color: #13121a; color: var(--ivory);
+}
 .form-error { color: #e07070; font-size: 0.7rem; min-height: 1rem; }
 .form-file-status { font-size: 0.72rem; color: rgba(250,246,241,0.4); margin-top: 0.35rem; }
 .form-file-status a { color: var(--rose); margin-left: 0.5rem; }
@@ -227,6 +236,9 @@ body {
   font-size: 0.75rem; letter-spacing: 0.06em; cursor: pointer; transition: background 0.15s var(--ease);
 }
 .btn-modal-save:hover { background: rgba(201,149,107,0.22); }
+/* The stage-change confirm box's one line, in the size and colour of
+   .form-group.form-checkbox label. */
+.confirm-stage-text { margin: 0 0 1.25rem; font-size: 0.8rem; line-height: 1.5; color: rgba(250,246,241,0.7); }
 
 @media (max-width: 768px) {
   .modal-grid { grid-template-columns: 1fr; }
