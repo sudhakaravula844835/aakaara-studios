@@ -139,12 +139,53 @@ export const SORT_OPTIONS = [
 export const isClosedStage = stage => stage === 'completed' || stage === 'declined';
 
 // What is still owed: agreed price minus deposit, on confirmed work whose
-// balance isn't marked paid. Same rule as the header's Outstanding Balance.
+// balance isn't marked paid. The header's Outstanding Balance and Balance Due
+// strip, the card's Balance left and the Balance due sort all use this.
 export function balanceDue(project) {
   if (isUnconfirmedStage(project.stage) || project.balance_paid) return 0;
   const agreed = Number(project.confirmed_price);
   if (!(agreed > 0)) return 0;
   return Math.max(agreed - (Number(project.deposit_amount) || 0), 0);
+}
+
+// An amount as a number, or null when none is set.
+function amountOrNull(value) {
+  if (value == null || value === '') return null;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : null;
+}
+
+// The money a Dashboard card shows. Quotes: what was quoted. Confirmed work:
+// agreed price, deposit paid and what is left. A null amount shows as "—";
+// `paid` once Balance Paid is ticked.
+export function cardMoney(project) {
+  if (isUnconfirmedStage(project.stage)) {
+    return [{ label: 'Quoted', amount: amountOrNull(project.quoted_price) }];
+  }
+  const agreed = amountOrNull(project.confirmed_price);
+  const left = project.balance_paid
+    ? { label: 'Balance left', amount: null, paid: true }
+    : { label: 'Balance left', amount: agreed > 0 ? balanceDue(project) : null };
+  return [
+    { label: 'Agreed', amount: agreed },
+    { label: 'Deposit', amount: amountOrNull(project.deposit_amount) },
+    left,
+  ];
+}
+
+// Header "Total Quoted": open quotes only, not declined or confirmed work.
+export function openQuotesTotal(projects) {
+  return projects
+    .filter(project => project.stage === 'quote_sent')
+    .reduce((sum, project) => sum + (amountOrNull(project.quoted_price) || 0), 0);
+}
+
+// Header "Balance Due" strip: who still owes money, largest balance first.
+export function owedProjects(projects) {
+  return projects
+    .filter(project => balanceDue(project) > 0)
+    .sort((a, b) => balanceDue(b) - balanceDue(a) ||
+      String(a.client_name || '').localeCompare(String(b.client_name || '')));
 }
 
 // Earliest event on or after today; null if none is ahead.

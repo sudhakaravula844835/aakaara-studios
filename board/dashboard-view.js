@@ -8,7 +8,7 @@ import {
 import { openDetailPanel, openProjectModal } from './project-modal.js';
 import {
   SHOOT_WINDOW_DAYS, STALLED_AFTER_DAYS, localDateKey, relativeDayLabel,
-  upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects,
+  upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects, cardMoney,
 } from './attention.js';
 import { fillDueDate } from './due-date.js';
 import {
@@ -146,20 +146,17 @@ function renderCard(project, todayKey) {
   divider.className = 'dash-card-divider';
   card.appendChild(divider);
 
+  // Quotes: Quoted. Confirmed work: Agreed, Deposit and Balance left.
   const priceRow = document.createElement('div');
   priceRow.className = 'dash-card-price-row';
   const prices = document.createElement('div');
   prices.className = 'dash-card-prices';
-  prices.appendChild(priceCell('Quoted', project.quoted_price != null ? formatCurrency(project.quoted_price) : '—'));
-  prices.appendChild(priceCell('Agreed', project.confirmed_price != null ? formatCurrency(project.confirmed_price) : '—'));
+  cardMoney(project).forEach(({ label, amount, paid }) => {
+    const cell = priceCell(label, paid ? 'Paid' : amount != null ? formatCurrency(amount) : '—');
+    if (paid) cell.querySelector('.dash-price-val').classList.add('dash-price-paid');
+    prices.appendChild(cell);
+  });
   priceRow.appendChild(prices);
-
-  if (!isUnconfirmedStage(project.stage) && project.confirmed_price) {
-    const balanceBadge = document.createElement('span');
-    balanceBadge.className = `dash-balance-badge ${project.balance_paid ? 'dash-balance-paid' : 'dash-balance-due'}`;
-    balanceBadge.textContent = project.balance_paid ? 'Balance Paid' : 'Balance Due';
-    priceRow.appendChild(balanceBadge);
-  }
   card.appendChild(priceRow);
 
   if (isUnconfirmedStage(project.stage)) {

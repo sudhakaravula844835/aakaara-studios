@@ -12,7 +12,9 @@ import { renderDashboardView } from './dashboard-view.js';
 import { renderListView } from './list-view.js';
 import { renderCalendarView } from './calendar-view.js';
 import { renderStaffView } from './staff.js';
-import { POST_PRODUCTION_STAGES, stageEntryTimes, localDateKey } from './attention.js';
+import {
+  POST_PRODUCTION_STAGES, stageEntryTimes, localDateKey, balanceDue, openQuotesTotal, owedProjects,
+} from './attention.js';
 import { fillDueDate } from './due-date.js';
 
 async function requireSession() {
@@ -272,17 +274,15 @@ function renderFinancialSummary(projects) {
   const outstandingEl = document.getElementById('financeOutstanding');
   if (!summaryEl || !outstandingEl) return;
 
-  const totalQuoted = projects.reduce((sum, p) => sum + (p.quoted_price || 0), 0);
+  // Total Quoted counts open quotes only. What is owed comes from
+  // balanceDue(), the same rule as the Dashboard card's Balance left and the
+  // Balance due sort, so the figures always agree.
   const totalConfirmed = projects.filter(p => !isUnconfirmedStage(p.stage)).reduce((sum, p) => sum + (p.confirmed_price || 0), 0);
-  // Amount still owed on a project = confirmed price minus whatever deposit
-  // was already paid, not the full confirmed price -- a partial deposit
-  // still leaves a balance, just a smaller one.
-  const amountOwed = (p) => p.confirmed_price - (p.deposit_amount || 0);
-  const unpaidBalances = projects.filter(p => !isUnconfirmedStage(p.stage) && p.confirmed_price && !p.balance_paid && amountOwed(p) > 0);
-  const totalOutstanding = unpaidBalances.reduce((sum, p) => sum + amountOwed(p), 0);
+  const unpaidBalances = owedProjects(projects);
+  const totalOutstanding = unpaidBalances.reduce((sum, p) => sum + balanceDue(p), 0);
 
   const stats = [
-    { label: 'Total Quoted', value: formatCurrency(totalQuoted) },
+    { label: 'Total Quoted', value: formatCurrency(openQuotesTotal(projects)) },
     { label: 'Total Confirmed', value: formatCurrency(totalConfirmed) },
     { label: 'Outstanding Balance', value: formatCurrency(totalOutstanding) },
   ];
@@ -315,14 +315,12 @@ function renderFinancialSummary(projects) {
     return;
   }
 
-  unpaidBalances
-    .sort((a, b) => amountOwed(b) - amountOwed(a))
-    .forEach(p => {
-      const item = document.createElement('span');
-      item.className = 'board-finance-outstanding-item';
-      item.textContent = `${p.client_name} · ${formatCurrency(amountOwed(p))}`;
-      outstandingEl.appendChild(item);
-    });
+  unpaidBalances.forEach(p => {
+    const item = document.createElement('span');
+    item.className = 'board-finance-outstanding-item';
+    item.textContent = `${p.client_name} · ${formatCurrency(balanceDue(p))}`;
+    outstandingEl.appendChild(item);
+  });
 }
 
 function renderActiveView() {

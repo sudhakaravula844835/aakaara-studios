@@ -431,13 +431,11 @@ body {
 .dash-card-divider { border: none; border-top: 1px solid rgba(201,149,107,0.08); margin: 0.7rem 0; }
 
 .dash-card-price-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
-.dash-card-prices { display: flex; gap: 1rem; }
+.dash-card-prices { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .dash-price-lbl { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(250,246,241,0.3); margin-bottom: 0.1rem; }
 .dash-price-val { font-family: var(--font-display); font-size: 1rem; color: var(--rose); }
-
-.dash-balance-badge { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2rem 0.5rem; border-radius: 4px; white-space: nowrap; }
-.dash-balance-paid { background: rgba(168,184,160,0.12); color: #a8b8a0; }
-.dash-balance-due { background: rgba(224,164,88,0.12); color: #e0a458; }
+/* "Paid" under Balance left, in the green of .dash-badge-completed. */
+.dash-price-paid { color: #a8b8a0; }
 
 /* Needs attention — three short lists above the dashboard cards. Panel as
    .dash-card, heading as .detail-section-title, list titles as
@@ -483,7 +481,7 @@ body {
 
 /* Delivery due line — Dashboard cards, Kanban cards, List rows. Badges keep
    the .dash-card-badge shape: Late in the red of .staff-status-inactive, Due
-   soon in the amber of .dash-balance-due. The "Set due date" link takes its
+   soon in the amber of .dash-badge-booked. The "Set due date" link takes its
    size from the line it sits in, like .dash-attention-more's rose link. */
 .due-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.4rem; }
 .dash-badge-late { background: rgba(224,112,112,0.12); color: #e07070; }

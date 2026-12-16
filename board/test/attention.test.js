@@ -3,6 +3,7 @@ import {
   POST_PRODUCTION_STAGES, localDateKey, daysBetween, relativeDayLabel,
   upcomingShoots, confirmedWithoutDeposit, stageEntryTimes, stalledInStage,
   deliveryDue, compareDueDates, balanceDue, isClosedStage, sortProjects, SORT_OPTIONS,
+  cardMoney, openQuotesTotal, owedProjects,
 } from '../attention.js';
 
 // Offline: these rules are plain functions over the rows fetchProjects()
@@ -193,6 +194,75 @@ describe('balanceDue', () => {
     expect(balanceDue(project({ stage: 'declined', confirmed_price: 6000 }))).toBe(0);
     expect(balanceDue(project({ stage: 'booked', confirmed_price: null }))).toBe(0);
     expect(balanceDue(project({ stage: 'booked', confirmed_price: 1000, deposit_amount: 1200 }))).toBe(0);
+  });
+});
+
+describe('cardMoney', () => {
+  it('shows only the quoted price on quotes, open or declined', () => {
+    expect(cardMoney(project({ stage: 'quote_sent', quoted_price: 5200, confirmed_price: null })))
+      .toEqual([{ label: 'Quoted', amount: 5200 }]);
+    expect(cardMoney(project({ stage: 'declined', quoted_price: null })))
+      .toEqual([{ label: 'Quoted', amount: null }]);
+  });
+
+  it('shows agreed price, deposit and balance left on confirmed work', () => {
+    expect(cardMoney(project({ stage: 'video_editing', quoted_price: 7000, confirmed_price: 6000, deposit_amount: 1500 })))
+      .toEqual([
+        { label: 'Agreed', amount: 6000 },
+        { label: 'Deposit', amount: 1500 },
+        { label: 'Balance left', amount: 4500 },
+      ]);
+  });
+
+  it('keeps a zero deposit as $0 but leaves a missing one blank', () => {
+    expect(cardMoney(project({ confirmed_price: 6000, deposit_amount: 0 }))[1]).toEqual({ label: 'Deposit', amount: 0 });
+    expect(cardMoney(project({ confirmed_price: 6000, deposit_amount: null }))[1]).toEqual({ label: 'Deposit', amount: null });
+  });
+
+  it('marks the balance paid once Balance Paid is ticked', () => {
+    expect(cardMoney(project({ stage: 'completed', confirmed_price: 6000, deposit_amount: 1500, balance_paid: true }))[2])
+      .toEqual({ label: 'Balance left', amount: null, paid: true });
+  });
+
+  it('leaves the balance blank when no agreed price is set', () => {
+    expect(cardMoney(project({ confirmed_price: null, deposit_amount: 500 }))).toEqual([
+      { label: 'Agreed', amount: null },
+      { label: 'Deposit', amount: 500 },
+      { label: 'Balance left', amount: null },
+    ]);
+  });
+
+  it('reads amounts sent as text', () => {
+    expect(cardMoney(project({ confirmed_price: '6000', deposit_amount: '1000' }))[2]).toEqual({ label: 'Balance left', amount: 5000 });
+  });
+});
+
+describe('openQuotesTotal', () => {
+  it('adds up quoted prices on open quotes only', () => {
+    const projects = [
+      project({ id: 'q1', stage: 'quote_sent', quoted_price: 5000 }),
+      project({ id: 'q2', stage: 'quote_sent', quoted_price: '2500' }),
+      project({ id: 'q3', stage: 'quote_sent', quoted_price: null }),
+      project({ id: 'd', stage: 'declined', quoted_price: 9000 }),
+      project({ id: 'b', stage: 'booked', quoted_price: 8000 }),
+      project({ id: 'c', stage: 'completed', quoted_price: 4000 }),
+    ];
+    expect(openQuotesTotal(projects)).toBe(7500);
+    expect(openQuotesTotal([])).toBe(0);
+  });
+});
+
+describe('owedProjects', () => {
+  it('lists confirmed work that still owes money, largest balance first', () => {
+    const projects = [
+      project({ id: 'small', client_name: 'B', confirmed_price: 3000, deposit_amount: 2000 }),
+      project({ id: 'paid', confirmed_price: 9000, balance_paid: true }),
+      project({ id: 'quote', stage: 'quote_sent', confirmed_price: 9000 }),
+      project({ id: 'covered', confirmed_price: 1000, deposit_amount: 1000 }),
+      project({ id: 'big', stage: 'completed', confirmed_price: 8000, deposit_amount: 1000 }),
+      project({ id: 'tieA', client_name: 'A', confirmed_price: 1000 }),
+    ];
+    expect(owedProjects(projects).map(p => p.id)).toEqual(['big', 'tieA', 'small']);
   });
 });
 

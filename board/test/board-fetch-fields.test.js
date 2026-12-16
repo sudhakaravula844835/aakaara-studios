@@ -277,15 +277,28 @@ describe('Financial summary', () => {
     expect(boardHtml).toContain('id="financeOutstanding"');
   });
 
+  // The rules themselves (open quotes only; agreed price minus deposit,
+  // unless paid) are openQuotesTotal(), balanceDue() and owedProjects() in
+  // attention.js, tested by behaviour in attention.test.js. These check the
+  // header uses them, on the projects already fetched.
+  const summaryFn = () => {
+    const match = boardJs.match(/function renderFinancialSummary\([\s\S]*?\n}/);
+    expect(match).not.toBeNull();
+    return match[0];
+  };
+
   it('computes total quoted, total confirmed, and outstanding balance from already-fetched projects', () => {
-    expect(boardJs).toMatch(/function renderFinancialSummary\(/);
-    expect(boardJs).toContain('p.quoted_price');
-    expect(boardJs).toContain('p.confirmed_price');
-    expect(boardJs).toMatch(/p\.confirmed_price && !p\.balance_paid/);
+    const fn = summaryFn();
+    expect(fn).toContain('openQuotesTotal(projects)');
+    expect(fn).toContain('p.confirmed_price');
+    expect(fn).toContain('owedProjects(projects)');
+    expect(fn).not.toMatch(/supabase|\.from\(/);
   });
 
   it('subtracts the deposit already paid from confirmed_price, rather than treating the full price as owed', () => {
-    expect(boardJs).toMatch(/amountOwed\s*=\s*\(p\)\s*=>\s*p\.confirmed_price\s*-\s*\(p\.deposit_amount \|\| 0\)/);
+    const fn = summaryFn();
+    expect(fn).toMatch(/totalOutstanding\s*=\s*unpaidBalances\.reduce\(\(sum, p\) => sum \+ balanceDue\(p\)/);
+    expect(fn).toContain('formatCurrency(balanceDue(p))');
   });
 
   it('lists unpaid balances by client name, not just the total', () => {
