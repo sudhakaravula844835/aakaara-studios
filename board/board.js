@@ -12,6 +12,7 @@ import { renderDashboardView } from './dashboard-view.js';
 import { renderListView } from './list-view.js';
 import { renderCalendarView } from './calendar-view.js';
 import { renderStaffView } from './staff.js';
+import { POST_PRODUCTION_STAGES, stageEntryTimes } from './attention.js';
 
 async function requireSession() {
   const { data } = await supabase.auth.getSession();
@@ -51,7 +52,7 @@ async function fetchProfile(userId) {
 async function fetchProjects() {
   const { data, error } = await supabase
     .from('projects')
-    .select('id, source_quote_id, client_name, client_email, client_phone, stage, video_editing_substatus, package_tier, hours_booked, quoted_price, confirmed_price, deposit_amount, balance_paid, contract_uploaded_at, quote_uploaded_at, raw_delivered_at, raw_delivery_link, expected_delivery_date, pm_id, sub_events(id, name, event_date, venue, photo_selection_status, photo_selected_count, photo_total_count)');
+    .select('id, source_quote_id, client_name, client_email, client_phone, stage, video_editing_substatus, package_tier, hours_booked, quoted_price, confirmed_price, deposit_amount, balance_paid, contract_uploaded_at, quote_uploaded_at, raw_delivered_at, raw_delivery_link, expected_delivery_date, pm_id, created_at, sub_events(id, name, event_date, venue, photo_selection_status, photo_selected_count, photo_total_count)');
   if (error) {
     showErrorToast('Could not load projects.');
     // null (not []) signals "fetch failed" distinctly from "fetch succeeded
@@ -59,6 +60,23 @@ async function fetchProjects() {
     // to avoid blanking the board on a transient network blip.
     return null;
   }
+  return data;
+}
+
+// Stage changes for the projects now in post-production, so the Dashboard can
+// tell how long each has sat in its stage. The database trigger writes these
+// rows; Owner/PM can already read them. Scoped to those projects and stages so
+// the result stays small and well under PostgREST's row cap. null = failed.
+async function fetchStageChanges(projects) {
+  const ids = projects.filter(p => POST_PRODUCTION_STAGES.includes(p.stage)).map(p => p.id);
+  if (ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from('activity_log')
+    .select('project_id, new_value, created_at')
+    .eq('field_changed', 'stage')
+    .in('project_id', ids)
+    .in('new_value', POST_PRODUCTION_STAGES);
+  if (error) return null;
   return data;
 }
 
@@ -203,6 +221,10 @@ function renderBoard() {
 }
 
 let currentProjects = [];
+// project id -> when it entered its current stage. undefined = not loaded yet
+// (the Dashboard keeps its Needs attention box hidden); null = the fetch
+// failed (the box says so instead of guessing).
+let currentStageEntries;
 let renderGeneration = 0;
 let currentView = 'dashboard';
 
@@ -299,7 +321,7 @@ function renderFinancialSummary(projects) {
 
 function renderActiveView() {
   if (currentView === 'dashboard') {
-    renderDashboardView(currentProjects);
+    renderDashboardView(currentProjects, currentStageEntries);
     return;
   }
   if (currentView === 'list') {
@@ -350,7 +372,10 @@ export async function refreshProjects() {
   // went wrong." A genuinely empty result ([]) still updates and renders
   // normally.
   if (projects === null) return;
+  const stageChanges = await fetchStageChanges(projects);
+  if (myGeneration !== renderGeneration) return;
   currentProjects = projects;
+  currentStageEntries = stageChanges === null ? null : stageEntryTimes(projects, stageChanges);
   renderCounters(currentProjects);
   renderFinancialSummary(currentProjects);
   renderActiveView();

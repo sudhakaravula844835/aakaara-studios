@@ -1,0 +1,101 @@
+// Rules behind the Dashboard's "Needs attention" box. Kept out of
+// board-utils.js because the editor and client pages load that file too, and
+// none of this is theirs.
+import { deriveWeddingDate } from './board-utils.js';
+
+export const SHOOT_WINDOW_DAYS = 14;
+export const STALLED_AFTER_DAYS = 30;
+
+// Every step after the shoot and before Completed.
+export const POST_PRODUCTION_STAGES = [
+  'shoot_completed', 'raw_delivered', 'photo_selection', 'song_finalization', 'video_editing', 'final_delivery',
+];
+
+// Open quotes are not shoots yet; declined and completed projects have none left.
+const NO_UPCOMING_SHOOT = ['quote_sent', 'declined', 'completed'];
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export function localDateKey(date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+// Whole days between two YYYY-MM-DD keys. Counted in UTC so a daylight-saving
+// change between them can't make a day 23 or 25 hours long.
+export function daysBetween(fromKey, toKey) {
+  const toUtc = key => {
+    const [year, month, day] = key.split('-').map(Number);
+    return Date.UTC(year, month - 1, day);
+  };
+  return Math.round((toUtc(toKey) - toUtc(fromKey)) / DAY_MS);
+}
+
+export function relativeDayLabel(daysAway) {
+  if (daysAway === 0) return 'Today';
+  if (daysAway === 1) return 'Tomorrow';
+  return `In ${daysAway} days`;
+}
+
+const byClientName = (a, b) => (a.client_name || '').localeCompare(b.client_name || '');
+
+// Undated sorts last.
+function compareDateKeys(a, b) {
+  if (a && b) return a.localeCompare(b);
+  if (a) return -1;
+  if (b) return 1;
+  return 0;
+}
+
+// One row per event, so a Haldi and a Wedding in the same fortnight both show.
+export function upcomingShoots(projects, todayKey, windowDays = SHOOT_WINDOW_DAYS) {
+  const rows = [];
+  (projects || []).forEach(project => {
+    if (NO_UPCOMING_SHOOT.includes(project.stage)) return;
+    (project.sub_events || []).forEach(subEvent => {
+      if (!subEvent.event_date) return;
+      const daysAway = daysBetween(todayKey, subEvent.event_date);
+      if (daysAway < 0 || daysAway > windowDays) return;
+      rows.push({ project, subEvent, date: subEvent.event_date, daysAway });
+    });
+  });
+  return rows.sort((a, b) => a.date.localeCompare(b.date) || byClientName(a.project, b.project));
+}
+
+// Confirmed (stored as `booked`) with no deposit amount, or $0.
+export function confirmedWithoutDeposit(projects) {
+  return (projects || [])
+    .filter(project => project.stage === 'booked' && !(Number(project.deposit_amount) > 0))
+    .map(project => ({ project, date: deriveWeddingDate(project.sub_events) }))
+    .sort((a, b) => compareDateKeys(a.date, b.date) || byClientName(a.project, b.project));
+}
+
+// When each project last entered the stage it is in now, from the
+// activity_log stage changes the database trigger writes. A project that has
+// never changed stage has been in it since it was created.
+export function stageEntryTimes(projects, stageChanges) {
+  const latest = new Map();
+  (stageChanges || []).forEach(change => {
+    const key = `${change.project_id}|${change.new_value}`;
+    const previous = latest.get(key);
+    if (!previous || Date.parse(change.created_at) > Date.parse(previous)) latest.set(key, change.created_at);
+  });
+  const entries = new Map();
+  (projects || []).forEach(project => {
+    entries.set(project.id, latest.get(`${project.id}|${project.stage}`) || project.created_at || null);
+  });
+  return entries;
+}
+
+export function stalledInStage(projects, entryTimes, now, thresholdDays = STALLED_AFTER_DAYS) {
+  const rows = [];
+  (projects || []).forEach(project => {
+    if (!POST_PRODUCTION_STAGES.includes(project.stage)) return;
+    const enteredAt = entryTimes.get(project.id);
+    if (!enteredAt) return;
+    const days = Math.floor((now.getTime() - Date.parse(enteredAt)) / DAY_MS);
+    if (days > thresholdDays) rows.push({ project, days, date: deriveWeddingDate(project.sub_events) });
+  });
+  return rows.sort((a, b) => b.days - a.days || byClientName(a.project, b.project));
+}

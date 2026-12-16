@@ -6,12 +6,21 @@ import {
 // only invoked from inside a card click/keydown handler, never at
 // module-eval time.
 import { openDetailPanel, openProjectModal } from './project-modal.js';
+import {
+  SHOOT_WINDOW_DAYS, STALLED_AFTER_DAYS, localDateKey, relativeDayLabel,
+  upcomingShoots, confirmedWithoutDeposit, stalledInStage,
+} from './attention.js';
 
 // Quotes and confirmed projects share the same searchable dashboard.
 let searchTerm = '';
 let activeFilter = 'all';
 let lastProjects = [];
+let lastStageEntries = null;
 let searchWired = false;
+
+// "Needs attention" lists stay short; the rest opens with "Show N more".
+const ATTENTION_ROW_LIMIT = 5;
+const expandedAttentionLists = new Set();
 
 function formatCurrency(amount) {
   return `$${Math.round(amount).toLocaleString('en-US')}`;
@@ -174,6 +183,125 @@ function renderCardsGrid() {
   filtered.forEach(p => container.appendChild(renderCard(p)));
 }
 
+function attentionRow(project, metaText) {
+  const item = document.createElement('li');
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'dash-attention-row';
+  row.addEventListener('click', () => openDetailPanel(project));
+
+  const top = document.createElement('span');
+  top.className = 'dash-attention-row-top';
+  const name = document.createElement('span');
+  name.className = 'dash-attention-name';
+  name.textContent = project.client_name;
+  const badge = document.createElement('span');
+  badge.className = `dash-card-badge dash-badge-${stageGroup(project.stage)}`;
+  badge.textContent = stageLabel(project.stage);
+  top.appendChild(name);
+  top.appendChild(badge);
+  row.appendChild(top);
+
+  const meta = document.createElement('span');
+  meta.className = 'dash-attention-meta';
+  meta.textContent = metaText;
+  row.appendChild(meta);
+
+  item.appendChild(row);
+  return item;
+}
+
+function attentionList({ key, title, rows, emptyText, errorText }) {
+  const list = document.createElement('div');
+  list.className = 'dash-attention-list';
+
+  const heading = document.createElement('h3');
+  heading.className = 'dash-attention-list-title';
+  heading.textContent = title;
+  if (rows.length) {
+    const count = document.createElement('span');
+    count.className = 'dash-attention-count';
+    count.textContent = String(rows.length);
+    heading.appendChild(count);
+  }
+  list.appendChild(heading);
+
+  if (errorText || !rows.length) {
+    const line = document.createElement('p');
+    line.className = errorText ? 'dash-attention-empty dash-attention-error' : 'dash-attention-empty';
+    line.textContent = errorText || emptyText;
+    list.appendChild(line);
+    return list;
+  }
+
+  const expanded = expandedAttentionLists.has(key);
+  const ul = document.createElement('ul');
+  ul.className = 'dash-attention-rows';
+  (expanded ? rows : rows.slice(0, ATTENTION_ROW_LIMIT))
+    .forEach(({ project, meta }) => ul.appendChild(attentionRow(project, meta)));
+  list.appendChild(ul);
+
+  if (rows.length > ATTENTION_ROW_LIMIT) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'dash-attention-more';
+    more.dataset.list = key;
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? 'Show fewer' : `Show ${rows.length - ATTENTION_ROW_LIMIT} more`;
+    more.addEventListener('click', () => {
+      if (expanded) expandedAttentionLists.delete(key);
+      else expandedAttentionLists.add(key);
+      renderAttention();
+      // The list is rebuilt, so put focus back on its toggle.
+      document.querySelector(`.dash-attention-more[data-list="${key}"]`)?.focus();
+    });
+    list.appendChild(more);
+  }
+  return list;
+}
+
+// Built from every project, whatever the search box or filter pills say.
+function renderAttention() {
+  const section = document.getElementById('dashAttention');
+  const lists = document.getElementById('dashAttentionLists');
+  if (!section || !lists) return;
+  // Switching views before the first load would otherwise show "All clear"
+  // over data that simply hasn't arrived.
+  if (lastStageEntries === undefined) {
+    section.hidden = true;
+    return;
+  }
+
+  const now = new Date();
+  const shoots = upcomingShoots(lastProjects, localDateKey(now)).map(({ project, subEvent, date, daysAway }) => ({
+    project, meta: `${subEvent.name} · ${formatDate(date)} · ${relativeDayLabel(daysAway)}`,
+  }));
+  const noDeposit = confirmedWithoutDeposit(lastProjects).map(({ project, date }) => ({
+    project, meta: formatDate(date),
+  }));
+  const stalled = lastStageEntries
+    ? stalledInStage(lastProjects, lastStageEntries, now).map(({ project, days, date }) => ({
+      // "Event" so the date isn't read as the day it entered the stage.
+      project, meta: `${days} days in stage · ${date ? `Event ${formatDate(date)}` : formatDate(date)}`,
+    }))
+    : [];
+
+  lists.replaceChildren(
+    attentionList({
+      key: 'shoots', title: `Shoots in the next ${SHOOT_WINDOW_DAYS} days`, rows: shoots,
+      emptyText: `No shoots in the next ${SHOOT_WINDOW_DAYS} days`,
+    }),
+    attentionList({
+      key: 'deposit', title: 'Confirmed, no deposit', rows: noDeposit, emptyText: 'All clear',
+    }),
+    attentionList({
+      key: 'stalled', title: `Over ${STALLED_AFTER_DAYS} days in one stage`, rows: stalled, emptyText: 'All clear',
+      errorText: lastStageEntries ? null : 'Could not load stage history — please reload the page.',
+    }),
+  );
+  section.hidden = false;
+}
+
 // Wired once, not on every render — the search box is static markup in
 // index.html (never torn down by renderCardsGrid, which only touches
 // #dashCards), so a single listener here is all it ever needs. Rebuilding
@@ -190,9 +318,11 @@ function wireSearchOnce() {
   searchWired = true;
 }
 
-export function renderDashboardView(projects) {
+export function renderDashboardView(projects, stageEntries) {
   lastProjects = projects || [];
+  lastStageEntries = stageEntries;
   wireSearchOnce();
+  renderAttention();
   renderFilterPills();
   renderCardsGrid();
 }

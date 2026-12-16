@@ -1,0 +1,142 @@
+import { describe, it, expect } from 'vitest';
+import {
+  POST_PRODUCTION_STAGES, localDateKey, daysBetween, relativeDayLabel,
+  upcomingShoots, confirmedWithoutDeposit, stageEntryTimes, stalledInStage,
+} from '../attention.js';
+
+// Offline: these rules are plain functions over the rows fetchProjects()
+// returns, so nothing here touches Supabase.
+
+function project(overrides = {}) {
+  return {
+    id: overrides.id || 'p1',
+    client_name: 'Asha & Ravi',
+    stage: 'booked',
+    deposit_amount: null,
+    created_at: '2026-01-01T00:00:00+00:00',
+    sub_events: [],
+    ...overrides,
+  };
+}
+
+describe('dates', () => {
+  it('builds a local YYYY-MM-DD key', () => {
+    expect(localDateKey(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+  });
+
+  it('counts whole days across a daylight-saving change', () => {
+    expect(daysBetween('2026-03-07', '2026-03-09')).toBe(2);
+    expect(daysBetween('2026-12-16', '2026-12-16')).toBe(0);
+    expect(daysBetween('2026-12-16', '2026-12-10')).toBe(-6);
+  });
+
+  it('words how far away a shoot is', () => {
+    expect(relativeDayLabel(0)).toBe('Today');
+    expect(relativeDayLabel(1)).toBe('Tomorrow');
+    expect(relativeDayLabel(9)).toBe('In 9 days');
+  });
+});
+
+describe('upcomingShoots', () => {
+  const today = '2026-12-16';
+
+  it('lists each event from today through 14 days out, soonest first', () => {
+    const rows = upcomingShoots([
+      project({ id: 'a', client_name: 'B couple', sub_events: [
+        { name: 'Wedding', event_date: '2026-12-30' },
+        { name: 'Haldi', event_date: '2026-12-16' },
+      ] }),
+      project({ id: 'b', client_name: 'A couple', sub_events: [{ name: 'Sangeet', event_date: '2026-12-30' }] }),
+    ], today);
+    expect(rows.map(r => [r.project.client_name, r.subEvent.name, r.daysAway])).toEqual([
+      ['B couple', 'Haldi', 0],
+      ['A couple', 'Sangeet', 14],
+      ['B couple', 'Wedding', 14],
+    ]);
+  });
+
+  it('leaves out past, undated and out-of-window events', () => {
+    const rows = upcomingShoots([project({ sub_events: [
+      { name: 'Past', event_date: '2026-12-15' },
+      { name: 'Undated', event_date: null },
+      { name: 'Too far', event_date: '2026-12-31' },
+    ] })], today);
+    expect(rows).toEqual([]);
+  });
+
+  it('only counts confirmed projects, not quotes, declined or completed ones', () => {
+    const event = [{ name: 'Wedding', event_date: '2026-12-20' }];
+    const rows = upcomingShoots(['quote_sent', 'declined', 'completed', 'booked', 'shoot_completed']
+      .map(stage => project({ id: stage, stage, sub_events: event })), today);
+    expect(rows.map(r => r.project.stage)).toEqual(['booked', 'shoot_completed']);
+  });
+});
+
+describe('confirmedWithoutDeposit', () => {
+  it('lists Confirmed projects with no deposit or a $0 deposit, by event date, undated last', () => {
+    const rows = confirmedWithoutDeposit([
+      project({ id: 'undated', deposit_amount: null }),
+      project({ id: 'zero', deposit_amount: 0, sub_events: [{ name: 'Wedding', event_date: '2027-03-01' }] }),
+      project({ id: 'soon', deposit_amount: null, sub_events: [{ name: 'Wedding', event_date: '2027-01-10' }] }),
+      project({ id: 'paid', deposit_amount: 500, sub_events: [{ name: 'Wedding', event_date: '2027-01-01' }] }),
+      project({ id: 'later-stage', stage: 'video_editing', deposit_amount: null }),
+      project({ id: 'quote', stage: 'quote_sent', deposit_amount: null }),
+    ]);
+    expect(rows.map(r => [r.project.id, r.date])).toEqual([
+      ['soon', '2027-01-10'],
+      ['zero', '2027-03-01'],
+      ['undated', null],
+    ]);
+  });
+});
+
+describe('stageEntryTimes', () => {
+  it('uses the latest change into the current stage, else the creation time', () => {
+    const projects = [
+      project({ id: 'moved', stage: 'video_editing' }),
+      project({ id: 'never-moved', stage: 'shoot_completed', created_at: '2026-10-01T09:00:00+00:00' }),
+    ];
+    const entries = stageEntryTimes(projects, [
+      { project_id: 'moved', new_value: 'video_editing', created_at: '2026-09-01T00:00:00+00:00' },
+      { project_id: 'moved', new_value: 'final_delivery', created_at: '2026-10-01T00:00:00+00:00' },
+      { project_id: 'moved', new_value: 'video_editing', created_at: '2026-11-01T00:00:00+00:00' },
+    ]);
+    expect(entries.get('moved')).toBe('2026-11-01T00:00:00+00:00');
+    expect(entries.get('never-moved')).toBe('2026-10-01T09:00:00+00:00');
+  });
+});
+
+describe('stalledInStage', () => {
+  const now = new Date('2026-12-16T12:00:00Z');
+
+  it('lists post-production projects over 30 days in their stage, longest first', () => {
+    const projects = [
+      project({ id: 'p31', stage: 'video_editing' }),
+      project({ id: 'p30', stage: 'raw_delivered' }),
+      project({ id: 'p90', stage: 'photo_selection' }),
+      project({ id: 'booked', stage: 'booked' }),
+      project({ id: 'done', stage: 'completed' }),
+    ];
+    const entries = new Map([
+      ['p31', '2026-11-15T11:00:00Z'],
+      ['p30', '2026-11-16T12:00:00Z'],
+      ['p90', '2026-09-17T12:00:00Z'],
+      ['booked', '2026-01-01T00:00:00Z'],
+      ['done', '2026-01-01T00:00:00Z'],
+    ]);
+    expect(stalledInStage(projects, entries, now).map(r => [r.project.id, r.days])).toEqual([
+      ['p90', 90],
+      ['p31', 31],
+    ]);
+  });
+
+  it('covers every stage from Shoot Completed to Final Delivery', () => {
+    expect(POST_PRODUCTION_STAGES).toEqual([
+      'shoot_completed', 'raw_delivered', 'photo_selection', 'song_finalization', 'video_editing', 'final_delivery',
+    ]);
+  });
+
+  it('skips a project whose entry time is unknown', () => {
+    expect(stalledInStage([project({ stage: 'video_editing' })], new Map(), now)).toEqual([]);
+  });
+});
