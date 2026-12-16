@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   POST_PRODUCTION_STAGES, localDateKey, daysBetween, relativeDayLabel,
   upcomingShoots, confirmedWithoutDeposit, stageEntryTimes, stalledInStage,
-  deliveryDue, compareDueDates,
+  deliveryDue, compareDueDates, balanceDue, isClosedStage, sortProjects, SORT_OPTIONS,
 } from '../attention.js';
 
 // Offline: these rules are plain functions over the rows fetchProjects()
@@ -178,5 +178,84 @@ describe('compareDueDates', () => {
       project({ id: 'early', expected_delivery_date: '2027-01-01' }),
     ].sort(compareDueDates);
     expect(sorted.map(p => p.id)).toEqual(['early', 'late', 'none']);
+  });
+});
+
+describe('balanceDue', () => {
+  it('is the agreed price minus the deposit on confirmed, unpaid work', () => {
+    expect(balanceDue(project({ stage: 'video_editing', confirmed_price: 6000, deposit_amount: 1500 }))).toBe(4500);
+    expect(balanceDue(project({ stage: 'booked', confirmed_price: 6000, deposit_amount: null }))).toBe(6000);
+  });
+
+  it('is zero once paid, for quotes, without an agreed price, or when the deposit covers it', () => {
+    expect(balanceDue(project({ stage: 'completed', confirmed_price: 6000, balance_paid: true }))).toBe(0);
+    expect(balanceDue(project({ stage: 'quote_sent', confirmed_price: 6000 }))).toBe(0);
+    expect(balanceDue(project({ stage: 'declined', confirmed_price: 6000 }))).toBe(0);
+    expect(balanceDue(project({ stage: 'booked', confirmed_price: null }))).toBe(0);
+    expect(balanceDue(project({ stage: 'booked', confirmed_price: 1000, deposit_amount: 1200 }))).toBe(0);
+  });
+});
+
+describe('isClosedStage', () => {
+  it('treats Completed and Declined as closed', () => {
+    expect(['completed', 'declined', 'booked', 'quote_sent'].map(isClosedStage)).toEqual([true, true, false, false]);
+  });
+});
+
+describe('sortProjects', () => {
+  const today = '2026-12-16';
+  const ev = date => [{ name: 'Wedding', event_date: date }];
+  const projects = [
+    project({ id: 'quote-soon', stage: 'quote_sent', sub_events: ev('2026-12-20') }),
+    project({ id: 'done', stage: 'completed', sub_events: ev('2026-06-01') }),
+    project({ id: 'editing-no-due', stage: 'video_editing', sub_events: ev('2026-10-01') }),
+    project({ id: 'booked-later', stage: 'booked', sub_events: ev('2027-03-01') }),
+    project({ id: 'declined', stage: 'declined', sub_events: ev('2027-01-01') }),
+    project({ id: 'editing-late', stage: 'final_delivery', expected_delivery_date: '2026-12-01', sub_events: ev('2026-09-01') }),
+    project({ id: 'booked-soon', stage: 'booked', sub_events: [
+      { name: 'Haldi', event_date: '2026-12-10' }, { name: 'Wedding', event_date: '2026-12-18' },
+    ] }),
+    project({ id: 'editing-due', stage: 'photo_selection', expected_delivery_date: '2027-01-10', sub_events: ev('2026-11-01') }),
+    project({ id: 'booked-past', stage: 'booked', sub_events: ev('2026-12-01') }),
+  ];
+  const ids = sortKey => sortProjects(projects, sortKey, today).map(p => p.id);
+
+  it('offers What\'s next, Event date, Stage and Balance due, in that order', () => {
+    expect(SORT_OPTIONS.map(o => o.key)).toEqual(['next', 'event', 'stage', 'balance']);
+  });
+
+  it('What\'s next: confirmed by next upcoming shoot, then post-production by due date, then quotes, then closed', () => {
+    expect(ids('next')).toEqual([
+      'booked-soon', 'booked-later', 'booked-past',
+      'editing-late', 'editing-due', 'editing-no-due',
+      'quote-soon',
+      'done', 'declined',
+    ]);
+  });
+
+  it('Event date: earliest event first', () => {
+    expect(ids('event').slice(0, 3)).toEqual(['done', 'editing-late', 'editing-no-due']);
+  });
+
+  it('Stage: workflow order, Declined last', () => {
+    const stages = sortProjects(projects, 'stage', today).map(p => p.stage);
+    expect(stages[0]).toBe('quote_sent');
+    expect(stages.at(-2)).toBe('completed');
+    expect(stages.at(-1)).toBe('declined');
+  });
+
+  it('Balance due: largest first', () => {
+    const owed = [
+      project({ id: 'small', stage: 'booked', confirmed_price: 3000, deposit_amount: 2000 }),
+      project({ id: 'paid', stage: 'video_editing', confirmed_price: 9000, balance_paid: true }),
+      project({ id: 'big', stage: 'video_editing', confirmed_price: 9000, deposit_amount: 1000 }),
+    ];
+    expect(sortProjects(owed, 'balance', today).map(p => p.id)).toEqual(['big', 'small', 'paid']);
+  });
+
+  it('does not reorder the array it is given', () => {
+    const copy = [...projects];
+    sortProjects(projects, 'next', today);
+    expect(projects).toEqual(copy);
   });
 });

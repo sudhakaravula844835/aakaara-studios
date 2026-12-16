@@ -31,6 +31,8 @@ test.describe('Delivery due dates', () => {
     await installFakeBoard(page, { tables: { projects, activity_log: [] } });
     await page.goto('/board/index.html');
     await expect(page.locator('#dashAttention')).toBeVisible();
+    // Completed projects are hidden by default; these tests need one.
+    await page.locator('#dashShowClosed').check();
   });
 
   test('Dashboard cards: Late, Due soon, plain date, Set due date', async ({ page }) => {

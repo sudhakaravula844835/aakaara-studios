@@ -1,5 +1,5 @@
 import {
-  PROJECT_STAGES, isUnconfirmedStage, stageLabel, formatDate, deriveWeddingDate, compareProjectsByDate,
+  PROJECT_STAGES, isUnconfirmedStage, stageLabel, formatDate, deriveWeddingDate,
 } from './board-utils.js';
 // Same board.js <-> project-modal.js import cycle documented in
 // list-view.js and project-modal.js — safe here because openDetailPanel is
@@ -8,9 +8,12 @@ import {
 import { openDetailPanel, openProjectModal } from './project-modal.js';
 import {
   SHOOT_WINDOW_DAYS, STALLED_AFTER_DAYS, localDateKey, relativeDayLabel,
-  upcomingShoots, confirmedWithoutDeposit, stalledInStage,
+  upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects,
 } from './attention.js';
 import { fillDueDate } from './due-date.js';
+import {
+  orderState, mountOrderControls, isShownClosedOrOpen, HIDDEN_CLOSED_MESSAGE,
+} from './order-controls.js';
 
 // Quotes and confirmed projects share the same searchable dashboard.
 let searchTerm = '';
@@ -182,18 +185,21 @@ function renderCardsGrid() {
   if (!container) return;
   container.innerHTML = '';
 
-  const filtered = lastProjects.filter(matchesFilter).filter(matchesSearch).sort(compareProjectsByDate);
+  const matching = lastProjects.filter(matchesFilter).filter(matchesSearch);
+  const shown = matching.filter(p => isShownClosedOrOpen(p, activeFilter));
+  const todayKey = localDateKey(new Date());
 
-  if (!filtered.length) {
+  if (!shown.length) {
     const empty = document.createElement('div');
     empty.className = 'dash-empty';
-    empty.textContent = lastProjects.length ? 'No projects match your search.' : 'No projects yet.';
+    if (!lastProjects.length) empty.textContent = 'No projects yet.';
+    else if (matching.length) empty.textContent = HIDDEN_CLOSED_MESSAGE;
+    else empty.textContent = 'No projects match your search.';
     container.appendChild(empty);
     return;
   }
 
-  const todayKey = localDateKey(new Date());
-  filtered.forEach(p => container.appendChild(renderCard(p, todayKey)));
+  sortProjects(shown, orderState().sort, todayKey).forEach(p => container.appendChild(renderCard(p, todayKey)));
 }
 
 function attentionRow(project, metaText) {
@@ -335,6 +341,8 @@ export function renderDashboardView(projects, stageEntries) {
   lastProjects = projects || [];
   lastStageEntries = stageEntries;
   wireSearchOnce();
+  const orderHolder = document.getElementById('dashOrderControls');
+  if (orderHolder) mountOrderControls(orderHolder, 'dash', renderCardsGrid).sync(lastProjects);
   renderAttention();
   renderFilterPills();
   renderCardsGrid();

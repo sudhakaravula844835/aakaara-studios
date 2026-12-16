@@ -15,10 +15,17 @@ import { showErrorToast } from './board-shared.js';
 // hazard — a TDZ error at page load — so watch for that.
 import { openDetailPanel, openProjectModal } from './project-modal.js';
 import { refreshProjects } from './board.js';
-import { localDateKey, compareDueDates } from './attention.js';
+import { localDateKey, compareDueDates, sortProjects } from './attention.js';
 import { fillDueDate } from './due-date.js';
+import {
+  orderState, onSortChange, mountOrderControls, isShownClosedOrOpen, HIDDEN_CLOSED_MESSAGE,
+} from './order-controls.js';
 
+// A column-heading sort, on top of the "Sort by" menu's order until the menu
+// changes again (in either view).
 let sortState = { column: null, direction: 1 };
+let lastListProjects = [];
+let orderWired = false;
 
 // board-utils.js's compareProjectsByField is shared with the editor and
 // client pages, so the List-only "Delivery due" column sorts here.
@@ -28,7 +35,17 @@ function compareRows(a, b, column) {
 }
 
 export function renderListView(projects) {
-  const container = document.getElementById('listViewContainer');
+  lastListProjects = projects || [];
+  if (!orderWired) {
+    onSortChange(() => { sortState = { column: null, direction: 1 }; });
+    orderWired = true;
+  }
+  const orderHolder = document.getElementById('listOrderControls');
+  if (orderHolder) {
+    mountOrderControls(orderHolder, 'list', () => renderListView(lastListProjects)).sync(lastListProjects);
+  }
+
+  const container = document.getElementById('listTableWrap');
   container.innerHTML = '';
 
   const columns = [
@@ -57,7 +74,7 @@ export function renderListView(projects) {
       } else {
         sortState = { column: col.key, direction: 1 };
       }
-      renderListView(projects);
+      renderListView(lastListProjects);
     });
     headerRow.appendChild(th);
   });
@@ -65,17 +82,18 @@ export function renderListView(projects) {
   table.appendChild(thead);
 
   const tbody = document.createElement('tbody');
-  const sorted = sortState.column
-    ? [...projects].sort((a, b) => sortState.direction * compareRows(a, b, sortState.column))
-    : projects;
   const todayKey = localDateKey(new Date());
+  const shown = lastListProjects.filter(p => isShownClosedOrOpen(p));
+  const sorted = sortState.column
+    ? [...shown].sort((a, b) => sortState.direction * compareRows(a, b, sortState.column))
+    : sortProjects(shown, orderState().sort, todayKey);
 
   if (sorted.length === 0) {
     const emptyRow = document.createElement('tr');
     const emptyCell = document.createElement('td');
     emptyCell.colSpan = columns.length;
     emptyCell.className = 'list-empty';
-    emptyCell.textContent = 'No projects yet.';
+    emptyCell.textContent = lastListProjects.length ? HIDDEN_CLOSED_MESSAGE : 'No projects yet.';
     emptyRow.appendChild(emptyCell);
     tbody.appendChild(emptyRow);
   } else {

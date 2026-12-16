@@ -63,7 +63,10 @@ for(const width of [390,1440])test(`dashboard quote confirmation at ${width}px`,
  await page.getByRole('button', {name:'Mark as declined', exact:true}).click();
  await expect(page.locator('#fProjectStage')).toHaveValue('declined');
  await page.locator('#projectForm').evaluate(f=>f.requestSubmit());
- await expect(page.locator('.dash-card')).toContainText('Declined');
+ // Declined projects leave the default Dashboard (shown again by the switch
+ // or the Declined filter below).
+ await expect(page.locator('.dash-card')).toHaveCount(0);
+ await expect(page.locator('.dash-empty')).toContainText('Show completed & declined');
  expect(await page.evaluate(()=>window.updates[0].confirmed_price)).toBeNull();
  await page.getByRole('button', {name:'Declined', exact:true}).click();
  await expect(page.locator('.dash-card')).toHaveCount(1);

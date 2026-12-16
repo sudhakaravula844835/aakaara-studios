@@ -497,6 +497,22 @@ body {
    scrolls sideways instead. */
 .due-date-text, .due-set-link { white-space: nowrap; }
 
+/* "Sort by" menu and "Show completed & declined" — Dashboard and List
+   toolbars. The select takes the search box's surface (.dash-search-wrap)
+   and the form fields' focus border (.form-input:focus); the labels copy
+   .comment-internal-toggle. color-scheme keeps its open list dark. */
+.order-controls { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.order-sort, .order-closed-toggle {
+  display: flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: rgba(250,246,241,0.5);
+}
+.order-closed-toggle { cursor: pointer; }
+.order-sort-select {
+  background: #111; border: 1px solid rgba(201,149,107,0.1); border-radius: 6px;
+  padding: 0.5rem 0.85rem; color: var(--ivory); font-family: var(--font-body); font-size: 0.8rem;
+  cursor: pointer; outline: none; color-scheme: dark; transition: border-color 0.15s var(--ease);
+}
+.order-sort-select:focus { border-color: rgba(201,149,107,0.45); }
+
 @media (max-width: 1024px) {
   .dash-cards { grid-template-columns: repeat(2, 1fr); }
 }
@@ -520,14 +536,19 @@ body {
 @media (max-width: 768px) {
   .form-input,
   .comment-input,
-  .list-stage-select {
+  .list-stage-select,
+  .order-sort-select {
     font-size: 16px;
   }
 }
 
 /* List view */
-.list-view-container { display: none; padding: 1.5rem 2rem; overflow-x: auto; }
+.list-view-container { display: none; padding: 1.5rem 2rem; }
 .list-view-container.view-active { display: block; }
+/* Only the table scrolls sideways on narrow screens; the toolbar above it
+   stays put. Gap below the toolbar = the Dashboard's toolbar-to-cards gap. */
+.list-table-wrap { overflow-x: auto; }
+.list-toolbar { margin-bottom: 1.25rem; }
 .list-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .list-table th {
   text-align: left; padding: 0.75rem 1rem; font-size: 0.62rem; letter-spacing: 0.1em;

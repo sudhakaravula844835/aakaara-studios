@@ -1,7 +1,7 @@
 // Rules behind the Dashboard's "Needs attention" box. Kept out of
 // board-utils.js because the editor and client pages load that file too, and
 // none of this is theirs.
-import { deriveWeddingDate } from './board-utils.js';
+import { deriveWeddingDate, compareProjectsByDate, isUnconfirmedStage, PROJECT_STAGES } from './board-utils.js';
 
 export const SHOOT_WINDOW_DAYS = 14;
 export const STALLED_AFTER_DAYS = 30;
@@ -124,4 +124,69 @@ export function deliveryDue(project, todayKey, soonDays = DUE_SOON_DAYS) {
 // the whole comparison for a descending sort, as it does for Date.
 export function compareDueDates(a, b) {
   return compareDateKeys(a.expected_delivery_date || null, b.expected_delivery_date || null);
+}
+
+// ---- Order of Dashboard cards and List rows ----
+
+export const SORT_OPTIONS = [
+  { key: 'next', label: 'What’s next' },
+  { key: 'event', label: 'Event date' },
+  { key: 'stage', label: 'Stage' },
+  { key: 'balance', label: 'Balance due' },
+];
+
+// Hidden from the Dashboard and List unless asked for.
+export const isClosedStage = stage => stage === 'completed' || stage === 'declined';
+
+// What is still owed: agreed price minus deposit, on confirmed work whose
+// balance isn't marked paid. Same rule as the header's Outstanding Balance.
+export function balanceDue(project) {
+  if (isUnconfirmedStage(project.stage) || project.balance_paid) return 0;
+  const agreed = Number(project.confirmed_price);
+  if (!(agreed > 0)) return 0;
+  return Math.max(agreed - (Number(project.deposit_amount) || 0), 0);
+}
+
+// Earliest event on or after today; null if none is ahead.
+function nextShootKey(project, todayKey) {
+  const ahead = (project.sub_events || []).map(e => e.event_date).filter(d => d && d >= todayKey).sort();
+  return ahead[0] || null;
+}
+
+// What's next: confirmed shoots, then post-production, then open quotes,
+// then Completed, then Declined.
+function whatsNextGroup(stage) {
+  if (stage === 'booked') return 0;
+  if (POST_PRODUCTION_STAGES.includes(stage)) return 1;
+  if (stage === 'quote_sent') return 2;
+  if (stage === 'completed') return 3;
+  return 4;
+}
+
+function compareWhatsNext(a, b, todayKey) {
+  const group = whatsNextGroup(a.stage);
+  const byGroup = group - whatsNextGroup(b.stage);
+  if (byGroup) return byGroup;
+  // Soonest upcoming shoot first; projects with nothing ahead fall back to
+  // their earliest event below.
+  if (group === 0) return compareDateKeys(nextShootKey(a, todayKey), nextShootKey(b, todayKey));
+  // Late deliveries first (their dates are earliest), then soonest due, then undated.
+  if (group === 1) return compareDueDates(a, b);
+  return 0;
+}
+
+const stagePosition = stage => PROJECT_STAGES.findIndex(s => s.key === stage);
+
+const COMPARE = {
+  next: (a, b, todayKey) => compareWhatsNext(a, b, todayKey),
+  event: () => 0,
+  stage: (a, b) => stagePosition(a.stage) - stagePosition(b.stage),
+  balance: (a, b) => balanceDue(b) - balanceDue(a),
+};
+
+// A sorted copy. Ties fall back to the earliest event, then the couple's name.
+export function sortProjects(projects, sortKey, todayKey) {
+  const primary = COMPARE[sortKey] || COMPARE.next;
+  return [...(projects || [])].sort((a, b) =>
+    primary(a, b, todayKey) || compareProjectsByDate(a, b) || byClientName(a, b));
 }
