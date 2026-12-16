@@ -382,3 +382,26 @@ describe('Contract/quote document upload', () => {
     expect(netlifyToml).toContain('function = "get-client-document"');
   });
 });
+
+describe('Stage history read (days in stage)', () => {
+  const fetchStageChangesSrc = () => {
+    const match = boardJs.match(/async function fetchStageChanges\(projects\) \{[\s\S]*?\n\}/);
+    if (!match) throw new Error('Could not locate fetchStageChanges() in board.js');
+    return match[0];
+  };
+
+  it('reads stage changes for every open project, in the stages they are in now', () => {
+    const src = fetchStageChangesSrc();
+    expect(src).toContain('.filter(p => !isClosedStage(p.stage))');
+    expect(src).toContain(".from('activity_log')");
+    expect(src).toContain(".eq('field_changed', 'stage')");
+    expect(src).toContain(".in('project_id', open.map(p => p.id))");
+    expect(src).toContain(".in('new_value', [...new Set(open.map(p => p.stage))])");
+  });
+
+  it('is a read only, newest first', () => {
+    const src = fetchStageChangesSrc();
+    expect(src).toContain(".order('created_at', { ascending: false })");
+    expect(src).not.toMatch(/\.(insert|update|upsert|delete)\(/);
+  });
+});

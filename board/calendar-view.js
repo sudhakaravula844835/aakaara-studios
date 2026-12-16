@@ -1,4 +1,5 @@
-import { flattenSubEventsByMonth } from './board-utils.js';
+import { flattenSubEventsByMonth, isUnconfirmedStage, stageLabel } from './board-utils.js';
+import { localDateKey } from './attention.js';
 // Part of the same board.js <-> project-modal.js circular-import cycle
 // documented in project-modal.js (which imports refreshProjects from
 // board.js) and in list-view.js (which imports both openDetailPanel from
@@ -69,6 +70,8 @@ export function renderCalendarView(projects) {
 
   const firstDayOfWeek = new Date(year, month, 1).getDay();
   const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const todayKey = localDateKey(new Date());
+  const projectsById = new Map(projects.map(p => [p.id, p]));
 
   for (let i = 0; i < firstDayOfWeek; i++) {
     daysGrid.appendChild(document.createElement('div'));
@@ -77,6 +80,10 @@ export function renderCalendarView(projects) {
   for (let day = 1; day <= daysInMonth; day++) {
     const cell = document.createElement('div');
     cell.className = 'calendar-day';
+    if (localDateKey(new Date(year, month, day)) === todayKey) {
+      cell.classList.add('is-today');
+      cell.setAttribute('aria-current', 'date');
+    }
 
     const dayNumber = document.createElement('div');
     dayNumber.className = 'calendar-day-number';
@@ -85,13 +92,19 @@ export function renderCalendarView(projects) {
 
     const dayEntries = entriesByDay[day] || [];
     dayEntries.forEach(entry => {
+      // Open quotes are outlined, confirmed work is filled; the stage is in
+      // the label and tooltip too, so it isn't told by colour alone.
+      // (Declined quotes never reach here: flattenSubEventsByMonth drops them.)
+      const project = projectsById.get(entry.projectId);
+      const isQuote = isUnconfirmedStage(project?.stage);
+      const what = `${entry.clientName} — ${entry.subEventName}`;
+      const fullText = project ? `${what}, ${stageLabel(project.stage)}` : what;
       const marker = document.createElement('div');
-      marker.className = 'calendar-marker';
+      marker.className = `calendar-marker ${isQuote ? 'calendar-marker-quote' : 'calendar-marker-confirmed'}`;
       marker.setAttribute('role', 'button');
       marker.setAttribute('tabindex', '0');
-      marker.setAttribute('aria-label', `${entry.clientName} — ${entry.subEventName}`);
+      marker.setAttribute('aria-label', fullText);
       marker.addEventListener('click', () => {
-        const project = projects.find(p => p.id === entry.projectId);
         if (project) openDetailPanel(project);
       });
       marker.addEventListener('keydown', (e) => {
@@ -101,9 +114,14 @@ export function renderCalendarView(projects) {
         }
       });
 
+      const text = document.createElement('span');
+      text.className = 'calendar-marker-text';
+      text.textContent = [entry.clientName, entry.subEventName].filter(Boolean).join(' · ');
+      marker.appendChild(text);
+
       const tooltip = document.createElement('div');
       tooltip.className = 'tooltip';
-      tooltip.textContent = `${entry.clientName} — ${entry.subEventName}`;
+      tooltip.textContent = fullText;
       marker.appendChild(tooltip);
 
       cell.appendChild(marker);

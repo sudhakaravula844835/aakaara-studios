@@ -89,14 +89,24 @@ export function stageEntryTimes(projects, stageChanges) {
   return entries;
 }
 
+// Whole days since the project entered the stage it is in now (from
+// stageEntryTimes); null when that isn't known. The Dashboard's stalled list
+// and the Kanban cards both count with this.
+export function daysInStage(project, entryTimes, now) {
+  const enteredAt = entryTimes?.get(project.id);
+  if (!enteredAt) return null;
+  const days = Math.floor((now.getTime() - Date.parse(enteredAt)) / DAY_MS);
+  return Number.isFinite(days) ? Math.max(days, 0) : null;
+}
+
+export const daysInStageLabel = days => (days === 1 ? '1 day in stage' : `${days} days in stage`);
+
 export function stalledInStage(projects, entryTimes, now, thresholdDays = STALLED_AFTER_DAYS) {
   const rows = [];
   (projects || []).forEach(project => {
     if (!POST_PRODUCTION_STAGES.includes(project.stage)) return;
-    const enteredAt = entryTimes.get(project.id);
-    if (!enteredAt) return;
-    const days = Math.floor((now.getTime() - Date.parse(enteredAt)) / DAY_MS);
-    if (days > thresholdDays) rows.push({ project, days, date: deriveWeddingDate(project.sub_events) });
+    const days = daysInStage(project, entryTimes, now);
+    if (days != null && days > thresholdDays) rows.push({ project, days, date: deriveWeddingDate(project.sub_events) });
   });
   return rows.sort((a, b) => b.days - a.days || byClientName(a.project, b.project));
 }

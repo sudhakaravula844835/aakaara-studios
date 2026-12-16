@@ -14,7 +14,8 @@ import { renderCalendarView } from './calendar-view.js';
 import { renderStaffView } from './staff.js';
 import { confirmStageChange } from './confirm-stage.js';
 import {
-  POST_PRODUCTION_STAGES, stageEntryTimes, localDateKey, balanceDue, openQuotesTotal, owedProjects,
+  stageEntryTimes, localDateKey, balanceDue, openQuotesTotal, owedProjects,
+  isClosedStage, balanceLeft, daysInStage, daysInStageLabel,
 } from './attention.js';
 import { fillDueDate } from './due-date.js';
 
@@ -67,42 +68,94 @@ async function fetchProjects() {
   return data;
 }
 
-// Stage changes for the projects now in post-production, so the Dashboard can
-// tell how long each has sat in its stage. The database trigger writes these
-// rows; Owner/PM can already read them. Scoped to those projects and stages so
-// the result stays small and well under PostgREST's row cap. null = failed.
+// Stage changes for every open project (not Completed or Declined), so the
+// Dashboard and the Kanban cards can tell how long each has sat in its stage.
+// The database trigger writes these rows; Owner/PM can already read them.
+// Scoped to those projects and to the stages they are in now, so the result
+// stays small and well under PostgREST's row cap; newest first, so if the cap
+// were ever reached it is the oldest history that drops. null = failed.
 async function fetchStageChanges(projects) {
-  const ids = projects.filter(p => POST_PRODUCTION_STAGES.includes(p.stage)).map(p => p.id);
-  if (ids.length === 0) return [];
+  const open = projects.filter(p => !isClosedStage(p.stage));
+  if (open.length === 0) return [];
   const { data, error } = await supabase
     .from('activity_log')
     .select('project_id, new_value, created_at')
     .eq('field_changed', 'stage')
-    .in('project_id', ids)
-    .in('new_value', POST_PRODUCTION_STAGES);
+    .in('project_id', open.map(p => p.id))
+    .in('new_value', [...new Set(open.map(p => p.stage))])
+    .order('created_at', { ascending: false });
   if (error) return null;
   return data;
+}
+
+// Completed and Declined fold into a narrow strip; this browser remembers
+// which are folded. Both start folded. Storage can be blocked (private
+// windows): then they just start folded each time.
+const FOLDABLE_STAGES = ['completed', 'declined'];
+const FOLDED_STORAGE_KEY = 'aakaaraBoard.foldedColumns';
+
+function readFoldedStages() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FOLDED_STORAGE_KEY));
+    if (Array.isArray(saved)) return saved.filter(key => FOLDABLE_STAGES.includes(key));
+  } catch { /* blocked or unreadable: use the default */ }
+  return [...FOLDABLE_STAGES];
+}
+
+function saveFoldedStages() {
+  const folded = [...document.querySelectorAll('.board-column.is-folded')].map(el => el.dataset.stage);
+  try { localStorage.setItem(FOLDED_STORAGE_KEY, JSON.stringify(folded)); } catch { /* not remembered */ }
+}
+
+function setColumnFolded(columnEl, folded) {
+  columnEl.classList.toggle('is-folded', folded);
+  const toggle = columnEl.querySelector('.board-column-toggle');
+  toggle.setAttribute('aria-expanded', String(!folded));
+  toggle.querySelector('.board-column-chevron').textContent = folded ? '›' : '‹';
 }
 
 function renderColumns() {
   const container = document.getElementById('boardColumns');
   container.innerHTML = '';
+  const folded = readFoldedStages();
 
   PROJECT_STAGES.forEach(col => {
     const columnEl = document.createElement('div');
     columnEl.className = 'board-column';
     columnEl.dataset.stage = col.key;
 
-    const header = document.createElement('div');
+    const foldable = FOLDABLE_STAGES.includes(col.key);
+    const header = document.createElement(foldable ? 'button' : 'div');
     header.className = 'board-column-header';
-    header.textContent = col.label;
+    const label = document.createElement('span');
+    label.textContent = col.label;
+    const count = document.createElement('span');
+    count.className = 'board-column-count';
+    header.append(label, count);
     columnEl.appendChild(header);
 
     const cardsEl = document.createElement('div');
     cardsEl.className = 'board-column-cards';
+    cardsEl.id = `boardColumnCards-${col.key}`;
     cardsEl.dataset.stage = col.key;
     columnEl.appendChild(cardsEl);
 
+    if (foldable) {
+      header.type = 'button';
+      header.classList.add('board-column-toggle');
+      header.setAttribute('aria-controls', cardsEl.id);
+      const chevron = document.createElement('span');
+      chevron.className = 'board-column-chevron';
+      chevron.setAttribute('aria-hidden', 'true');
+      header.appendChild(chevron);
+      setColumnFolded(columnEl, folded.includes(col.key));
+      header.addEventListener('click', () => {
+        setColumnFolded(columnEl, !columnEl.classList.contains('is-folded'));
+        saveFoldedStages();
+      });
+    }
+
+    // A folded strip still takes drops; the drop asks first, as any other.
     columnEl.addEventListener('dragover', (e) => e.preventDefault());
     columnEl.addEventListener('drop', (e) => handleDrop(e, col.key));
 
@@ -110,7 +163,22 @@ function renderColumns() {
   });
 }
 
-function renderCard(project, todayKey) {
+// "Balance left $4,500" (or Paid, or — without an agreed price), the same
+// figure as the Dashboard card and the List column. None for quotes.
+function balanceLine(project) {
+  const balance = balanceLeft(project);
+  if (!balance) return null;
+  const line = document.createElement('div');
+  line.className = 'card-date card-balance';
+  const value = document.createElement('span');
+  value.className = 'card-balance-val';
+  if (balance.paid) value.classList.add('dash-price-paid');
+  value.textContent = balance.paid ? 'Paid' : balance.amount != null ? formatCurrency(balance.amount) : '—';
+  line.append('Balance left ', value);
+  return line;
+}
+
+function renderCard(project, todayKey, stageEntries, now) {
   const card = document.createElement('div');
   card.className = 'project-card';
   card.dataset.id = project.id;
@@ -139,6 +207,18 @@ function renderCard(project, todayKey) {
     tier.className = 'card-tier';
     tier.textContent = project.package_tier;
     card.appendChild(tier);
+  }
+
+  const balance = balanceLine(project);
+  if (balance) card.appendChild(balance);
+
+  // Completed and Declined are done; how long they've sat there doesn't matter.
+  const days = isClosedStage(project.stage) ? null : daysInStage(project, stageEntries, now);
+  if (days != null) {
+    const daysEl = document.createElement('div');
+    daysEl.className = 'card-date card-days';
+    daysEl.textContent = daysInStageLabel(days);
+    card.appendChild(daysEl);
   }
 
   if (project.stage === 'video_editing' && project.video_editing_substatus) {
@@ -212,13 +292,16 @@ async function handleDrop(e, newStage) {
 }
 
 function renderBoard() {
-  const todayKey = localDateKey(new Date());
+  const now = new Date();
+  const todayKey = localDateKey(now);
   PROJECT_STAGES.forEach(col => {
     const columnCardsEl = document.querySelector(`.board-column-cards[data-stage="${col.key}"]`);
     if (!columnCardsEl) return;
     columnCardsEl.innerHTML = '';
 
     const columnProjects = currentProjects.filter(p => p.stage === col.key).sort(compareProjectsByDate);
+    const countEl = columnCardsEl.closest('.board-column').querySelector('.board-column-count');
+    if (countEl) countEl.textContent = String(columnProjects.length);
 
     if (columnProjects.length === 0) {
       const empty = document.createElement('div');
@@ -228,7 +311,7 @@ function renderBoard() {
       return;
     }
 
-    columnProjects.forEach(p => columnCardsEl.appendChild(renderCard(p, todayKey)));
+    columnProjects.forEach(p => columnCardsEl.appendChild(renderCard(p, todayKey, currentStageEntries, now)));
   });
 }
 

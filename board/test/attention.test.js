@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   POST_PRODUCTION_STAGES, localDateKey, daysBetween, relativeDayLabel,
-  upcomingShoots, confirmedWithoutDeposit, stageEntryTimes, stalledInStage,
+  upcomingShoots, confirmedWithoutDeposit, stageEntryTimes, stalledInStage, daysInStage, daysInStageLabel,
   deliveryDue, compareDueDates, balanceDue, isClosedStage, sortProjects, SORT_OPTIONS,
   cardMoney, balanceLeft, openQuotesTotal, owedProjects,
 } from '../attention.js';
@@ -140,6 +140,37 @@ describe('stalledInStage', () => {
 
   it('skips a project whose entry time is unknown', () => {
     expect(stalledInStage([project({ stage: 'video_editing' })], new Map(), now)).toEqual([]);
+  });
+});
+
+describe('daysInStage (Kanban cards, Dashboard stalled list)', () => {
+  const now = new Date('2026-12-16T12:00:00Z');
+  const entries = new Map([
+    ['p12', '2026-12-04T09:00:00Z'],
+    ['p1', '2026-12-15T11:00:00Z'],
+    ['p0', '2026-12-16T08:00:00Z'],
+    ['future', '2026-12-17T08:00:00Z'],
+    ['bad', 'not a date'],
+  ]);
+  const days = id => daysInStage(project({ id }), entries, now);
+
+  it('counts whole days since the project entered its stage', () => {
+    expect(days('p12')).toBe(12);
+    expect(days('p1')).toBe(1);
+    expect(days('p0')).toBe(0);
+  });
+
+  it('is null when the entry time is unknown or unreadable, and never negative', () => {
+    expect(days('missing')).toBeNull();
+    expect(days('bad')).toBeNull();
+    expect(daysInStage(project(), null, now)).toBeNull();
+    expect(days('future')).toBe(0);
+  });
+
+  it('says "1 day in stage", otherwise "N days in stage"', () => {
+    expect(daysInStageLabel(1)).toBe('1 day in stage');
+    expect(daysInStageLabel(0)).toBe('0 days in stage');
+    expect(daysInStageLabel(45)).toBe('45 days in stage');
   });
 });
 

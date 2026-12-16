@@ -117,9 +117,29 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   border-radius: 8px; display: flex; flex-direction: column; max-height: calc(100vh - 8rem);
 }
 .board-column-header {
+  display: flex; align-items: baseline; gap: 0.4rem;
   padding: 0.85rem 1rem; font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--rose); border-bottom: 1px solid rgba(201,149,107,0.08);
 }
+/* Count after the stage name, as .dash-attention-count. */
+.board-column-count { color: var(--ivory); }
+/* Completed and Declined: the header is a button that folds the column into
+   a narrow strip (name and count read downwards). Focus ring as the board's
+   other buttons, drawn inside the column's border. */
+.board-column-toggle {
+  width: 100%; background: none; border: none; border-bottom: 1px solid rgba(201,149,107,0.08);
+  font-family: var(--font-body); font-weight: inherit; text-align: left; cursor: pointer;
+  border-radius: 8px 8px 0 0; transition: color 0.15s var(--ease);
+}
+.board-column-toggle:hover { color: var(--rose-light); }
+.board-column-toggle:focus-visible { outline: 2px solid var(--rose); outline-offset: -2px; }
+.board-column-chevron { margin-inline-start: auto; font-size: 0.9rem; line-height: 1; }
+.board-column.is-folded { flex: 0 0 auto; }
+.board-column.is-folded .board-column-cards { display: none; }
+.board-column.is-folded .board-column-toggle {
+  writing-mode: vertical-rl; border-bottom: none; border-radius: 8px; padding: 1rem 0.85rem;
+}
+.board-column.is-folded .board-column-chevron { text-orientation: upright; }
 .board-column-cards {
   padding: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto;
 }
@@ -140,6 +160,9 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 .card-date, .card-tier {
   font-size: 0.7rem; color: rgba(250,246,241,0.45); margin-bottom: 0.15rem;
 }
+/* Balance left amount in the rose of .dash-price-val; "Paid" takes the green
+   of .dash-price-paid, which comes later in this file. */
+.card-balance-val { color: var(--rose); }
 .card-substatus {
   display: inline-block; margin-top: 0.3rem; font-size: 0.6rem; letter-spacing: 0.06em;
   text-transform: uppercase; padding: 0.15rem 0.45rem; border-radius: 4px;
@@ -602,7 +625,8 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 }
 .calendar-header button:hover { background: rgba(201,149,107,0.1); }
 #calendarMonthYear { font-family: var(--font-display); font-size: 1.1rem; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 5px; }
+/* minmax(0, 1fr) keeps the seven columns equal however long a name is. */
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-bottom: 5px; }
 .calendar-weekday {
   text-align: center; font-size: 0.6rem; text-transform: uppercase; color: rgba(250,246,241,0.3);
   padding: 0.4rem 0;
@@ -612,11 +636,27 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   display: flex; flex-direction: column; gap: 3px;
 }
 .calendar-day-number { font-size: 0.7rem; color: rgba(250,246,241,0.35); }
-.calendar-marker {
-  position: relative; background: rgba(201,149,107,0.15); border: 1px solid rgba(201,149,107,0.35);
-  border-radius: 3px; height: 6px; cursor: pointer;
+/* Today: the date in a filled rose circle with dark text (rose fill as
+   .timeline-dot-complete; gold takes --noir text). */
+.calendar-day.is-today { border-color: rgba(201,149,107,0.35); }
+.calendar-day.is-today .calendar-day-number {
+  align-self: flex-start; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  background: var(--rose); color: var(--noir); font-weight: 500;
 }
-.calendar-marker:hover { background: rgba(201,149,107,0.3); }
+/* One bar per event: "Couple · Event", cut with … when the day is narrow.
+   Confirmed work is filled in the Confirmed badge's amber
+   (.dash-badge-booked); open quotes are outlined dashed in the quote colours
+   (.dash-card.stage-quote, .dash-badge-quote). */
+.calendar-marker {
+  position: relative; border-radius: 3px; padding: 0.15rem 0.35rem; cursor: pointer;
+  font-size: 0.65rem; line-height: 1.4; transition: background 0.15s var(--ease);
+}
+.calendar-marker-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-marker-confirmed { background: rgba(224,164,88,0.15); border: 1px solid rgba(224,164,88,0.35); color: #e0a458; }
+.calendar-marker-confirmed:hover { background: rgba(224,164,88,0.28); }
+.calendar-marker-quote { background: none; border: 1px dashed #c99769; color: #e7bc94; }
+.calendar-marker-quote:hover { background: rgba(201,151,105,0.12); }
 .calendar-marker .tooltip {
   display: none; position: absolute; bottom: 130%; left: 0; background: var(--umber);
   padding: 0.5rem 0.8rem; border-radius: 4px; font-size: 0.72rem; white-space: nowrap;
@@ -628,7 +668,9 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 
 @media (max-width: 768px) {
   .calendar-view-container { padding: 1rem 1.25rem; }
-  .calendar-day { min-height: 50px; }
+  /* Narrow days: tighter bars so a few letters of the name still show. */
+  .calendar-day { min-height: 50px; padding: 0.25rem; }
+  .calendar-marker { padding: 0.1rem 0.2rem; font-size: 0.6rem; }
 }
 
 /* Owner-only visibility -- hidden by default; board.js reveals it only
