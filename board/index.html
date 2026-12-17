@@ -138,6 +138,7 @@
           <div class="form-group">
             <label class="form-label" for="fQuotedPrice">Quoted price ($)</label>
             <input class="form-input" type="number" id="fQuotedPrice" min="0">
+            <p class="field-note" id="fQuotedPriceNote" hidden>From the quote you sent, so it can’t change here. Put a new price in Agreed price.</p>
           </div>
           <div class="form-group">
             <label class="form-label" for="fConfirmedPrice">Agreed price ($)</label>
@@ -232,6 +233,11 @@
         <div class="activity-feed" id="activityFeed"></div>
         <form class="comment-composer" id="commentForm">
           <textarea class="comment-input" id="commentBody" placeholder="Add a note&hellip;" required></textarea>
+          <!-- Shown when your profile didn't load (board.js blockNotes). -->
+          <div class="comment-blocked" id="commentBlockedBox" hidden>
+            <p class="field-note" id="commentBlocked">Notes are off: your profile didn’t load.</p>
+            <button type="button" class="dash-empty-action" id="commentReloadBtn">Reload page</button>
+          </div>
           <div class="comment-composer-row">
             <label class="comment-internal-toggle">
               <input type="checkbox" id="commentInternal" checked> Hidden from client

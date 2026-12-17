@@ -268,7 +268,14 @@ export async function openProjectModal(project) {
   document.getElementById('fClientPhone').value = project ? (project.client_phone || '') : '';
   document.getElementById('fPackageTier').value = project ? (project.package_tier || '') : '';
   document.getElementById('fHoursBooked').value = project ? (project.hours_booked ?? '') : '';
-  document.getElementById('fQuotedPrice').readOnly = !!project?.source_quote_id;
+  // A quote's price is the one the client was sent: the board never changes
+  // it (readProjectFields leaves it out), and the field says so.
+  const fromQuote = !!project?.source_quote_id;
+  const quotedPrice = document.getElementById('fQuotedPrice');
+  quotedPrice.readOnly = fromQuote;
+  document.getElementById('fQuotedPriceNote').hidden = !fromQuote;
+  if (fromQuote) quotedPrice.setAttribute('aria-describedby', 'fQuotedPriceNote');
+  else quotedPrice.removeAttribute('aria-describedby');
   document.getElementById('fQuotedPrice').value = project ? (project.quoted_price ?? '') : '';
   document.getElementById('fConfirmedPrice').value = project ? (project.confirmed_price ?? '') : '';
   document.getElementById('fDepositAmount').value = project ? (project.deposit_amount ?? '') : '';
@@ -948,7 +955,7 @@ async function handleCommentSubmit(e) {
   // fails (see board.js's fetchProfile), but double-check authorship here
   // too so a comment can never be posted under a blank/unknown name.
   if (!profile.full_name) {
-    showErrorToast('Your profile could not be loaded — comments are disabled.');
+    showErrorToast('Couldn’t load your profile, so notes are off.');
     return;
   }
 

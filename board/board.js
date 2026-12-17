@@ -46,12 +46,22 @@ async function fetchProfile(userId) {
     // board-shared.js default (full_name: '') and disable the comment
     // composer so authorship can't be forged. handleCommentSubmit also
     // double-checks getCurrentProfile().full_name as defense in depth.
-    showErrorToast('Could not load your profile — comments are disabled.');
-    const commentSubmitBtn = document.querySelector('#commentForm button[type="submit"]');
-    if (commentSubmitBtn) commentSubmitBtn.disabled = true;
+    showErrorToast('Couldn’t load your profile, so notes are off.');
+    blockNotes();
     return null;
   }
   return data;
+}
+
+// Post is off without a profile: the notes box says why, next to it, with
+// Reload (index.html #commentBlockedBox).
+function blockNotes() {
+  const post = document.querySelector('#commentForm button[type="submit"]');
+  if (!post) return;
+  post.disabled = true;
+  for (const el of [post, document.getElementById('commentBody')]) el.setAttribute('aria-describedby', 'commentBlocked');
+  document.getElementById('commentBlockedBox').hidden = false;
+  document.getElementById('commentReloadBtn').addEventListener('click', () => location.reload());
 }
 
 async function fetchProjects() {
