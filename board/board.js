@@ -187,6 +187,14 @@ function renderCard(project, todayKey, stageEntries, now) {
     e.dataTransfer.setData('text/plain', project.id);
   });
   card.addEventListener('click', () => openDetailPanel(project));
+  // Reachable without a mouse, as a Dashboard card: Tab to it, Enter or
+  // Space opens it. Moving it to another stage stays a drag, or the Stage
+  // field in Edit / the List.
+  card.setAttribute('role', 'listitem');
+  card.tabIndex = 0;
+  card.addEventListener('keydown', (e) => {
+    if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetailPanel(project); }
+  });
 
   const name = document.createElement('div');
   name.className = 'card-client-name';
@@ -302,6 +310,16 @@ function renderBoard() {
     const columnProjects = currentProjects.filter(p => p.stage === col.key).sort(compareProjectsByDate);
     const countEl = columnCardsEl.closest('.board-column').querySelector('.board-column-count');
     if (countEl) countEl.textContent = String(columnProjects.length);
+
+    // A list of cards, named for its column, only when it holds cards; an
+    // empty column's "No projects" is a plain line.
+    if (columnProjects.length > 0) {
+      columnCardsEl.setAttribute('role', 'list');
+      columnCardsEl.setAttribute('aria-label', col.label);
+    } else {
+      columnCardsEl.removeAttribute('role');
+      columnCardsEl.removeAttribute('aria-label');
+    }
 
     if (columnProjects.length === 0) {
       const empty = document.createElement('div');

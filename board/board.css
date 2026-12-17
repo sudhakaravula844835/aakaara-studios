@@ -7,10 +7,14 @@ body {
 }
 
 /* Header */
+/* Wraps at every width: between phone and desktop (≈769–1100px) the view
+   buttons, + New Project and Log Out drop below the title instead of being
+   squeezed or pushed off the right edge. */
 .board-header {
   padding: 1.5rem 2rem;
   border-bottom: 1px solid rgba(201,149,107,0.1);
   display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 1rem 1.5rem;
 }
 .board-header h1 {
   font-family: var(--font-display); font-weight: 300; font-size: 1.4rem;
@@ -19,8 +23,9 @@ body {
 .board-header .brand {
   font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rose);
 }
-.board-header-actions { display: flex; gap: 0.75rem; }
+.board-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .board-add-btn, .board-logout-btn {
+  white-space: nowrap;
   padding: 0.5rem 1rem; border-radius: 6px; font-family: var(--font-body);
   font-size: 0.7rem; letter-spacing: 0.08em; cursor: pointer; transition: background 0.2s var(--ease);
 }
@@ -81,6 +86,15 @@ body {
   outline: none; transition: border-color 0.15s var(--ease); width: 100%; box-sizing: border-box;
 }
 .form-input:focus { border-color: rgba(201,149,107,0.45); background: rgba(0,0,0,0.3); }
+/* styles.css colours every `.form-group input/select/textarea` cream with dark
+   text for the site's light contact section, and that rule outranks
+   .form-input above — so the board's form and login fields came out pale.
+   Restate .form-input's colours with .form-group's weight; size, padding and
+   the focus ring stay the site's. Placeholder in --ivory-soft, as the site's
+   own placeholder keeps ~0.62 of its text colour. */
+.form-group .form-input { background: rgba(0,0,0,0.3); border-color: rgba(201,149,107,0.15); color: var(--ivory); }
+.form-group .form-input:focus { background: rgba(0,0,0,0.3); border-color: rgba(201,149,107,0.45); }
+.form-group .form-input::placeholder { color: var(--ivory-soft); }
 /* Dropdowns open dark instead of on the system's white list: the form's
    selects here and the List / Staff tables' .list-stage-select (the Sort by
    menu, .order-sort-select, sets its own color-scheme). Options get the
@@ -153,12 +167,14 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   padding: 0.75rem; cursor: grab; transition: border-color 0.15s var(--ease), opacity 0.2s var(--ease);
 }
 .project-card:hover { border-color: rgba(201,149,107,0.3); }
+.project-card:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
 .project-card.card-pending { opacity: 0.45; pointer-events: none; }
 .card-client-name {
   font-family: var(--font-display); font-size: 1rem; color: var(--ivory); margin-bottom: 0.25rem;
 }
+/* Secondary text on dark in --ivory-soft (WCAG AA; 0.45 was ~4.3:1). */
 .card-date, .card-tier {
-  font-size: 0.7rem; color: rgba(250,246,241,0.45); margin-bottom: 0.15rem;
+  font-size: 0.7rem; color: var(--ivory-soft); margin-bottom: 0.15rem;
 }
 /* Balance left amount in the rose of .dash-price-val; "Paid" takes the green
    of .dash-price-paid, which comes later in this file. */
@@ -278,13 +294,18 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   width: 100%; max-width: 480px; height: 100vh; overflow-y: auto;
   background: #13121a; border-left: 1px solid rgba(201,149,107,0.2); padding: 1.75rem;
 }
+/* The name keeps its line: when it and the four buttons don't fit side by
+   side (the panel is at most 480px wide), the buttons wrap below it, on the
+   right, instead of squeezing the name to one word per line. */
 .detail-header {
   display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;
+  flex-wrap: wrap; gap: 0.75rem;
 }
 .detail-title {
   font-family: var(--font-display); font-size: 1.6rem; font-weight: 300; color: var(--ivory);
+  flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere;
 }
-.detail-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.detail-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; margin-left: auto; }
 .detail-close {
   background: none; border: 1px solid rgba(201,149,107,0.15); color: rgba(250,246,241,0.4);
   border-radius: 4px; width: 30px; height: 30px; cursor: pointer;
@@ -467,7 +488,7 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 
 .dash-card-price-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .dash-card-prices { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
-.dash-price-lbl { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(250,246,241,0.3); margin-bottom: 0.1rem; }
+.dash-price-lbl { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ivory-soft); margin-bottom: 0.1rem; }
 .dash-price-val { font-family: var(--font-display); font-size: 1rem; color: var(--rose); }
 /* "Paid" as the Balance left (Dashboard card and List row), in the green of
    .dash-badge-completed. */
@@ -489,7 +510,7 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 .dash-attention-list-title {
   display: flex; align-items: baseline; gap: 0.4rem; margin: 0 0 0.5rem;
   font-size: 0.62rem; font-weight: inherit; letter-spacing: 0.08em; text-transform: uppercase;
-  color: rgba(250,246,241,0.4);
+  color: var(--ivory-soft);
 }
 .dash-attention-count { color: var(--ivory); }
 .dash-attention-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
@@ -594,6 +615,16 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
    active-sort color actually wins at rest; :hover still wins over both, as
    intended, since it's more specific still. */
 .list-table th.list-table-th-active { color: var(--rose-light); font-weight: 600; }
+/* The List's headings sort through a button, so Tab reaches them and Enter /
+   Space sort; it wears the heading's own type and colour. */
+/* The button takes the heading's padding, so the whole cell sorts. */
+.list-table th.list-th-sortable { padding: 0; }
+.list-sort-btn {
+  display: block; width: 100%; padding: 0.75rem 1rem; border: 0; background: none; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; text-align: inherit;
+}
+.list-sort-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: -2px; }
+.list-date { white-space: nowrap; }
 .list-row { cursor: pointer; transition: background 0.15s var(--ease); }
 .list-row:hover { background: rgba(201,149,107,0.05); }
 .list-row td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(201,149,107,0.08); color: var(--ivory); }
@@ -611,6 +642,19 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 
 @media (max-width: 768px) {
   .list-view-container { padding: 1rem 1.25rem; }
+  /* Phones, tables in a sideways scroller (the List, Staff): each row on one
+     line, the first column (the client, or the staff name) pinned so you know
+     whose row you're on. The pinned cell takes the page's ground, plus the
+     row's hover tint, so what scrolls under it stays hidden. Tables without
+     the scroller (the editor page's) keep wrapping to fit. */
+  .list-table-wrap .list-table th, .list-table-wrap .list-table td { white-space: nowrap; }
+  .list-table-wrap .list-table th:first-child, .list-table-wrap .list-table td:first-child {
+    position: sticky; left: 0; z-index: 1; background: var(--noir);
+    box-shadow: inset -1px 0 0 rgba(201,149,107,0.15);
+  }
+  .list-table-wrap .list-row:hover td:first-child {
+    background: linear-gradient(rgba(201,149,107,0.05), rgba(201,149,107,0.05)), var(--noir);
+  }
 }
 
 /* Calendar view */
@@ -829,8 +873,11 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   font-size: 1.1rem;
   font-family: var(--font-display);
 }
+/* Small uppercase labels (these, the finance bar's Balance left, Needs
+   attention list titles, card price labels) in --ivory-soft: WCAG AA on
+   dark, per the site's contrast tokens (0.3–0.4 measured ~2.6–3.5:1). */
 .board-counter-label {
-  color: rgba(250,246,241,0.4);
+  color: var(--ivory-soft);
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -858,7 +905,7 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   color: rgba(250,246,241,0.5);
 }
 .board-finance-outstanding-label {
-  color: rgba(250,246,241,0.35);
+  color: var(--ivory-soft);
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;

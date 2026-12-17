@@ -58,6 +58,7 @@ function query(table) {
 export const supabase = {
   auth: {
     getSession: async () => ({ data: { session: { user: { id: '${FAKE_OWNER.id}' } } } }),
+    getUser: async () => ({ data: { user: { id: '${FAKE_OWNER.id}' } }, error: null }),
     signOut: async () => ({ error: null }),
   },
   from: query,

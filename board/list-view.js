@@ -73,18 +73,34 @@ export function renderListView(projects) {
   const headerRow = document.createElement('tr');
   columns.forEach(col => {
     const th = document.createElement('th');
+    th.scope = 'col';
+    th.className = 'list-th-sortable';
     const isActive = sortState.column === col.key;
-    th.textContent = isActive ? `${col.label} ${sortState.direction === 1 ? '▲' : '▼'}` : col.label;
     th.setAttribute('aria-sort', isActive ? (sortState.direction === 1 ? 'ascending' : 'descending') : 'none');
     if (isActive) th.classList.add('list-table-th-active');
-    th.addEventListener('click', () => {
+    // A button, so the heading sorts from the keyboard too; the arrow is
+    // decoration — aria-sort on the heading says the order.
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'list-sort-btn';
+    button.textContent = col.label;
+    if (isActive) {
+      const arrow = document.createElement('span');
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = sortState.direction === 1 ? ' ▲' : ' ▼';
+      button.appendChild(arrow);
+    }
+    button.addEventListener('click', () => {
       if (sortState.column === col.key) {
         sortState = { column: col.key, direction: sortState.direction * -1 };
       } else {
         sortState = { column: col.key, direction: 1 };
       }
       renderListView(lastListProjects);
+      // The table is rebuilt: put focus back on this heading's new button.
+      document.querySelector(`#listTableWrap th:nth-child(${columns.indexOf(col) + 1}) .list-sort-btn`)?.focus();
     });
+    th.appendChild(button);
     headerRow.appendChild(th);
   });
   thead.appendChild(headerRow);
@@ -122,6 +138,7 @@ function renderListRow(project, todayKey) {
   row.appendChild(nameCell);
 
   const dateCell = document.createElement('td');
+  dateCell.className = 'list-date';
   dateCell.textContent = formatDate(deriveWeddingDate(project.sub_events));
   row.appendChild(dateCell);
 
