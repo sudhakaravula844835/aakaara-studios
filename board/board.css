@@ -347,6 +347,18 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 .detail-delete:hover { border-color: #e07a6a; color: #e07a6a; }
 .detail-delete:focus-visible { outline: 2px solid #e07a6a; outline-offset: 2px; }
 .detail-delete:disabled { opacity: 0.5; cursor: wait; }
+/* The panel's summary: label over value, as on a Dashboard card's prices. */
+.detail-summary {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(7rem, 1fr)); gap: 0.85rem 1.25rem;
+  margin: 0 0 2rem; padding: 1rem 1.1rem; background: #111;
+  border: 1px solid rgba(201,149,107,0.1); border-radius: 8px;
+}
+.detail-summary-item { min-width: 0; }
+.detail-summary dt {
+  font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ivory-soft);
+  margin-bottom: 0.2rem;
+}
+.detail-summary dd { margin: 0; font-size: 0.85rem; color: var(--ivory); display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
 .detail-section { margin-bottom: 2rem; }
 .detail-section-title {
   font-size: 0.65rem; letter-spacing: 0.15em; text-transform: uppercase; color: var(--rose);

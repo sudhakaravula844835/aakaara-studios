@@ -6,7 +6,7 @@ import {
 import { showErrorToast, setCurrentProfile } from './board-shared.js';
 import {
   openProjectModal, openDetailPanel, getCurrentDetailProjectId,
-  renderSubEventsTimeline, renderActivityFeed,
+  renderSubEventsTimeline, renderActivityFeed, syncDetailPanel,
 } from './project-modal.js';
 import { renderDashboardView } from './dashboard-view.js';
 import { renderListView } from './list-view.js';
@@ -555,6 +555,7 @@ export async function refreshProjects() {
   renderCounters(currentProjects);
   renderFinancialSummary(currentProjects);
   renderActiveView();
+  syncDetailPanel(currentProjects);
 }
 
 let realtimeChannel = null;

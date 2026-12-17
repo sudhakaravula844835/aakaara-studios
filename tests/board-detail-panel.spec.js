@@ -211,3 +211,49 @@ test.describe('Dialogs from the keyboard', () => {
     await expect(page.locator('#addSubEventBtn')).toBeFocused();
   });
 });
+
+test.describe('Detail panel summary', () => {
+  const summary = page => page.locator('#detailSummary');
+  const row = (page, term) => summary(page).locator('.detail-summary-item', { has: page.locator('dt', { hasText: term }) }).locator('dd');
+
+  test('a confirmed project shows its stage, date, package, due date and money at the top', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').click();
+
+    const date = await page.evaluate(async (key) => (await import('/board/board-utils.js')).formatDate(key), dayKey(20));
+    await expect(row(page, 'Stage')).toHaveText('Confirmed');
+    await expect(row(page, 'Event date')).toHaveText(date);
+    await expect(row(page, 'Package')).toHaveText('Signature');
+    await expect(row(page, 'Delivery')).toContainText('Set due date');
+    await expect(row(page, 'Agreed')).toHaveText('$6,000');
+    await expect(row(page, 'Deposit')).toHaveText('$1,500');
+    await expect(row(page, 'Balance left')).toHaveText('$4,500');
+  });
+
+  test('a quote shows what was quoted, without a balance or due date', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'q').click();
+    await expect(row(page, 'Stage')).toHaveText('Quote sent');
+    await expect(row(page, 'Quoted')).toHaveText('$6,000');
+    await expect(row(page, 'Balance left')).toHaveCount(0);
+    await expect(row(page, 'Delivery')).toHaveCount(0);
+  });
+
+  test('a change made elsewhere while the panel is open shows in it', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').click();
+    await expect(row(page, 'Stage')).toHaveText('Confirmed');
+
+    await page.evaluate(async () => {
+      const project = window.__fakeTables.projects.find(p => p.id === 'a');
+      project.stage = 'shoot_completed';
+      project.client_name = 'Meera & Karthik Rao';
+      await (await import('/board/board.js')).refreshProjects();
+    });
+    await expect(row(page, 'Stage')).toHaveText('Shoot Completed');
+    await expect(page.locator('#detailClientName')).toHaveText('Meera & Karthik Rao');
+  });
+});

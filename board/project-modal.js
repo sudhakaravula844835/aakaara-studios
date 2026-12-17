@@ -1,9 +1,13 @@
 import { supabase } from './supabase-client.js';
 import {
-  validateProjectForm, validateSubEventForm, formatDate,
-  photoSelectionLabel, synthesizeActivityLine,
+  validateProjectForm, validateSubEventForm, formatDate, formatCurrency, deriveWeddingDate,
+  photoSelectionLabel, synthesizeActivityLine, stageLabel,
   STAGE_COLUMNS, PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, stageIndex,
 } from './board-utils.js';
+import { cardMoney, localDateKey } from './attention.js';
+// due-date.js imports openProjectModal from here: the same kind of cycle as
+// board.js's, safe because each side only calls the other from a handler.
+import { fillDueDate } from './due-date.js';
 import { showErrorToast, showSuccessToast, getCurrentProfile } from './board-shared.js';
 import { askToConfirm } from './confirm-stage.js';
 import { trackDialog, untrackDialog } from './dialog-focus.js';
@@ -460,6 +464,7 @@ async function saveProject(form, editId, fields, firstSubEvent) {
   if (editId && currentDetailProject && currentDetailProject.id === editId) {
     currentDetailProject = { ...currentDetailProject, ...changes, ...documentUpdates };
     document.getElementById('detailClientName').textContent = currentDetailProject.client_name;
+    renderDetailSummary(currentDetailProject);
   }
 
   // Don't rely solely on the realtime redraw — if realtime is ever silently
@@ -501,9 +506,50 @@ function showDetailLoading() {
   });
 }
 
+// The panel's first lines: what the card shows, so nobody has to close the
+// panel or open Edit to see where a project stands.
+function renderDetailSummary(project) {
+  const list = document.getElementById('detailSummary');
+  list.replaceChildren();
+  const add = (term, value) => {
+    if (value == null || value === '') return;
+    const item = document.createElement('div');
+    item.className = 'detail-summary-item';
+    const dt = document.createElement('dt');
+    dt.textContent = term;
+    const dd = document.createElement('dd');
+    if (value instanceof Node) dd.appendChild(value);
+    else dd.textContent = value;
+    item.append(dt, dd);
+    list.appendChild(item);
+  };
+  add('Stage', stageLabel(project.stage));
+  add('Event date', formatDate(deriveWeddingDate(project.sub_events)));
+  add('Package', project.package_tier);
+  const due = document.createElement('span');
+  due.className = 'due-line';
+  if (fillDueDate(due, project, localDateKey(new Date()))) add('Delivery', due);
+  cardMoney(project).forEach(({ label, amount, paid }) => {
+    add(label, paid ? 'Paid' : amount != null ? formatCurrency(amount) : '—');
+  });
+}
+
+// After the board reloads its projects: the open panel takes the fresh copy
+// of its project, so a change made elsewhere (a stage moved on the Kanban,
+// another person's edit) shows in it, and Edit opens with current values.
+export function syncDetailPanel(projects) {
+  if (!currentDetailProject) return;
+  const fresh = projects.find(project => project.id === currentDetailProject.id);
+  if (!fresh) return;
+  currentDetailProject = fresh;
+  document.getElementById('detailClientName').textContent = fresh.client_name;
+  renderDetailSummary(fresh);
+}
+
 export async function openDetailPanel(project) {
   currentDetailProject = project;
   document.getElementById('detailClientName').textContent = project.client_name;
+  renderDetailSummary(project);
   showDetailLoading();
   const backdrop = document.getElementById('detailBackdrop');
   backdrop.classList.add('open');
