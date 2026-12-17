@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   STAGE_COLUMNS, stageIndex, stageLabel, progressSegments,
-  deriveWeddingDate, formatDate, compareProjectsByDate,
+  deriveWeddingDate, formatDate, formatCurrency, compareProjectsByDate,
   validateProjectForm, validateSubEventForm, photoSelectionLabel, synthesizeActivityLine,
   flattenSubEventsByMonth, compareProjectsByField,
 } from '../board-utils.js';
@@ -43,6 +43,14 @@ describe('deriveWeddingDate', () => {
 describe('formatDate', () => {
   it('returns "Date TBD" for null', () => expect(formatDate(null)).toBe('Date TBD'));
   it('formats a real date', () => expect(formatDate('2026-09-12')).toBe('Sep 12, 2026'));
+});
+
+describe('formatCurrency', () => {
+  it('shows whole dollars with thousands separators', () => {
+    expect(formatCurrency(12500)).toBe('$12,500');
+    expect(formatCurrency(0)).toBe('$0');
+    expect(formatCurrency(4199.6)).toBe('$4,200');
+  });
 });
 
 describe('compareProjectsByDate', () => {

@@ -121,6 +121,8 @@ test.describe('Board desktop click-through', () => {
 
       const targetColumn = page.locator('.board-column-cards[data-stage="shoot_completed"]');
       await card.dragTo(targetColumn);
+      // A stage change asks first (confirm-stage.js); go ahead.
+      await page.locator('#confirmStageOk').click();
 
       // handleDrop's own success path relies on the realtime redraw (or its
       // 3s safety-net refresh) to actually move the card in the DOM -- assert

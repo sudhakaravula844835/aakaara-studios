@@ -7,10 +7,14 @@ body {
 }
 
 /* Header */
+/* Wraps at every width: between phone and desktop (≈769–1100px) the view
+   buttons, + New Project and Log Out drop below the title instead of being
+   squeezed or pushed off the right edge. */
 .board-header {
   padding: 1.5rem 2rem;
   border-bottom: 1px solid rgba(201,149,107,0.1);
   display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 1rem 1.5rem;
 }
 .board-header h1 {
   font-family: var(--font-display); font-weight: 300; font-size: 1.4rem;
@@ -19,8 +23,9 @@ body {
 .board-header .brand {
   font-size: 0.6rem; letter-spacing: 0.3em; text-transform: uppercase; color: var(--rose);
 }
-.board-header-actions { display: flex; gap: 0.75rem; }
+.board-header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .board-add-btn, .board-logout-btn {
+  white-space: nowrap;
   padding: 0.5rem 1rem; border-radius: 6px; font-family: var(--font-body);
   font-size: 0.7rem; letter-spacing: 0.08em; cursor: pointer; transition: background 0.2s var(--ease);
 }
@@ -81,6 +86,24 @@ body {
   outline: none; transition: border-color 0.15s var(--ease); width: 100%; box-sizing: border-box;
 }
 .form-input:focus { border-color: rgba(201,149,107,0.45); background: rgba(0,0,0,0.3); }
+/* styles.css colours every `.form-group input/select/textarea` cream with dark
+   text for the site's light contact section, and that rule outranks
+   .form-input above — so the board's form and login fields came out pale.
+   Restate .form-input's colours with .form-group's weight; size, padding and
+   the focus ring stay the site's. Placeholder in --ivory-soft, as the site's
+   own placeholder keeps ~0.62 of its text colour. */
+.form-group .form-input { background: rgba(0,0,0,0.3); border-color: rgba(201,149,107,0.15); color: var(--ivory); }
+.form-group .form-input:focus { background: rgba(0,0,0,0.3); border-color: rgba(201,149,107,0.45); }
+.form-group .form-input::placeholder { color: var(--ivory-soft); }
+/* Dropdowns open dark instead of on the system's white list: the form's
+   selects here and the List / Staff tables' .list-stage-select (the Sort by
+   menu, .order-sort-select, sets its own color-scheme). Options get the
+   modal surface only in single-choice dropdowns, so the Editors multi-select
+   keeps the browser's highlight on chosen names. */
+select.form-input, .list-stage-select { color-scheme: dark; }
+select.form-input:not([multiple]) option, .list-stage-select option, .order-sort-select option {
+  background-color: #13121a; color: var(--ivory);
+}
 .form-error { color: #e07070; font-size: 0.7rem; min-height: 1rem; }
 .form-file-status { font-size: 0.72rem; color: rgba(250,246,241,0.4); margin-top: 0.35rem; }
 .form-file-status a { color: var(--rose); margin-left: 0.5rem; }
@@ -108,9 +131,29 @@ body {
   border-radius: 8px; display: flex; flex-direction: column; max-height: calc(100vh - 8rem);
 }
 .board-column-header {
+  display: flex; align-items: baseline; gap: 0.4rem;
   padding: 0.85rem 1rem; font-size: 0.65rem; letter-spacing: 0.12em; text-transform: uppercase;
   color: var(--rose); border-bottom: 1px solid rgba(201,149,107,0.08);
 }
+/* Count after the stage name, as .dash-attention-count. */
+.board-column-count { color: var(--ivory); }
+/* Completed and Declined: the header is a button that folds the column into
+   a narrow strip (name and count read downwards). Focus ring as the board's
+   other buttons, drawn inside the column's border. */
+.board-column-toggle {
+  width: 100%; background: none; border: none; border-bottom: 1px solid rgba(201,149,107,0.08);
+  font-family: var(--font-body); font-weight: inherit; text-align: left; cursor: pointer;
+  border-radius: 8px 8px 0 0; transition: color 0.15s var(--ease);
+}
+.board-column-toggle:hover { color: var(--rose-light); }
+.board-column-toggle:focus-visible { outline: 2px solid var(--rose); outline-offset: -2px; }
+.board-column-chevron { margin-inline-start: auto; font-size: 0.9rem; line-height: 1; }
+.board-column.is-folded { flex: 0 0 auto; }
+.board-column.is-folded .board-column-cards { display: none; }
+.board-column.is-folded .board-column-toggle {
+  writing-mode: vertical-rl; border-bottom: none; border-radius: 8px; padding: 1rem 0.85rem;
+}
+.board-column.is-folded .board-column-chevron { text-orientation: upright; }
 .board-column-cards {
   padding: 0.75rem; display: flex; flex-direction: column; gap: 0.6rem; overflow-y: auto;
 }
@@ -124,13 +167,18 @@ body {
   padding: 0.75rem; cursor: grab; transition: border-color 0.15s var(--ease), opacity 0.2s var(--ease);
 }
 .project-card:hover { border-color: rgba(201,149,107,0.3); }
+.project-card:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
 .project-card.card-pending { opacity: 0.45; pointer-events: none; }
 .card-client-name {
   font-family: var(--font-display); font-size: 1rem; color: var(--ivory); margin-bottom: 0.25rem;
 }
+/* Secondary text on dark in --ivory-soft (WCAG AA; 0.45 was ~4.3:1). */
 .card-date, .card-tier {
-  font-size: 0.7rem; color: rgba(250,246,241,0.45); margin-bottom: 0.15rem;
+  font-size: 0.7rem; color: var(--ivory-soft); margin-bottom: 0.15rem;
 }
+/* Balance left amount in the rose of .dash-price-val; "Paid" takes the green
+   of .dash-price-paid, which comes later in this file. */
+.card-balance-val { color: var(--rose); }
 .card-substatus {
   display: inline-block; margin-top: 0.3rem; font-size: 0.6rem; letter-spacing: 0.06em;
   text-transform: uppercase; padding: 0.15rem 0.45rem; border-radius: 4px;
@@ -227,6 +275,9 @@ body {
   font-size: 0.75rem; letter-spacing: 0.06em; cursor: pointer; transition: background 0.15s var(--ease);
 }
 .btn-modal-save:hover { background: rgba(201,149,107,0.22); }
+/* The stage-change confirm box's one line, in the size and colour of
+   .form-group.form-checkbox label. */
+.confirm-stage-text { margin: 0 0 1.25rem; font-size: 0.8rem; line-height: 1.5; color: rgba(250,246,241,0.7); }
 
 @media (max-width: 768px) {
   .modal-grid { grid-template-columns: 1fr; }
@@ -243,13 +294,18 @@ body {
   width: 100%; max-width: 480px; height: 100vh; overflow-y: auto;
   background: #13121a; border-left: 1px solid rgba(201,149,107,0.2); padding: 1.75rem;
 }
+/* The name keeps its line: when it and the four buttons don't fit side by
+   side (the panel is at most 480px wide), the buttons wrap below it, on the
+   right, instead of squeezing the name to one word per line. */
 .detail-header {
   display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem;
+  flex-wrap: wrap; gap: 0.75rem;
 }
 .detail-title {
   font-family: var(--font-display); font-size: 1.6rem; font-weight: 300; color: var(--ivory);
+  flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere;
 }
-.detail-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+.detail-header-actions { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; margin-left: auto; }
 .detail-close {
   background: none; border: 1px solid rgba(201,149,107,0.15); color: rgba(250,246,241,0.4);
   border-radius: 4px; width: 30px; height: 30px; cursor: pointer;
@@ -431,13 +487,86 @@ body {
 .dash-card-divider { border: none; border-top: 1px solid rgba(201,149,107,0.08); margin: 0.7rem 0; }
 
 .dash-card-price-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
-.dash-card-prices { display: flex; gap: 1rem; }
-.dash-price-lbl { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: rgba(250,246,241,0.3); margin-bottom: 0.1rem; }
+.dash-card-prices { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
+.dash-price-lbl { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ivory-soft); margin-bottom: 0.1rem; }
 .dash-price-val { font-family: var(--font-display); font-size: 1rem; color: var(--rose); }
+/* "Paid" as the Balance left (Dashboard card and List row), in the green of
+   .dash-badge-completed. */
+.dash-price-paid { color: #a8b8a0; }
 
-.dash-balance-badge { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 0.2rem 0.5rem; border-radius: 4px; white-space: nowrap; }
-.dash-balance-paid { background: rgba(168,184,160,0.12); color: #a8b8a0; }
-.dash-balance-due { background: rgba(224,164,88,0.12); color: #e0a458; }
+/* Needs attention — three short lists above the dashboard cards. Panel as
+   .dash-card, heading as .detail-section-title, list titles as
+   .board-counter-label, empty line as .feed-empty. No `display` on the
+   section itself, so its `hidden` attribute still hides it before the first
+   load. */
+.dash-attention {
+  background: #111; border: 1px solid rgba(201,149,107,0.1); border-radius: 8px; padding: 1.1rem;
+}
+.dash-attention-title {
+  font-size: 0.65rem; font-weight: inherit; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--rose); margin: 0 0 1rem;
+}
+.dash-attention-lists { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.dash-attention-list-title {
+  display: flex; align-items: baseline; gap: 0.4rem; margin: 0 0 0.5rem;
+  font-size: 0.62rem; font-weight: inherit; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--ivory-soft);
+}
+.dash-attention-count { color: var(--ivory); }
+.dash-attention-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.4rem; }
+.dash-attention-row {
+  display: flex; flex-direction: column; gap: 0.25rem; width: 100%; text-align: left;
+  background: none; border: 1px solid rgba(201,149,107,0.08); border-radius: 6px;
+  padding: 0.55rem 0.75rem; color: var(--ivory); font-family: var(--font-body);
+  cursor: pointer; transition: border-color 0.2s var(--ease);
+}
+.dash-attention-row:hover { border-color: rgba(201,149,107,0.2); }
+.dash-attention-row:focus-visible { outline: 2px solid var(--rose); outline-offset: 1px; }
+/* Wraps so a long stage badge drops under the name in narrow columns
+   (tablet widths) instead of breaking the couple's name. */
+.dash-attention-row-top { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 0.25rem 0.5rem; }
+.dash-attention-name { font-family: var(--font-display); font-size: 1rem; font-weight: 300; line-height: 1.2; }
+.dash-attention-meta { color: rgba(250,246,241,0.55); font-size: 0.75rem; line-height: 1.4; }
+.dash-attention-empty { color: rgba(250,246,241,0.25); font-size: 0.8rem; padding: 0.5rem 0; margin: 0; }
+.dash-attention-error { color: #e07070; }
+.dash-attention-more {
+  background: none; border: none; padding: 0; margin-top: 0.5rem;
+  color: var(--rose); font-size: 0.75rem; font-family: var(--font-body); cursor: pointer;
+}
+.dash-attention-more:hover { text-decoration: underline; }
+.dash-attention-more:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+
+/* Delivery due line — Dashboard cards, Kanban cards, List rows. Badges keep
+   the .dash-card-badge shape: Late in the red of .staff-status-inactive, Due
+   soon in the amber of .dash-badge-booked. The "Set due date" link takes its
+   size from the line it sits in, like .dash-attention-more's rose link. */
+.due-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem 0.4rem; }
+.dash-badge-late { background: rgba(224,112,112,0.12); color: #e07070; }
+.dash-badge-soon { background: rgba(224,164,88,0.12); color: #e0a458; }
+.due-set-link {
+  background: none; border: none; padding: 0; font: inherit; color: var(--rose); cursor: pointer;
+}
+.due-set-link:hover { text-decoration: underline; }
+.due-set-link:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+/* Never break a due date or the link mid-phrase; on phones the List table
+   scrolls sideways instead. */
+.due-date-text, .due-set-link { white-space: nowrap; }
+
+/* "Sort by" menu and "Show completed & declined" — Dashboard and List
+   toolbars. The select takes the search box's surface (.dash-search-wrap)
+   and the form fields' focus border (.form-input:focus); the labels copy
+   .comment-internal-toggle. color-scheme keeps its open list dark. */
+.order-controls { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.order-sort, .order-closed-toggle {
+  display: flex; align-items: center; gap: 0.4rem; font-size: 0.7rem; color: rgba(250,246,241,0.5);
+}
+.order-closed-toggle { cursor: pointer; }
+.order-sort-select {
+  background: #111; border: 1px solid rgba(201,149,107,0.1); border-radius: 6px;
+  padding: 0.5rem 0.85rem; color: var(--ivory); font-family: var(--font-body); font-size: 0.8rem;
+  cursor: pointer; outline: none; color-scheme: dark; transition: border-color 0.15s var(--ease);
+}
+.order-sort-select:focus { border-color: rgba(201,149,107,0.45); }
 
 @media (max-width: 1024px) {
   .dash-cards { grid-template-columns: repeat(2, 1fr); }
@@ -445,6 +574,7 @@ body {
 @media (max-width: 768px) {
   .dashboard-view-container { padding: 1rem 1.25rem; }
   .dash-cards { grid-template-columns: 1fr; }
+  .dash-attention-lists { grid-template-columns: 1fr; }
   .dash-toolbar { flex-direction: column; align-items: stretch; }
   .dash-search-wrap { min-width: unset; }
   /* iOS Safari zooms the viewport on focus when an input's font-size is
@@ -461,14 +591,19 @@ body {
 @media (max-width: 768px) {
   .form-input,
   .comment-input,
-  .list-stage-select {
+  .list-stage-select,
+  .order-sort-select {
     font-size: 16px;
   }
 }
 
 /* List view */
-.list-view-container { display: none; padding: 1.5rem 2rem; overflow-x: auto; }
+.list-view-container { display: none; padding: 1.5rem 2rem; }
 .list-view-container.view-active { display: block; }
+/* Only the table scrolls sideways on narrow screens; the toolbar above it
+   stays put. Gap below the toolbar = the Dashboard's toolbar-to-cards gap. */
+.list-table-wrap { overflow-x: auto; }
+.list-toolbar { margin-bottom: 1.25rem; }
 .list-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
 .list-table th {
   text-align: left; padding: 0.75rem 1rem; font-size: 0.62rem; letter-spacing: 0.1em;
@@ -480,6 +615,16 @@ body {
    active-sort color actually wins at rest; :hover still wins over both, as
    intended, since it's more specific still. */
 .list-table th.list-table-th-active { color: var(--rose-light); font-weight: 600; }
+/* The List's headings sort through a button, so Tab reaches them and Enter /
+   Space sort; it wears the heading's own type and colour. */
+/* The button takes the heading's padding, so the whole cell sorts. */
+.list-table th.list-th-sortable { padding: 0; }
+.list-sort-btn {
+  display: block; width: 100%; padding: 0.75rem 1rem; border: 0; background: none; cursor: pointer;
+  font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; text-align: inherit;
+}
+.list-sort-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: -2px; }
+.list-date { white-space: nowrap; }
 .list-row { cursor: pointer; transition: background 0.15s var(--ease); }
 .list-row:hover { background: rgba(201,149,107,0.05); }
 .list-row td { padding: 0.75rem 1rem; border-bottom: 1px solid rgba(201,149,107,0.08); color: var(--ivory); }
@@ -497,6 +642,19 @@ body {
 
 @media (max-width: 768px) {
   .list-view-container { padding: 1rem 1.25rem; }
+  /* Phones, tables in a sideways scroller (the List, Staff): each row on one
+     line, the first column (the client, or the staff name) pinned so you know
+     whose row you're on. The pinned cell takes the page's ground, plus the
+     row's hover tint, so what scrolls under it stays hidden. Tables without
+     the scroller (the editor page's) keep wrapping to fit. */
+  .list-table-wrap .list-table th, .list-table-wrap .list-table td { white-space: nowrap; }
+  .list-table-wrap .list-table th:first-child, .list-table-wrap .list-table td:first-child {
+    position: sticky; left: 0; z-index: 1; background: var(--noir);
+    box-shadow: inset -1px 0 0 rgba(201,149,107,0.15);
+  }
+  .list-table-wrap .list-row:hover td:first-child {
+    background: linear-gradient(rgba(201,149,107,0.05), rgba(201,149,107,0.05)), var(--noir);
+  }
 }
 
 /* Calendar view */
@@ -511,7 +669,8 @@ body {
 }
 .calendar-header button:hover { background: rgba(201,149,107,0.1); }
 #calendarMonthYear { font-family: var(--font-display); font-size: 1.1rem; }
-.calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 5px; }
+/* minmax(0, 1fr) keeps the seven columns equal however long a name is. */
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-bottom: 5px; }
 .calendar-weekday {
   text-align: center; font-size: 0.6rem; text-transform: uppercase; color: rgba(250,246,241,0.3);
   padding: 0.4rem 0;
@@ -521,11 +680,27 @@ body {
   display: flex; flex-direction: column; gap: 3px;
 }
 .calendar-day-number { font-size: 0.7rem; color: rgba(250,246,241,0.35); }
-.calendar-marker {
-  position: relative; background: rgba(201,149,107,0.15); border: 1px solid rgba(201,149,107,0.35);
-  border-radius: 3px; height: 6px; cursor: pointer;
+/* Today: the date in a filled rose circle with dark text (rose fill as
+   .timeline-dot-complete; gold takes --noir text). */
+.calendar-day.is-today { border-color: rgba(201,149,107,0.35); }
+.calendar-day.is-today .calendar-day-number {
+  align-self: flex-start; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 1.4rem; height: 1.4rem; border-radius: 50%;
+  background: var(--rose); color: var(--noir); font-weight: 500;
 }
-.calendar-marker:hover { background: rgba(201,149,107,0.3); }
+/* One bar per event: "Couple · Event", cut with … when the day is narrow.
+   Confirmed work is filled in the Confirmed badge's amber
+   (.dash-badge-booked); open quotes are outlined dashed in the quote colours
+   (.dash-card.stage-quote, .dash-badge-quote). */
+.calendar-marker {
+  position: relative; border-radius: 3px; padding: 0.15rem 0.35rem; cursor: pointer;
+  font-size: 0.65rem; line-height: 1.4; transition: background 0.15s var(--ease);
+}
+.calendar-marker-text { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-marker-confirmed { background: rgba(224,164,88,0.15); border: 1px solid rgba(224,164,88,0.35); color: #e0a458; }
+.calendar-marker-confirmed:hover { background: rgba(224,164,88,0.28); }
+.calendar-marker-quote { background: none; border: 1px dashed #c99769; color: #e7bc94; }
+.calendar-marker-quote:hover { background: rgba(201,151,105,0.12); }
 .calendar-marker .tooltip {
   display: none; position: absolute; bottom: 130%; left: 0; background: var(--umber);
   padding: 0.5rem 0.8rem; border-radius: 4px; font-size: 0.72rem; white-space: nowrap;
@@ -537,7 +712,9 @@ body {
 
 @media (max-width: 768px) {
   .calendar-view-container { padding: 1rem 1.25rem; }
-  .calendar-day { min-height: 50px; }
+  /* Narrow days: tighter bars so a few letters of the name still show. */
+  .calendar-day { min-height: 50px; padding: 0.25rem; }
+  .calendar-marker { padding: 0.1rem 0.2rem; font-size: 0.6rem; }
 }
 
 /* Owner-only visibility -- hidden by default; board.js reveals it only
@@ -696,8 +873,11 @@ body {
   font-size: 1.1rem;
   font-family: var(--font-display);
 }
+/* Small uppercase labels (these, the finance bar's Balance left, Needs
+   attention list titles, card price labels) in --ivory-soft: WCAG AA on
+   dark, per the site's contrast tokens (0.3–0.4 measured ~2.6–3.5:1). */
 .board-counter-label {
-  color: rgba(250,246,241,0.4);
+  color: var(--ivory-soft);
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -725,7 +905,7 @@ body {
   color: rgba(250,246,241,0.5);
 }
 .board-finance-outstanding-label {
-  color: rgba(250,246,241,0.35);
+  color: var(--ivory-soft);
   font-size: 0.62rem;
   letter-spacing: 0.08em;
   text-transform: uppercase;

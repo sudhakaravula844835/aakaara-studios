@@ -61,17 +61,21 @@ for(const width of [390,1440])test(`dashboard quote confirmation at ${width}px`,
  await page.goto('/board/index.html');
  await expect(page.locator('.dash-card')).toContainText('Quote sent');
  await page.getByRole('button', {name:'Mark as declined', exact:true}).click();
- await expect(page.locator('#fProjectStage')).toHaveValue('declined');
- await page.locator('#projectForm').evaluate(f=>f.requestSubmit());
- await expect(page.locator('.dash-card')).toContainText('Declined');
- expect(await page.evaluate(()=>window.updates[0].confirmed_price)).toBeNull();
+ // Declining asks first, then saves the stage alone -- no agreed price set.
+ await expect(page.getByRole('alertdialog')).toContainText('Move Quote Client from Quote sent to Declined?');
+ await page.locator('#confirmStageOk').click();
+ // Declined projects leave the default Dashboard (shown again by the switch
+ // or the Declined filter below).
+ await expect(page.locator('.dash-card')).toHaveCount(0);
+ await expect(page.locator('.dash-empty')).toContainText('Show completed & declined');
+ expect(await page.evaluate(()=>window.updates[0])).toEqual({stage:'declined'});
  await page.getByRole('button', {name:'Declined', exact:true}).click();
  await expect(page.locator('.dash-card')).toHaveCount(1);
  await page.screenshot({path:`/tmp/declined-quote-${width}.png`});
+ // Reopening undoes a decline, so it saves straight away.
  await page.getByRole('button', {name:'Reopen quote', exact:true}).click();
- await expect(page.locator('#fProjectStage')).toHaveValue('quote_sent');
- await page.locator('#projectForm').evaluate(f=>f.requestSubmit());
  await expect(page.locator('.dash-card')).toHaveCount(0);
+ expect(await page.evaluate(()=>window.updates[1])).toEqual({stage:'quote_sent'});
  await page.getByRole('button', {name:'All', exact:true}).click();
  await expect(page.locator('.dash-card')).toContainText('Quote sent');
  await page.evaluate(()=>window.updates=[]);

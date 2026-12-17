@@ -162,6 +162,8 @@ test.describe('Board mobile QA', () => {
           await expect(row).toBeVisible();
           const select = row.locator('.list-stage-select');
           await select.selectOption('shoot_completed');
+          // A stage change asks first (confirm-stage.js); go ahead.
+          await page.locator('#confirmStageOk').tap();
 
           await expect.poll(async () => {
             const { data } = await adminClient.from('projects').select('stage').eq('id', project.id).single();

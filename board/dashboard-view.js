@@ -1,21 +1,36 @@
 import {
-  PROJECT_STAGES, isUnconfirmedStage, stageLabel, formatDate, deriveWeddingDate, compareProjectsByDate,
+  PROJECT_STAGES, isUnconfirmedStage, stageLabel, formatDate, formatCurrency, deriveWeddingDate,
 } from './board-utils.js';
 // Same board.js <-> project-modal.js import cycle documented in
 // list-view.js and project-modal.js — safe here because openDetailPanel is
 // only invoked from inside a card click/keydown handler, never at
 // module-eval time.
-import { openDetailPanel, openProjectModal } from './project-modal.js';
+import { openDetailPanel } from './project-modal.js';
+// board.js imports this module too (the same cycle as list-view.js's);
+// refreshProjects is only called from a click handler.
+import { refreshProjects } from './board.js';
+import { supabase } from './supabase-client.js';
+import { showErrorToast } from './board-shared.js';
+import { confirmStageChange } from './confirm-stage.js';
+import {
+  SHOOT_WINDOW_DAYS, STALLED_AFTER_DAYS, localDateKey, relativeDayLabel,
+  upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects, cardMoney,
+} from './attention.js';
+import { fillDueDate } from './due-date.js';
+import {
+  orderState, mountOrderControls, isShownClosedOrOpen, HIDDEN_CLOSED_MESSAGE,
+} from './order-controls.js';
 
 // Quotes and confirmed projects share the same searchable dashboard.
 let searchTerm = '';
 let activeFilter = 'all';
 let lastProjects = [];
+let lastStageEntries = null;
 let searchWired = false;
 
-function formatCurrency(amount) {
-  return `$${Math.round(amount).toLocaleString('en-US')}`;
-}
+// "Needs attention" lists stay short; the rest opens with "Show N more".
+const ATTENTION_ROW_LIMIT = 5;
+const expandedAttentionLists = new Set();
 
 // Status badges distinguish open quotes, closed quotes, and production.
 function stageGroup(stage) {
@@ -90,10 +105,35 @@ function priceCell(label, value) {
   return cell;
 }
 
-function renderCard(project) {
+// Same write and message as the List's stage dropdown. PostgREST reports
+// "0 rows matched" as success, so an empty reply counts as a failure.
+async function saveStage(project, stage) {
+  const { data, error } = await supabase.from('projects').update({ stage }).eq('id', project.id).select('id');
+  if (error || !data || data.length === 0) {
+    showErrorToast('Could not update stage — please try again.');
+    return false;
+  }
+  return true;
+}
+
+// The redraw after a decline or reopen replaces the card that had focus. Put
+// keyboard focus back near it: the same card's button if it is still shown,
+// otherwise the card now in its place. Leaves focus alone if it has already
+// moved somewhere else.
+function refocusAfterStageSave(projectId, place) {
+  const active = document.activeElement;
+  if (active && active !== document.body && active.isConnected) return;
+  const cards = [...document.querySelectorAll('#dashCards .dash-card')];
+  const same = cards.find(c => c.dataset.id === projectId);
+  const target = same ? same.querySelector('.dash-quote-action') : cards[Math.min(place, cards.length - 1)];
+  target?.focus();
+}
+
+function renderCard(project, todayKey) {
   const group = stageGroup(project.stage);
   const card = document.createElement('div');
   card.className = `dash-card stage-${group}`;
+  card.dataset.id = project.id;
   card.setAttribute('role', 'listitem');
   card.tabIndex = 0;
   card.addEventListener('click', () => openDetailPanel(project));
@@ -118,24 +158,32 @@ function renderCard(project) {
   addField(card, '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>', dated?.venue);
   addField(card, '<path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>', project.package_tier);
 
+  // Delivery due: same icon row as the fields above, holding a badge or link.
+  const dueLine = document.createElement('span');
+  dueLine.className = 'due-line';
+  if (fillDueDate(dueLine, project, todayKey)) {
+    const dueRow = document.createElement('div');
+    dueRow.className = 'dash-card-field';
+    dueRow.innerHTML = '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>';
+    dueRow.appendChild(dueLine);
+    card.appendChild(dueRow);
+  }
+
   const divider = document.createElement('hr');
   divider.className = 'dash-card-divider';
   card.appendChild(divider);
 
+  // Quotes: Quoted. Confirmed work: Agreed, Deposit and Balance left.
   const priceRow = document.createElement('div');
   priceRow.className = 'dash-card-price-row';
   const prices = document.createElement('div');
   prices.className = 'dash-card-prices';
-  prices.appendChild(priceCell('Quoted', project.quoted_price != null ? formatCurrency(project.quoted_price) : '—'));
-  prices.appendChild(priceCell('Agreed', project.confirmed_price != null ? formatCurrency(project.confirmed_price) : '—'));
+  cardMoney(project).forEach(({ label, amount, paid }) => {
+    const cell = priceCell(label, paid ? 'Paid' : amount != null ? formatCurrency(amount) : '—');
+    if (paid) cell.querySelector('.dash-price-val').classList.add('dash-price-paid');
+    prices.appendChild(cell);
+  });
   priceRow.appendChild(prices);
-
-  if (!isUnconfirmedStage(project.stage) && project.confirmed_price) {
-    const balanceBadge = document.createElement('span');
-    balanceBadge.className = `dash-balance-badge ${project.balance_paid ? 'dash-balance-paid' : 'dash-balance-due'}`;
-    balanceBadge.textContent = project.balance_paid ? 'Balance Paid' : 'Balance Due';
-    priceRow.appendChild(balanceBadge);
-  }
   card.appendChild(priceRow);
 
   if (isUnconfirmedStage(project.stage)) {
@@ -143,13 +191,19 @@ function renderCard(project) {
     action.type = 'button';
     action.className = 'btn btn-secondary dash-quote-action';
     action.textContent = project.stage === 'declined' ? 'Reopen quote' : 'Mark as declined';
+    // Declining asks first; reopening undoes a decline, so it doesn't. Both
+    // save the stage alone, as the List's stage dropdown does.
     action.addEventListener('click', async event => {
       event.stopPropagation();
-      await openProjectModal(project);
-      const stageSelect = document.getElementById('fProjectStage');
-      if (!stageSelect) return;
-      stageSelect.value = project.stage === 'declined' ? 'quote_sent' : 'declined';
-      stageSelect.focus();
+      const newStage = project.stage === 'declined' ? 'quote_sent' : 'declined';
+      if (newStage === 'declined' && !(await confirmStageChange(project, newStage))) return;
+      const place = [...document.querySelectorAll('#dashCards .dash-card')].indexOf(card);
+      action.disabled = true;
+      const saved = await saveStage(project, newStage);
+      action.disabled = false;
+      if (!saved) return;
+      await refreshProjects();
+      refocusAfterStageSave(project.id, place);
     });
     card.appendChild(action);
   }
@@ -161,17 +215,140 @@ function renderCardsGrid() {
   if (!container) return;
   container.innerHTML = '';
 
-  const filtered = lastProjects.filter(matchesFilter).filter(matchesSearch).sort(compareProjectsByDate);
+  const matching = lastProjects.filter(matchesFilter).filter(matchesSearch);
+  const shown = matching.filter(p => isShownClosedOrOpen(p, activeFilter));
+  const todayKey = localDateKey(new Date());
 
-  if (!filtered.length) {
+  if (!shown.length) {
     const empty = document.createElement('div');
     empty.className = 'dash-empty';
-    empty.textContent = lastProjects.length ? 'No projects match your search.' : 'No projects yet.';
+    if (!lastProjects.length) empty.textContent = 'No projects yet.';
+    else if (matching.length) empty.textContent = HIDDEN_CLOSED_MESSAGE;
+    else empty.textContent = 'No projects match your search.';
     container.appendChild(empty);
     return;
   }
 
-  filtered.forEach(p => container.appendChild(renderCard(p)));
+  sortProjects(shown, orderState().sort, todayKey).forEach(p => container.appendChild(renderCard(p, todayKey)));
+}
+
+function attentionRow(project, metaText) {
+  const item = document.createElement('li');
+  const row = document.createElement('button');
+  row.type = 'button';
+  row.className = 'dash-attention-row';
+  row.addEventListener('click', () => openDetailPanel(project));
+
+  const top = document.createElement('span');
+  top.className = 'dash-attention-row-top';
+  const name = document.createElement('span');
+  name.className = 'dash-attention-name';
+  name.textContent = project.client_name;
+  const badge = document.createElement('span');
+  badge.className = `dash-card-badge dash-badge-${stageGroup(project.stage)}`;
+  badge.textContent = stageLabel(project.stage);
+  top.appendChild(name);
+  top.appendChild(badge);
+  row.appendChild(top);
+
+  const meta = document.createElement('span');
+  meta.className = 'dash-attention-meta';
+  meta.textContent = metaText;
+  row.appendChild(meta);
+
+  item.appendChild(row);
+  return item;
+}
+
+function attentionList({ key, title, rows, emptyText, errorText }) {
+  const list = document.createElement('div');
+  list.className = 'dash-attention-list';
+
+  const heading = document.createElement('h3');
+  heading.className = 'dash-attention-list-title';
+  heading.textContent = title;
+  if (rows.length) {
+    const count = document.createElement('span');
+    count.className = 'dash-attention-count';
+    count.textContent = String(rows.length);
+    heading.appendChild(count);
+  }
+  list.appendChild(heading);
+
+  if (errorText || !rows.length) {
+    const line = document.createElement('p');
+    line.className = errorText ? 'dash-attention-empty dash-attention-error' : 'dash-attention-empty';
+    line.textContent = errorText || emptyText;
+    list.appendChild(line);
+    return list;
+  }
+
+  const expanded = expandedAttentionLists.has(key);
+  const ul = document.createElement('ul');
+  ul.className = 'dash-attention-rows';
+  (expanded ? rows : rows.slice(0, ATTENTION_ROW_LIMIT))
+    .forEach(({ project, meta }) => ul.appendChild(attentionRow(project, meta)));
+  list.appendChild(ul);
+
+  if (rows.length > ATTENTION_ROW_LIMIT) {
+    const more = document.createElement('button');
+    more.type = 'button';
+    more.className = 'dash-attention-more';
+    more.dataset.list = key;
+    more.setAttribute('aria-expanded', String(expanded));
+    more.textContent = expanded ? 'Show fewer' : `Show ${rows.length - ATTENTION_ROW_LIMIT} more`;
+    more.addEventListener('click', () => {
+      if (expanded) expandedAttentionLists.delete(key);
+      else expandedAttentionLists.add(key);
+      renderAttention();
+      // The list is rebuilt, so put focus back on its toggle.
+      document.querySelector(`.dash-attention-more[data-list="${key}"]`)?.focus();
+    });
+    list.appendChild(more);
+  }
+  return list;
+}
+
+// Built from every project, whatever the search box or filter pills say.
+function renderAttention() {
+  const section = document.getElementById('dashAttention');
+  const lists = document.getElementById('dashAttentionLists');
+  if (!section || !lists) return;
+  // Switching views before the first load would otherwise show "All clear"
+  // over data that simply hasn't arrived.
+  if (lastStageEntries === undefined) {
+    section.hidden = true;
+    return;
+  }
+
+  const now = new Date();
+  const shoots = upcomingShoots(lastProjects, localDateKey(now)).map(({ project, subEvent, date, daysAway }) => ({
+    project, meta: `${subEvent.name} · ${formatDate(date)} · ${relativeDayLabel(daysAway)}`,
+  }));
+  const noDeposit = confirmedWithoutDeposit(lastProjects).map(({ project, date }) => ({
+    project, meta: formatDate(date),
+  }));
+  const stalled = lastStageEntries
+    ? stalledInStage(lastProjects, lastStageEntries, now).map(({ project, days, date }) => ({
+      // "Event" so the date isn't read as the day it entered the stage.
+      project, meta: `${days} days in stage · ${date ? `Event ${formatDate(date)}` : formatDate(date)}`,
+    }))
+    : [];
+
+  lists.replaceChildren(
+    attentionList({
+      key: 'shoots', title: `Shoots in the next ${SHOOT_WINDOW_DAYS} days`, rows: shoots,
+      emptyText: `No shoots in the next ${SHOOT_WINDOW_DAYS} days`,
+    }),
+    attentionList({
+      key: 'deposit', title: 'Confirmed, no deposit', rows: noDeposit, emptyText: 'All clear',
+    }),
+    attentionList({
+      key: 'stalled', title: `Over ${STALLED_AFTER_DAYS} days in one stage`, rows: stalled, emptyText: 'All clear',
+      errorText: lastStageEntries ? null : 'Could not load stage history — please reload the page.',
+    }),
+  );
+  section.hidden = false;
 }
 
 // Wired once, not on every render — the search box is static markup in
@@ -190,9 +367,13 @@ function wireSearchOnce() {
   searchWired = true;
 }
 
-export function renderDashboardView(projects) {
+export function renderDashboardView(projects, stageEntries) {
   lastProjects = projects || [];
+  lastStageEntries = stageEntries;
   wireSearchOnce();
+  const orderHolder = document.getElementById('dashOrderControls');
+  if (orderHolder) mountOrderControls(orderHolder, 'dash', renderCardsGrid).sync(lastProjects);
+  renderAttention();
   renderFilterPills();
   renderCardsGrid();
 }

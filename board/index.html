@@ -36,23 +36,33 @@
 
   <main class="board-main">
     <div class="dashboard-view-container view-active" id="dashboardViewContainer">
+      <section class="dash-attention" id="dashAttention" aria-labelledby="dashAttentionTitle" hidden>
+        <h2 class="dash-attention-title" id="dashAttentionTitle">Needs attention</h2>
+        <div class="dash-attention-lists" id="dashAttentionLists"></div>
+      </section>
       <div class="dash-toolbar">
         <div class="dash-search-wrap">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
           <input type="text" id="dashSearch" placeholder="Search clients, package, venue&#8230;" autocomplete="off" aria-label="Search projects">
         </div>
+        <div class="order-controls" id="dashOrderControls"></div>
         <div class="dash-filter-pills" id="dashFilterPills" role="group" aria-label="Filter projects"></div>
       </div>
       <div class="dash-cards" id="dashCards" role="list"></div>
     </div>
     <div class="board-columns" id="boardColumns"></div>
-    <div class="list-view-container" id="listViewContainer"></div>
+    <div class="list-view-container" id="listViewContainer">
+      <div class="dash-toolbar list-toolbar">
+        <div class="order-controls" id="listOrderControls"></div>
+      </div>
+      <div class="list-table-wrap" id="listTableWrap"></div>
+    </div>
     <div class="calendar-view-container" id="calendarViewContainer"></div>
     <div class="staff-view-container" id="staffViewContainer">
       <div class="staff-view-header">
         <button class="btn-invite-staff owner-only owner-visible" id="inviteStaffBtn" type="button">+ Invite Staff</button>
       </div>
-      <div id="staffTableWrap"></div>
+      <div class="list-table-wrap" id="staffTableWrap"></div>
     </div>
   </main>
 
@@ -272,6 +282,21 @@
           <button type="submit" class="btn-modal-save">Send Invite</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Stage change confirmation: List stage dropdown, Kanban drag, "Mark as declined" (confirm-stage.js) -->
+  <div class="modal-backdrop" id="confirmStageBackdrop">
+    <div class="modal-box modal-box-small" role="alertdialog" aria-modal="true" aria-labelledby="confirmStageTitle" aria-describedby="confirmStageText" tabindex="-1">
+      <div class="modal-header">
+        <div class="modal-title" id="confirmStageTitle">Change stage?</div>
+        <button type="button" class="modal-close" id="confirmStageClose" aria-label="Close">&times;</button>
+      </div>
+      <p class="confirm-stage-text" id="confirmStageText"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn-modal-cancel" id="confirmStageCancel">Cancel</button>
+        <button type="button" class="btn-modal-save" id="confirmStageOk">Move</button>
+      </div>
     </div>
   </div>
 

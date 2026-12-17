@@ -50,6 +50,10 @@ export function formatDate(dateStr) {
   });
 }
 
+export function formatCurrency(amount) {
+  return `$${Math.round(amount).toLocaleString('en-US')}`;
+}
+
 export function compareProjectsByDate(a, b) {
   const dateA = deriveWeddingDate(a.sub_events);
   const dateB = deriveWeddingDate(b.sub_events);

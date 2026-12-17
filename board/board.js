@@ -1,7 +1,7 @@
 import { supabase } from './supabase-client.js';
 import {
   PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, progressSegments,
-  deriveWeddingDate, formatDate, compareProjectsByDate,
+  deriveWeddingDate, formatDate, formatCurrency, compareProjectsByDate,
 } from './board-utils.js';
 import { showErrorToast, setCurrentProfile } from './board-shared.js';
 import {
@@ -12,6 +12,12 @@ import { renderDashboardView } from './dashboard-view.js';
 import { renderListView } from './list-view.js';
 import { renderCalendarView } from './calendar-view.js';
 import { renderStaffView } from './staff.js';
+import { confirmStageChange } from './confirm-stage.js';
+import {
+  stageEntryTimes, localDateKey, balanceDue, openQuotesTotal, owedProjects,
+  isClosedStage, balanceLeft, daysInStage, daysInStageLabel,
+} from './attention.js';
+import { fillDueDate } from './due-date.js';
 
 async function requireSession() {
   const { data } = await supabase.auth.getSession();
@@ -51,7 +57,7 @@ async function fetchProfile(userId) {
 async function fetchProjects() {
   const { data, error } = await supabase
     .from('projects')
-    .select('id, source_quote_id, client_name, client_email, client_phone, stage, video_editing_substatus, package_tier, hours_booked, quoted_price, confirmed_price, deposit_amount, balance_paid, contract_uploaded_at, quote_uploaded_at, raw_delivered_at, raw_delivery_link, expected_delivery_date, pm_id, sub_events(id, name, event_date, venue, photo_selection_status, photo_selected_count, photo_total_count)');
+    .select('id, source_quote_id, client_name, client_email, client_phone, stage, video_editing_substatus, package_tier, hours_booked, quoted_price, confirmed_price, deposit_amount, balance_paid, contract_uploaded_at, quote_uploaded_at, raw_delivered_at, raw_delivery_link, expected_delivery_date, pm_id, created_at, sub_events(id, name, event_date, venue, photo_selection_status, photo_selected_count, photo_total_count)');
   if (error) {
     showErrorToast('Could not load projects.');
     // null (not []) signals "fetch failed" distinctly from "fetch succeeded
@@ -62,25 +68,94 @@ async function fetchProjects() {
   return data;
 }
 
+// Stage changes for every open project (not Completed or Declined), so the
+// Dashboard and the Kanban cards can tell how long each has sat in its stage.
+// The database trigger writes these rows; Owner/PM can already read them.
+// Scoped to those projects and to the stages they are in now, so the result
+// stays small and well under PostgREST's row cap; newest first, so if the cap
+// were ever reached it is the oldest history that drops. null = failed.
+async function fetchStageChanges(projects) {
+  const open = projects.filter(p => !isClosedStage(p.stage));
+  if (open.length === 0) return [];
+  const { data, error } = await supabase
+    .from('activity_log')
+    .select('project_id, new_value, created_at')
+    .eq('field_changed', 'stage')
+    .in('project_id', open.map(p => p.id))
+    .in('new_value', [...new Set(open.map(p => p.stage))])
+    .order('created_at', { ascending: false });
+  if (error) return null;
+  return data;
+}
+
+// Completed and Declined fold into a narrow strip; this browser remembers
+// which are folded. Both start folded. Storage can be blocked (private
+// windows): then they just start folded each time.
+const FOLDABLE_STAGES = ['completed', 'declined'];
+const FOLDED_STORAGE_KEY = 'aakaaraBoard.foldedColumns';
+
+function readFoldedStages() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FOLDED_STORAGE_KEY));
+    if (Array.isArray(saved)) return saved.filter(key => FOLDABLE_STAGES.includes(key));
+  } catch { /* blocked or unreadable: use the default */ }
+  return [...FOLDABLE_STAGES];
+}
+
+function saveFoldedStages() {
+  const folded = [...document.querySelectorAll('.board-column.is-folded')].map(el => el.dataset.stage);
+  try { localStorage.setItem(FOLDED_STORAGE_KEY, JSON.stringify(folded)); } catch { /* not remembered */ }
+}
+
+function setColumnFolded(columnEl, folded) {
+  columnEl.classList.toggle('is-folded', folded);
+  const toggle = columnEl.querySelector('.board-column-toggle');
+  toggle.setAttribute('aria-expanded', String(!folded));
+  toggle.querySelector('.board-column-chevron').textContent = folded ? '›' : '‹';
+}
+
 function renderColumns() {
   const container = document.getElementById('boardColumns');
   container.innerHTML = '';
+  const folded = readFoldedStages();
 
   PROJECT_STAGES.forEach(col => {
     const columnEl = document.createElement('div');
     columnEl.className = 'board-column';
     columnEl.dataset.stage = col.key;
 
-    const header = document.createElement('div');
+    const foldable = FOLDABLE_STAGES.includes(col.key);
+    const header = document.createElement(foldable ? 'button' : 'div');
     header.className = 'board-column-header';
-    header.textContent = col.label;
+    const label = document.createElement('span');
+    label.textContent = col.label;
+    const count = document.createElement('span');
+    count.className = 'board-column-count';
+    header.append(label, count);
     columnEl.appendChild(header);
 
     const cardsEl = document.createElement('div');
     cardsEl.className = 'board-column-cards';
+    cardsEl.id = `boardColumnCards-${col.key}`;
     cardsEl.dataset.stage = col.key;
     columnEl.appendChild(cardsEl);
 
+    if (foldable) {
+      header.type = 'button';
+      header.classList.add('board-column-toggle');
+      header.setAttribute('aria-controls', cardsEl.id);
+      const chevron = document.createElement('span');
+      chevron.className = 'board-column-chevron';
+      chevron.setAttribute('aria-hidden', 'true');
+      header.appendChild(chevron);
+      setColumnFolded(columnEl, folded.includes(col.key));
+      header.addEventListener('click', () => {
+        setColumnFolded(columnEl, !columnEl.classList.contains('is-folded'));
+        saveFoldedStages();
+      });
+    }
+
+    // A folded strip still takes drops; the drop asks first, as any other.
     columnEl.addEventListener('dragover', (e) => e.preventDefault());
     columnEl.addEventListener('drop', (e) => handleDrop(e, col.key));
 
@@ -88,7 +163,22 @@ function renderColumns() {
   });
 }
 
-function renderCard(project) {
+// "Balance left $4,500" (or Paid, or — without an agreed price), the same
+// figure as the Dashboard card and the List column. None for quotes.
+function balanceLine(project) {
+  const balance = balanceLeft(project);
+  if (!balance) return null;
+  const line = document.createElement('div');
+  line.className = 'card-date card-balance';
+  const value = document.createElement('span');
+  value.className = 'card-balance-val';
+  if (balance.paid) value.classList.add('dash-price-paid');
+  value.textContent = balance.paid ? 'Paid' : balance.amount != null ? formatCurrency(balance.amount) : '—';
+  line.append('Balance left ', value);
+  return line;
+}
+
+function renderCard(project, todayKey, stageEntries, now) {
   const card = document.createElement('div');
   card.className = 'project-card';
   card.dataset.id = project.id;
@@ -97,6 +187,14 @@ function renderCard(project) {
     e.dataTransfer.setData('text/plain', project.id);
   });
   card.addEventListener('click', () => openDetailPanel(project));
+  // Reachable without a mouse, as a Dashboard card: Tab to it, Enter or
+  // Space opens it. Moving it to another stage stays a drag, or the Stage
+  // field in Edit / the List.
+  card.setAttribute('role', 'listitem');
+  card.tabIndex = 0;
+  card.addEventListener('keydown', (e) => {
+    if (e.target === card && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openDetailPanel(project); }
+  });
 
   const name = document.createElement('div');
   name.className = 'card-client-name';
@@ -108,11 +206,27 @@ function renderCard(project) {
   date.textContent = formatDate(deriveWeddingDate(project.sub_events));
   card.appendChild(date);
 
+  const due = document.createElement('div');
+  due.className = 'card-date due-line';
+  if (fillDueDate(due, project, todayKey)) card.appendChild(due);
+
   if (project.package_tier) {
     const tier = document.createElement('div');
     tier.className = 'card-tier';
     tier.textContent = project.package_tier;
     card.appendChild(tier);
+  }
+
+  const balance = balanceLine(project);
+  if (balance) card.appendChild(balance);
+
+  // Completed and Declined are done; how long they've sat there doesn't matter.
+  const days = isClosedStage(project.stage) ? null : daysInStage(project, stageEntries, now);
+  if (days != null) {
+    const daysEl = document.createElement('div');
+    daysEl.className = 'card-date card-days';
+    daysEl.textContent = daysInStageLabel(days);
+    card.appendChild(daysEl);
   }
 
   if (project.stage === 'video_editing' && project.video_editing_substatus) {
@@ -153,8 +267,11 @@ async function handleDrop(e, newStage) {
     // already lives in shouldn't hit Supabase at all.
     const sourceColumn = card.closest('.board-column-cards');
     if (sourceColumn && sourceColumn.dataset.stage === newStage) return;
-    card.classList.add('card-pending');
   }
+  // Ask first; Cancel leaves the card where it was. Nothing to ask about
+  // when the drop wasn't one of our cards.
+  if (!project || !(await confirmStageChange(project, newStage))) return;
+  if (card) card.classList.add('card-pending');
 
   const { data, error } = await supabase.from('projects').update({ stage: newStage }).eq('id', projectId).select('id');
 
@@ -183,12 +300,26 @@ async function handleDrop(e, newStage) {
 }
 
 function renderBoard() {
+  const now = new Date();
+  const todayKey = localDateKey(now);
   PROJECT_STAGES.forEach(col => {
     const columnCardsEl = document.querySelector(`.board-column-cards[data-stage="${col.key}"]`);
     if (!columnCardsEl) return;
     columnCardsEl.innerHTML = '';
 
     const columnProjects = currentProjects.filter(p => p.stage === col.key).sort(compareProjectsByDate);
+    const countEl = columnCardsEl.closest('.board-column').querySelector('.board-column-count');
+    if (countEl) countEl.textContent = String(columnProjects.length);
+
+    // A list of cards, named for its column, only when it holds cards; an
+    // empty column's "No projects" is a plain line.
+    if (columnProjects.length > 0) {
+      columnCardsEl.setAttribute('role', 'list');
+      columnCardsEl.setAttribute('aria-label', col.label);
+    } else {
+      columnCardsEl.removeAttribute('role');
+      columnCardsEl.removeAttribute('aria-label');
+    }
 
     if (columnProjects.length === 0) {
       const empty = document.createElement('div');
@@ -198,11 +329,15 @@ function renderBoard() {
       return;
     }
 
-    columnProjects.forEach(p => columnCardsEl.appendChild(renderCard(p)));
+    columnProjects.forEach(p => columnCardsEl.appendChild(renderCard(p, todayKey, currentStageEntries, now)));
   });
 }
 
 let currentProjects = [];
+// project id -> when it entered its current stage. undefined = not loaded yet
+// (the Dashboard keeps its Needs attention box hidden); null = the fetch
+// failed (the box says so instead of guessing).
+let currentStageEntries;
 let renderGeneration = 0;
 let currentView = 'dashboard';
 
@@ -235,26 +370,20 @@ function renderCounters(projects) {
   });
 }
 
-function formatCurrency(amount) {
-  return `$${Math.round(amount).toLocaleString('en-US')}`;
-}
-
 function renderFinancialSummary(projects) {
   const summaryEl = document.getElementById('financeSummary');
   const outstandingEl = document.getElementById('financeOutstanding');
   if (!summaryEl || !outstandingEl) return;
 
-  const totalQuoted = projects.reduce((sum, p) => sum + (p.quoted_price || 0), 0);
+  // Total Quoted counts open quotes only. What is owed comes from
+  // balanceDue(), the same rule as the Balance left on cards and List rows
+  // and the Balance left sort, so the figures always agree.
   const totalConfirmed = projects.filter(p => !isUnconfirmedStage(p.stage)).reduce((sum, p) => sum + (p.confirmed_price || 0), 0);
-  // Amount still owed on a project = confirmed price minus whatever deposit
-  // was already paid, not the full confirmed price -- a partial deposit
-  // still leaves a balance, just a smaller one.
-  const amountOwed = (p) => p.confirmed_price - (p.deposit_amount || 0);
-  const unpaidBalances = projects.filter(p => !isUnconfirmedStage(p.stage) && p.confirmed_price && !p.balance_paid && amountOwed(p) > 0);
-  const totalOutstanding = unpaidBalances.reduce((sum, p) => sum + amountOwed(p), 0);
+  const unpaidBalances = owedProjects(projects);
+  const totalOutstanding = unpaidBalances.reduce((sum, p) => sum + balanceDue(p), 0);
 
   const stats = [
-    { label: 'Total Quoted', value: formatCurrency(totalQuoted) },
+    { label: 'Total Quoted', value: formatCurrency(openQuotesTotal(projects)) },
     { label: 'Total Confirmed', value: formatCurrency(totalConfirmed) },
     { label: 'Outstanding Balance', value: formatCurrency(totalOutstanding) },
   ];
@@ -276,7 +405,7 @@ function renderFinancialSummary(projects) {
   outstandingEl.textContent = '';
   const outstandingLabel = document.createElement('span');
   outstandingLabel.className = 'board-finance-outstanding-label';
-  outstandingLabel.textContent = 'Balance Due';
+  outstandingLabel.textContent = 'Balance left';
   outstandingEl.appendChild(outstandingLabel);
 
   if (unpaidBalances.length === 0) {
@@ -287,19 +416,17 @@ function renderFinancialSummary(projects) {
     return;
   }
 
-  unpaidBalances
-    .sort((a, b) => amountOwed(b) - amountOwed(a))
-    .forEach(p => {
-      const item = document.createElement('span');
-      item.className = 'board-finance-outstanding-item';
-      item.textContent = `${p.client_name} · ${formatCurrency(amountOwed(p))}`;
-      outstandingEl.appendChild(item);
-    });
+  unpaidBalances.forEach(p => {
+    const item = document.createElement('span');
+    item.className = 'board-finance-outstanding-item';
+    item.textContent = `${p.client_name} · ${formatCurrency(balanceDue(p))}`;
+    outstandingEl.appendChild(item);
+  });
 }
 
 function renderActiveView() {
   if (currentView === 'dashboard') {
-    renderDashboardView(currentProjects);
+    renderDashboardView(currentProjects, currentStageEntries);
     return;
   }
   if (currentView === 'list') {
@@ -350,7 +477,10 @@ export async function refreshProjects() {
   // went wrong." A genuinely empty result ([]) still updates and renders
   // normally.
   if (projects === null) return;
+  const stageChanges = await fetchStageChanges(projects);
+  if (myGeneration !== renderGeneration) return;
   currentProjects = projects;
+  currentStageEntries = stageChanges === null ? null : stageEntryTimes(projects, stageChanges);
   renderCounters(currentProjects);
   renderFinancialSummary(currentProjects);
   renderActiveView();

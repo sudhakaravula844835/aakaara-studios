@@ -1,6 +1,7 @@
 import { supabase } from './supabase-client.js';
 import {
-  PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, formatDate, deriveWeddingDate, compareProjectsByField, progressSegments,
+  PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, formatDate, formatCurrency, deriveWeddingDate,
+  compareProjectsByField, progressSegments,
 } from './board-utils.js';
 import { showErrorToast } from './board-shared.js';
 // Circular import: board.js imports renderListView from this module, and
@@ -15,19 +16,54 @@ import { showErrorToast } from './board-shared.js';
 // hazard — a TDZ error at page load — so watch for that.
 import { openDetailPanel, openProjectModal } from './project-modal.js';
 import { refreshProjects } from './board.js';
+import {
+  localDateKey, compareDueDates, sortProjects, balanceDue, balanceLeft,
+} from './attention.js';
+import { fillDueDate } from './due-date.js';
+import { confirmStageChange } from './confirm-stage.js';
+import {
+  orderState, onSortChange, mountOrderControls, isShownClosedOrOpen, HIDDEN_CLOSED_MESSAGE,
+} from './order-controls.js';
 
+// A column-heading sort, on top of the "Sort by" menu's order until the menu
+// changes again (in either view).
 let sortState = { column: null, direction: 1 };
+let lastListProjects = [];
+let orderWired = false;
+
+// board-utils.js's compareProjectsByField is shared with the editor and
+// client pages, so the List-only "Delivery due" and "Balance left" columns
+// sort here. Quotes and paid balances count as nothing left.
+function compareRows(a, b, column) {
+  if (column === 'due') return compareDueDates(a, b);
+  if (column === 'balance') {
+    return balanceDue(a) - balanceDue(b) || compareProjectsByField(a, b, 'client_name');
+  }
+  return compareProjectsByField(a, b, column);
+}
 
 export function renderListView(projects) {
-  const container = document.getElementById('listViewContainer');
+  lastListProjects = projects || [];
+  if (!orderWired) {
+    onSortChange(() => { sortState = { column: null, direction: 1 }; });
+    orderWired = true;
+  }
+  const orderHolder = document.getElementById('listOrderControls');
+  if (orderHolder) {
+    mountOrderControls(orderHolder, 'list', () => renderListView(lastListProjects)).sync(lastListProjects);
+  }
+
+  const container = document.getElementById('listTableWrap');
   container.innerHTML = '';
 
   const columns = [
     { key: 'client_name', label: 'Client Name' },
     { key: 'date', label: 'Date' },
+    { key: 'due', label: 'Delivery due' },
     { key: 'package_tier', label: 'Package Tier' },
     { key: 'stage', label: 'Stage' },
     { key: 'progress', label: 'Progress' },
+    { key: 'balance', label: 'Balance left' },
   ];
 
   const table = document.createElement('table');
@@ -37,44 +73,62 @@ export function renderListView(projects) {
   const headerRow = document.createElement('tr');
   columns.forEach(col => {
     const th = document.createElement('th');
+    th.scope = 'col';
+    th.className = 'list-th-sortable';
     const isActive = sortState.column === col.key;
-    th.textContent = isActive ? `${col.label} ${sortState.direction === 1 ? '▲' : '▼'}` : col.label;
     th.setAttribute('aria-sort', isActive ? (sortState.direction === 1 ? 'ascending' : 'descending') : 'none');
     if (isActive) th.classList.add('list-table-th-active');
-    th.addEventListener('click', () => {
+    // A button, so the heading sorts from the keyboard too; the arrow is
+    // decoration — aria-sort on the heading says the order.
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'list-sort-btn';
+    button.textContent = col.label;
+    if (isActive) {
+      const arrow = document.createElement('span');
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = sortState.direction === 1 ? ' ▲' : ' ▼';
+      button.appendChild(arrow);
+    }
+    button.addEventListener('click', () => {
       if (sortState.column === col.key) {
         sortState = { column: col.key, direction: sortState.direction * -1 };
       } else {
         sortState = { column: col.key, direction: 1 };
       }
-      renderListView(projects);
+      renderListView(lastListProjects);
+      // The table is rebuilt: put focus back on this heading's new button.
+      document.querySelector(`#listTableWrap th:nth-child(${columns.indexOf(col) + 1}) .list-sort-btn`)?.focus();
     });
+    th.appendChild(button);
     headerRow.appendChild(th);
   });
   thead.appendChild(headerRow);
   table.appendChild(thead);
 
   const tbody = document.createElement('tbody');
+  const todayKey = localDateKey(new Date());
+  const shown = lastListProjects.filter(p => isShownClosedOrOpen(p));
   const sorted = sortState.column
-    ? [...projects].sort((a, b) => sortState.direction * compareProjectsByField(a, b, sortState.column))
-    : projects;
+    ? [...shown].sort((a, b) => sortState.direction * compareRows(a, b, sortState.column))
+    : sortProjects(shown, orderState().sort, todayKey);
 
   if (sorted.length === 0) {
     const emptyRow = document.createElement('tr');
     const emptyCell = document.createElement('td');
     emptyCell.colSpan = columns.length;
     emptyCell.className = 'list-empty';
-    emptyCell.textContent = 'No projects yet.';
+    emptyCell.textContent = lastListProjects.length ? HIDDEN_CLOSED_MESSAGE : 'No projects yet.';
     emptyRow.appendChild(emptyCell);
     tbody.appendChild(emptyRow);
   } else {
-    sorted.forEach(project => tbody.appendChild(renderListRow(project)));
+    sorted.forEach(project => tbody.appendChild(renderListRow(project, todayKey)));
   }
   table.appendChild(tbody);
   container.appendChild(table);
 }
 
-function renderListRow(project) {
+function renderListRow(project, todayKey) {
   const row = document.createElement('tr');
   row.className = 'list-row';
   row.addEventListener('click', () => openDetailPanel(project));
@@ -84,8 +138,16 @@ function renderListRow(project) {
   row.appendChild(nameCell);
 
   const dateCell = document.createElement('td');
+  dateCell.className = 'list-date';
   dateCell.textContent = formatDate(deriveWeddingDate(project.sub_events));
   row.appendChild(dateCell);
+
+  const dueCell = document.createElement('td');
+  const dueLine = document.createElement('span');
+  dueLine.className = 'due-line';
+  if (fillDueDate(dueLine, project, todayKey)) dueCell.appendChild(dueLine);
+  else dueCell.textContent = '—';
+  row.appendChild(dueCell);
 
   const tierCell = document.createElement('td');
   tierCell.textContent = project.package_tier || '—';
@@ -94,6 +156,7 @@ function renderListRow(project) {
   const stageCell = document.createElement('td');
   const select = document.createElement('select');
   select.className = 'list-stage-select';
+  select.setAttribute('aria-label', `Stage for ${project.client_name}`);
   PROJECT_STAGES.forEach(col => {
     const option = document.createElement('option');
     option.value = col.key;
@@ -113,6 +176,10 @@ function renderListRow(project) {
       select.value = previousStage;
       showErrorToast('Enter the agreed price before confirming this quote.');
       await openProjectModal(project);
+      return;
+    }
+    if (!(await confirmStageChange(project, newStage))) {
+      select.value = previousStage;
       return;
     }
     select.disabled = true;
@@ -157,6 +224,19 @@ function renderListRow(project) {
   }
   progressCell.appendChild(bar);
   row.appendChild(progressCell);
+
+  // Same figure as the Dashboard card's Balance left; "—" for quotes.
+  const balanceCell = document.createElement('td');
+  const left = balanceLeft(project);
+  if (left?.paid) {
+    const paid = document.createElement('span');
+    paid.className = 'dash-price-paid';
+    paid.textContent = 'Paid';
+    balanceCell.appendChild(paid);
+  } else {
+    balanceCell.textContent = left?.amount != null ? formatCurrency(left.amount) : '—';
+  }
+  row.appendChild(balanceCell);
 
   return row;
 }
