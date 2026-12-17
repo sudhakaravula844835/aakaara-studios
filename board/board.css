@@ -817,7 +817,24 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   transition: all 0.15s var(--ease);
 }
 .staff-status-toggle:hover { border-color: rgba(201,149,107,0.3); color: var(--ivory); }
-.form-group .form-input.form-multiselect { min-height: 100px; padding: 0.4rem; }
+/* Editors on the project form: a checkbox each, in the look of
+   .form-checkbox, 44px tall for touch. */
+.form-checks { border: 0; padding: 0; margin-inline: 0; min-width: 0; }
+.form-checks legend { padding: 0; margin-bottom: 0.35rem; }
+.form-check-list { display: flex; flex-wrap: wrap; gap: 0 1.5rem; }
+/* .form-group-scoped, to win over styles.css's contact-form label and input
+   rules (as .form-group.form-checkbox does). */
+.form-group .form-check {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 44px;
+  font-size: 0.8rem; font-weight: 400; letter-spacing: normal; text-transform: none;
+  color: rgba(250,246,241,0.7); cursor: pointer;
+}
+.form-group .form-check input {
+  width: auto; padding: 0; margin: 0; border-radius: 0; background: none; box-shadow: none;
+  accent-color: var(--rose);
+}
+.form-group .form-check input:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.form-check-list .field-note { margin: 0; }
 
 /* Editor dashboard: songs list */
 .songs-list { display: flex; flex-direction: column; }

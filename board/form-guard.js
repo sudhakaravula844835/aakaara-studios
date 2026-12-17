@@ -16,7 +16,6 @@ import { askToConfirm } from './confirm-stage.js';
 function formSnapshot(form) {
   return [...form.elements].map(el => {
     if (el.type === 'checkbox') return String(el.checked);
-    if (el.multiple) return [...el.selectedOptions].map(option => option.value).join(',');
     return el.value ?? '';
   }).join('\u0001');
 }

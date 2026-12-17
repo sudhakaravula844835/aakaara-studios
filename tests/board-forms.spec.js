@@ -225,3 +225,67 @@ test.describe('Saving an edit', () => {
     expect(await projectWrites(page)).toEqual([]);
   });
 });
+
+test.describe('Editors on the project form', () => {
+  const OWNER = { id: 'fake-owner', full_name: 'Test Owner', role: 'owner', active: true, email: 'owner@example.com' };
+  const editor = (id, full_name) => ({ id, full_name, role: 'editor', active: true });
+  const editors = page => page.getByRole('group', { name: 'Editors' });
+
+  async function openEdit(page, { profiles, errors = {}, assigned = [{ project_id: 'a', editor_id: 'ed1' }] } = {}) {
+    await installFakeBoard(page, {
+      tables: {
+        ...tables(),
+        profiles: profiles ?? [OWNER, editor('ed1', 'Ravi Editor'), editor('ed2', 'Sita Editor')],
+        project_editors: assigned,
+      },
+      errors,
+    });
+    await page.goto('/board/index.html');
+    await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
+    await page.locator('.dash-card[data-id="a"]').click();
+    await page.locator('#detailEditBtn').click();
+  }
+
+  test('are a checkbox per editor, the assigned ones ticked', async ({ page }) => {
+    await openEdit(page);
+    await expect(editors(page).getByRole('checkbox', { name: 'Ravi Editor' })).toBeChecked();
+    await expect(editors(page).getByRole('checkbox', { name: 'Sita Editor' })).not.toBeChecked();
+    await expect(page.locator('#projectForm select[multiple]')).toHaveCount(0);
+    // A name, not a field label: normal case, on one line, a small box beside it.
+    const row = page.locator('.form-check', { hasText: 'Ravi Editor' });
+    await expect(row).toHaveCSS('text-transform', 'none');
+    expect((await row.boundingBox()).height).toBeLessThanOrEqual(44);
+    expect((await row.getByRole('checkbox').boundingBox()).width).toBeLessThan(24);
+  });
+
+  test('ticking one and saving assigns them', async ({ page }) => {
+    await openEdit(page);
+    await editors(page).getByRole('checkbox', { name: 'Sita Editor' }).check();
+    await page.locator('#projectForm .btn-modal-save').click();
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+    const inserts = await page.evaluate(() => (window.__fakeInserts || []).filter(i => i.table === 'project_editors'));
+    expect(inserts.flatMap(i => i.rows.map(({ project_id, editor_id }) => ({ project_id, editor_id }))))
+      .toEqual([{ project_id: 'a', editor_id: 'ed2' }]);
+  });
+
+  test('a ticked box counts as a change: Cancel asks first', async ({ page }) => {
+    await openEdit(page);
+    await editors(page).getByRole('checkbox', { name: 'Ravi Editor' }).uncheck();
+    await page.locator('#projectForm .btn-modal-cancel').click();
+    await expect(page.getByRole('alertdialog')).toContainText('Discard changes?');
+  });
+
+  test('with no editors on the team, the list says so', async ({ page }) => {
+    // No one assigned: the fake ignores filters, so an assigned editor not on
+    // the team would come back as every profile, marked inactive.
+    await openEdit(page, { profiles: [OWNER], assigned: [] });
+    await expect(editors(page)).toContainText('No editors on the team yet.');
+    await expect(editors(page).getByRole('checkbox')).toHaveCount(0);
+  });
+
+  test('when staff can’t load, the list says so, not that there are none', async ({ page }) => {
+    await openEdit(page, { errors: { profiles: 'down' } });
+    await expect(editors(page)).toContainText('Couldn’t load editors.');
+    await expect(editors(page)).not.toContainText('No editors on the team yet.');
+  });
+});

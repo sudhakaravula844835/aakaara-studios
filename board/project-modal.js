@@ -38,7 +38,7 @@ async function loadStaffOptions() {
     .order('full_name', { ascending: true });
   if (error) {
     showErrorToast('Could not load staff for assignment.');
-    return { pms: [], editors: [] };
+    return { pms: [], editors: [], failed: true };
   }
   return {
     pms: data.filter(p => p.role === 'pm'),
@@ -46,8 +46,27 @@ async function loadStaffOptions() {
   };
 }
 
+function editorCheckbox(id, label, checked) {
+  const row = document.createElement('label');
+  row.className = 'form-check';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.name = 'editorIds';
+  box.value = id;
+  box.checked = checked;
+  row.append(box, label);
+  return row;
+}
+
+function editorListNote(text) {
+  const note = document.createElement('p');
+  note.className = 'field-note';
+  note.textContent = text;
+  return note;
+}
+
 async function populateAssignmentFields(project) {
-  const { pms, editors } = await loadStaffOptions();
+  const { pms, editors, failed } = await loadStaffOptions();
 
   const pmSelect = document.getElementById('fPmId');
   pmSelect.innerHTML = '';
@@ -84,15 +103,10 @@ async function populateAssignmentFields(project) {
     assignedEditorIds = (data || []).map(row => row.editor_id);
   }
 
-  const editorSelect = document.getElementById('fEditorIds');
-  editorSelect.innerHTML = '';
-  editors.forEach(editor => {
-    const option = document.createElement('option');
-    option.value = editor.id;
-    option.textContent = editor.full_name;
-    if (assignedEditorIds.includes(editor.id)) option.selected = true;
-    editorSelect.appendChild(option);
-  });
+  // A checkbox per editor, so picking several needs no Cmd-click.
+  const editorList = document.getElementById('fEditorList');
+  editorList.replaceChildren(...editors.map(editor =>
+    editorCheckbox(editor.id, editor.full_name, assignedEditorIds.includes(editor.id))));
 
   const activeEditorIds = new Set(editors.map(e => e.id));
   const missingEditorIds = assignedEditorIds.filter(id => !activeEditorIds.has(id));
@@ -102,18 +116,16 @@ async function populateAssignmentFields(project) {
       .select('id, full_name')
       .in('id', missingEditorIds);
     (inactiveEditors || []).forEach(editor => {
-      const option = document.createElement('option');
-      option.value = editor.id;
-      option.textContent = `${editor.full_name} (inactive)`;
-      option.selected = true;
-      editorSelect.appendChild(option);
+      editorList.appendChild(editorCheckbox(editor.id, `${editor.full_name} (inactive)`, true));
     });
+  }
+  if (!editorList.children.length) {
+    editorList.appendChild(editorListNote(failed ? 'Couldn’t load editors.' : 'No editors on the team yet.'));
   }
 }
 
 async function saveEditorAssignments(projectId) {
-  const editorSelect = document.getElementById('fEditorIds');
-  const selectedIds = Array.from(editorSelect.selectedOptions).map(o => o.value);
+  const selectedIds = [...document.querySelectorAll('#fEditorList input[type="checkbox"]:checked')].map(box => box.value);
 
   const { data: existingRows, error: fetchError } = await supabase
     .from('project_editors')

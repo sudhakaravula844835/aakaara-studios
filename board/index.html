@@ -127,10 +127,11 @@
             <label class="form-label" for="fPmId">Project manager</label>
             <select class="form-input" id="fPmId"></select>
           </div>
-          <div class="form-group form-full">
-            <label class="form-label" for="fEditorIds">Editors</label>
-            <select class="form-input form-multiselect" id="fEditorIds" multiple></select>
-          </div>
+          <!-- One checkbox per editor (project-modal.js populateAssignmentFields). -->
+          <fieldset class="form-group form-full form-checks">
+            <legend class="form-label">Editors</legend>
+            <div class="form-check-list" id="fEditorList"></div>
+          </fieldset>
           <div class="form-group">
             <label class="form-label" for="fHoursBooked">Hours booked</label>
             <input class="form-input" type="number" id="fHoursBooked" min="0">
