@@ -16,7 +16,7 @@ function project(id, client_name, stage, extra = {}) {
 }
 
 const tables = () => ({
-  projects: [project('a', 'Meera & Karthik', 'booked')],
+  projects: [project('a', 'Meera & Karthik', 'booked'), project('q', 'Pooja & Arjun', 'quote_sent')],
   sub_events: [],
   comments: [],
   activity_log: [],
@@ -25,7 +25,7 @@ const tables = () => ({
 async function open(page) {
   await installFakeBoard(page, { tables: tables() });
   await page.goto('/board/index.html');
-  await expect(page.locator('#dashCards .dash-card')).toHaveCount(1);
+  await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
 }
 
 test.describe('Typed input is kept', () => {
@@ -118,5 +118,78 @@ test.describe('Typed input is kept', () => {
     await page.locator('.dash-card[data-id="a"]').click();
     await page.locator('#detailDeleteBtn').click();
     await expect(page.getByRole('alertdialog').getByRole('button', { name: 'Cancel', exact: true })).toBeVisible();
+  });
+});
+
+test.describe('Errors at the field', () => {
+  test('saving an empty new project marks each missing field, says why, and starts on the first', async ({ page }) => {
+    await open(page);
+    await page.locator('#addProjectBtn').click();
+    await page.locator('#projectForm .btn-modal-save').click();
+
+    const name = page.locator('#fClientName');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(name).toHaveAccessibleDescription('Client name is required.');
+    await expect(page.locator('#fFirstSubEventName')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#fFirstSubEventDate')).toHaveAccessibleDescription('A dated sub-event is required.');
+    await expect(page.locator('#fConfirmedPrice')).not.toHaveAttribute('aria-invalid', 'true');
+
+    // Typing into a marked field clears its mark.
+    await name.fill('Sana & Imran');
+    await expect(name).not.toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#fClientNameError')).toHaveText('');
+  });
+
+  test('confirming a quote without an agreed price says so under that field, not in a passing message', async ({ page }) => {
+    await open(page);
+    await page.locator('.dash-card[data-id="q"]').click();
+    await page.locator('#detailEditBtn').click();
+    await page.locator('#fProjectStage').selectOption('booked');
+    await page.locator('#projectForm .btn-modal-save').click();
+
+    const price = page.locator('#fConfirmedPrice');
+    await expect(price).toBeFocused();
+    await expect(price).toHaveAttribute('aria-invalid', 'true');
+    await expect(price).toHaveAccessibleDescription('Enter the agreed price before confirming this quote.');
+    await expect(page.locator('.toast')).toHaveCount(0);
+  });
+
+  test('a negative agreed price is marked at the field', async ({ page }) => {
+    await open(page);
+    await page.locator('.dash-card[data-id="a"]').click();
+    await page.locator('#detailEditBtn').click();
+    await page.locator('#fConfirmedPrice').fill('-5');
+    await page.locator('#projectForm .btn-modal-save').click();
+
+    const price = page.locator('#fConfirmedPrice');
+    await expect(price).toBeFocused();
+    await expect(price).toHaveAccessibleDescription('Enter an agreed price of 0 or more.');
+    await expect(page.locator('.toast')).toHaveCount(0);
+  });
+
+  test('a blank client name and a missing agreed price are both shown; focus starts at the top', async ({ page }) => {
+    await open(page);
+    await page.locator('.dash-card[data-id="q"]').click();
+    await page.locator('#detailEditBtn').click();
+    await page.locator('#fClientName').fill('');
+    await page.locator('#fProjectStage').selectOption('booked');
+    await page.locator('#projectForm .btn-modal-save').click();
+
+    await expect(page.locator('#fClientName')).toBeFocused();
+    await expect(page.locator('#fClientName')).toHaveAttribute('aria-invalid', 'true');
+    await expect(page.locator('#fConfirmedPrice')).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('a sub-event without a name is marked at the field', async ({ page }) => {
+    await open(page);
+    await page.locator('.dash-card[data-id="a"]').click();
+    await page.locator('#addSubEventBtn').click();
+    await page.locator('#subEventForm button[type="submit"]').click();
+
+    const name = page.locator('#seName');
+    await expect(name).toBeFocused();
+    await expect(name).toHaveAttribute('aria-invalid', 'true');
+    await expect(name).toHaveAccessibleDescription('Sub-event name is required.');
   });
 });

@@ -7,7 +7,7 @@ import {
 import { showErrorToast, showSuccessToast, getCurrentProfile } from './board-shared.js';
 import { askToConfirm } from './confirm-stage.js';
 import { trackDialog, untrackDialog } from './dialog-focus.js';
-import { rememberFormState, closeAsking } from './form-guard.js';
+import { rememberFormState, closeAsking, showFieldErrors } from './form-guard.js';
 
 // A project's card in the view on screen, for focus to land on when the
 // element that opened a dialog was redrawn meanwhile; else the view's button.
@@ -246,9 +246,7 @@ export async function openProjectModal(project) {
   const backdrop = document.getElementById('projectModalBackdrop');
   const form = document.getElementById('projectForm');
   form.reset();
-  document.getElementById('fClientNameError').textContent = '';
-  document.getElementById('fFirstSubEventNameError').textContent = '';
-  document.getElementById('fFirstSubEventDateError').textContent = '';
+  showFieldErrors(form, {});
   document.getElementById('projectModalTitle').textContent = project ? 'Edit Project' : 'New Project';
   document.getElementById('firstSubEventSection').hidden = !!project;
 
@@ -328,14 +326,11 @@ async function handleProjectFormSubmit(e) {
 
   const editId = document.getElementById('fId').value;
   if (form.dataset.fromQuote === 'true') delete fields.quoted_price;
+  let priceError = null;
   if (fields.confirmed_price != null && (!Number.isFinite(fields.confirmed_price) || fields.confirmed_price < 0)) {
-    showErrorToast('Enter a valid nonnegative agreed price.');
-    return;
-  }
-  if (isUnconfirmedStage(form.dataset.initialStage) && !isUnconfirmedStage(fields.stage) && fields.confirmed_price == null) {
-    showErrorToast('Enter the agreed price before confirming this quote.');
-    document.getElementById('fConfirmedPrice').focus();
-    return;
+    priceError = 'Enter an agreed price of 0 or more.';
+  } else if (isUnconfirmedStage(form.dataset.initialStage) && !isUnconfirmedStage(fields.stage) && fields.confirmed_price == null) {
+    priceError = 'Enter the agreed price before confirming this quote.';
   }
 
   const firstSubEvent = {
@@ -344,16 +339,17 @@ async function handleProjectFormSubmit(e) {
     venue: document.getElementById('fFirstSubEventVenue').value.trim() || null,
   };
 
-  const { valid, errors } = validateProjectForm(fields, {
+  const { errors } = validateProjectForm(fields, {
     requireDatedSubEvent: !editId,
     subEvents: [firstSubEvent],
   });
-  if (!valid) {
-    document.getElementById('fClientNameError').textContent = errors.client_name || '';
-    document.getElementById('fFirstSubEventNameError').textContent = errors.first_sub_event_name || '';
-    document.getElementById('fFirstSubEventDateError').textContent = errors.first_sub_event_date || '';
-    return;
-  }
+  const noErrors = showFieldErrors(form, {
+    fClientName: errors.client_name,
+    fConfirmedPrice: priceError,
+    fFirstSubEventName: errors.first_sub_event_name,
+    fFirstSubEventDate: errors.first_sub_event_date,
+  });
+  if (!noErrors) return;
 
   // One save at a time: a double-click would otherwise insert the project
   // twice. The button says it is working until the save ends either way.
@@ -671,7 +667,7 @@ export async function renderSubEventsTimeline() {
 
 function openSubEventModal(subEvent) {
   document.getElementById('subEventModalTitle').textContent = subEvent ? 'Edit Sub-Event' : 'New Sub-Event';
-  document.getElementById('seNameError').textContent = '';
+  showFieldErrors(document.getElementById('subEventForm'), {});
   document.getElementById('seId').value = subEvent ? subEvent.id : '';
   document.getElementById('seName').value = subEvent ? subEvent.name : '';
   document.getElementById('seDate').value = subEvent ? (subEvent.event_date || '') : '';
@@ -710,11 +706,8 @@ async function handleSubEventFormSubmit(e) {
     crew: document.getElementById('seCrew').value.trim() || null,
   };
 
-  const { valid, errors } = validateSubEventForm(fields);
-  if (!valid) {
-    document.getElementById('seNameError').textContent = errors.name || '';
-    return;
-  }
+  const { errors } = validateSubEventForm(fields);
+  if (!showFieldErrors(document.getElementById('subEventForm'), { seName: errors.name })) return;
 
   const editId = document.getElementById('seId').value;
 

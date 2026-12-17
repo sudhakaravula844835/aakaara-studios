@@ -105,6 +105,7 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   background-color: #13121a; color: var(--ivory);
 }
 .form-error { color: #e07070; font-size: 0.7rem; min-height: 1rem; }
+.form-input[aria-invalid="true"] { border-color: #e07070; }
 .form-file-status { font-size: 0.72rem; color: rgba(250,246,241,0.4); margin-top: 0.35rem; }
 .form-file-status a { color: var(--rose); margin-left: 0.5rem; }
 
