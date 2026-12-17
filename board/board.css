@@ -1149,3 +1149,36 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 }
 .dash-quote-action:hover { background: rgba(201,151,105,.18); }
 .dash-quote-action:focus-visible { outline: 2px solid #e7bc94; outline-offset: 3px; }
+
+/* Phone folds (index.html .phone-fold, board.js wirePhoneFolds): on a phone
+   the totals and the Needs attention lists sit behind a button that says
+   what is inside, and the stage pills become one dropdown, so the first
+   project is on the first screen. Wider screens show everything, no
+   buttons. Last in the file so these win over the parts' own display. */
+.phone-fold-btn, .dash-stage-pick { display: none; }
+@media (max-width: 600px) {
+  .phone-fold-static, .dash-filter-pills { display: none; }
+  .dash-stage-pick { display: flex; }
+  .phone-fold:not(.is-open) .board-finance-summary,
+  .phone-fold:not(.is-open) .board-finance-outstanding,
+  .phone-fold:not(.is-open) .dash-attention-lists { display: none; }
+  .phone-fold-btn {
+    display: flex; align-items: center; gap: 0.4rem; width: 100%; padding: 0.25rem 0;
+    background: none; border: none; cursor: pointer; text-align: left;
+    font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit;
+  }
+  .phone-fold-btn::after {
+    content: ''; margin-left: auto; width: 0.45rem; height: 0.45rem; flex-shrink: 0;
+    border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+    transform: rotate(45deg) translateY(-2px); transition: transform 0.15s var(--ease);
+  }
+  .phone-fold-btn[aria-expanded="true"]::after { transform: rotate(-135deg) translateY(-2px); }
+  .phone-fold-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: 4px; border-radius: 2px; }
+  #financeFoldBtn {
+    font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ivory-soft);
+  }
+  #financeFoldValue { color: var(--ivory); text-transform: none; letter-spacing: 0.02em; font-size: 0.75rem; }
+  .board-finance-bar { padding: 0.75rem 1.25rem; gap: 1rem 1.5rem; }
+  .board-finance-bar.is-open #financeFoldBtn { margin-bottom: 0.25rem; }
+  .dash-attention:not(.is-open) .dash-attention-title { margin-bottom: 0; }
+}

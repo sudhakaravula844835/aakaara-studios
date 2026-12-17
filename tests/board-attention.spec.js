@@ -128,6 +128,9 @@ test.describe('Dashboard: Needs attention', () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await installFakeBoard(page, { tables: { projects, activity_log: stageChanges } });
     await page.goto('/board/index.html');
+    // Folded on a phone (board-phone.spec.js); opened, the lists stack.
+    await page.locator('#attentionFoldBtn').click();
+    await expect(page.locator('.dash-attention-list').first()).toBeVisible();
 
     const boxes = await page.locator('.dash-attention-list').evaluateAll(els => els.map(el => el.getBoundingClientRect().left));
     expect(new Set(boxes.map(Math.round)).size).toBe(1);

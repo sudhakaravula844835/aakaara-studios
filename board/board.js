@@ -384,6 +384,9 @@ function renderFinancialSummary(projects) {
   const unpaidBalances = owedProjects(projects);
   const totalOutstanding = unpaidBalances.reduce((sum, p) => sum + balanceDue(p), 0);
 
+  const foldValue = document.getElementById('financeFoldValue');
+  if (foldValue) foldValue.textContent = totalOutstanding > 0 ? `· ${formatCurrency(totalOutstanding)} outstanding` : '· None outstanding';
+
   const stats = [
     { label: 'Total Quoted', value: formatCurrency(openQuotesTotal(projects)) },
     { label: 'Total Confirmed', value: formatCurrency(totalConfirmed) },
@@ -598,6 +601,19 @@ function subscribeToChanges() {
     });
 }
 
+// On a phone the totals and the Needs attention lists start folded, so the
+// projects are on the first screen; each button opens its part. The buttons
+// only show on a phone (board.css), where the parts hide unless open.
+function wirePhoneFolds() {
+  document.querySelectorAll('.phone-fold-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      button.closest('.phone-fold').classList.toggle('is-open', open);
+    });
+  });
+}
+
 async function init() {
   // Wire up header button handlers before any network awaits below, so
   // "+ New Project" / "Log Out" / view switching are never visible-but-inert.
@@ -610,6 +626,7 @@ async function init() {
   document.getElementById('addProjectBtn').addEventListener('click', () => openProjectModal(null));
   document.getElementById('boardReloadBtn').addEventListener('click', reloadAfterFailedLoad);
   setupViewToggle();
+  wirePhoneFolds();
 
   const user = await requireSession();
   if (!user) return;

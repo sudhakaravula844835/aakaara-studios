@@ -29,7 +29,9 @@
     </div>
   </header>
 
-  <div class="board-finance-bar" id="financeBar">
+  <!-- On a phone the totals fold behind the button (board.js wirePhoneFolds). -->
+  <div class="board-finance-bar phone-fold" id="financeBar">
+    <button type="button" class="phone-fold-btn" id="financeFoldBtn" aria-expanded="false" aria-controls="financeSummary financeOutstanding">Totals <span id="financeFoldValue"></span></button>
     <div class="board-finance-summary" id="financeSummary"></div>
     <div class="board-finance-outstanding" id="financeOutstanding"></div>
   </div>
@@ -45,8 +47,9 @@
       <button type="button" class="btn-modal-save" id="boardReloadBtn">Reload projects</button>
     </div>
     <div class="dashboard-view-container view-active" id="dashboardViewContainer">
-      <section class="dash-attention" id="dashAttention" aria-labelledby="dashAttentionTitle" hidden>
-        <h2 class="dash-attention-title" id="dashAttentionTitle">Needs attention</h2>
+      <!-- On a phone the lists fold behind the heading's button. -->
+      <section class="dash-attention phone-fold" id="dashAttention" aria-labelledby="dashAttentionTitle" hidden>
+        <h2 class="dash-attention-title" id="dashAttentionTitle"><span class="phone-fold-static">Needs attention</span><button type="button" class="phone-fold-btn" id="attentionFoldBtn" aria-expanded="false" aria-controls="dashAttentionLists">Needs attention <span id="attentionFoldValue"></span></button></h2>
         <div class="dash-attention-lists" id="dashAttentionLists"></div>
       </section>
       <div class="dash-toolbar">
@@ -56,6 +59,11 @@
         </div>
         <div class="order-controls" id="dashOrderControls"></div>
         <div class="dash-filter-pills" id="dashFilterPills" role="group" aria-label="Filter projects"></div>
+        <!-- The pills as one dropdown, on a phone (dashboard-view.js). -->
+        <div class="order-sort dash-stage-pick">
+          <label for="dashStageSelect">Stage</label>
+          <select class="order-sort-select" id="dashStageSelect"></select>
+        </div>
         <p class="sr-only" id="dashResultCount" role="status"></p>
       </div>
       <div class="dash-cards" id="dashCards" role="list"></div>

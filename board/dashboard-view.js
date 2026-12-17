@@ -64,7 +64,27 @@ function matchesSearch(project) {
   return haystack.includes(searchTerm);
 }
 
+// The stage dropdown that stands in for the pills on a phone: the same
+// choices, kept in step with them.
+let stageSelectWired = false;
+function syncStageSelect() {
+  const select = document.getElementById('dashStageSelect');
+  if (!select) return;
+  if (!stageSelectWired) {
+    select.replaceChildren(...[{ key: 'all', label: 'All' }, ...PROJECT_STAGES].map(({ key, label }) => new Option(label, key)));
+    select.addEventListener('change', () => {
+      activeFilter = select.value;
+      renderFilterPills();
+      renderCardsGrid();
+      announceCount();
+    });
+    stageSelectWired = true;
+  }
+  select.value = activeFilter;
+}
+
 function renderFilterPills() {
+  syncStageSelect();
   const container = document.getElementById('dashFilterPills');
   if (!container) return;
   container.innerHTML = '';
@@ -381,6 +401,13 @@ function renderAttention() {
       project, meta: `${days} days in stage · ${date ? `Event ${formatDate(date)}` : formatDate(date)}`,
     }))
     : [];
+
+  // The phone's fold button says how many projects are in the box.
+  const foldValue = document.getElementById('attentionFoldValue');
+  if (foldValue) {
+    const count = new Set([...shoots, ...noDeposit, ...stalled].map(row => row.project.id)).size;
+    foldValue.textContent = count === 0 ? '· All clear' : `· ${count} project${count === 1 ? '' : 's'}`;
+  }
 
   lists.replaceChildren(
     attentionList({
