@@ -75,6 +75,47 @@ test.describe('Calendar', () => {
     await expect(page.locator('.calendar-day[aria-current="date"]')).toHaveCount(1);
   });
 
+  test('a bar’s name says its date too', async ({ page }) => {
+    await open(page, 'calendar');
+    const date = await page.evaluate(() => new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }));
+    await expect(page.locator('.calendar-marker-confirmed'))
+      .toHaveAccessibleName(`Meera & Karthik — Sangeet, Confirmed, ${date}`);
+  });
+
+  test('the month buttons keep focus, and the new month is read out', async ({ page }) => {
+    await open(page, 'calendar');
+    const label = page.locator('#calendarMonthYear');
+    await expect(label).toHaveAttribute('aria-live', 'polite');
+    const thisMonth = await label.textContent();
+
+    const next = page.getByRole('button', { name: 'Next month' });
+    await next.focus();
+    await page.keyboard.press('Enter');
+    await expect(label).not.toHaveText(thisMonth);
+    await expect(next).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(next).toBeFocused();
+  });
+
+  test('Today goes back to this month', async ({ page }) => {
+    await open(page, 'calendar');
+    const label = page.locator('#calendarMonthYear');
+    const thisMonth = await label.textContent();
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await page.getByRole('button', { name: 'Today', exact: true }).click();
+    await expect(label).toHaveText(thisMonth);
+    await expect(page.locator('.calendar-day[aria-current="date"]')).toHaveCount(1);
+  });
+
+  test('a month without events says so', async ({ page }) => {
+    await open(page, 'calendar');
+    await expect(page.locator('.calendar-empty')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Next month' }).click();
+    const month = await page.locator('#calendarMonthYear').textContent();
+    await expect(page.locator('.calendar-empty')).toHaveText(`No events in ${month}.`);
+  });
+
   test('a bar opens its project from the keyboard', async ({ page }) => {
     await open(page, 'calendar');
     await page.getByRole('button', { name: /^Pooja & Arjun/ }).focus();

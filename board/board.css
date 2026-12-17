@@ -704,14 +704,19 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 .calendar-view-container { display: none; padding: 1.5rem 2rem; }
 .calendar-view-container.view-active { display: block; }
 .calendar-header {
-  display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;
 }
 .calendar-header button {
   background: none; border: 1px solid rgba(201,149,107,0.2); color: var(--rose);
   border-radius: 50%; width: 28px; height: 28px; cursor: pointer; transition: all 0.2s var(--ease);
 }
 .calendar-header button:hover { background: rgba(201,149,107,0.1); }
-#calendarMonthYear { font-family: var(--font-display); font-size: 1.1rem; }
+.calendar-header button:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+.calendar-header .calendar-today-btn {
+  width: auto; border-radius: 14px; padding: 0 0.85rem; font-family: var(--font-body); font-size: 0.72rem;
+}
+#calendarMonthYear { flex: 1; text-align: center; font-family: var(--font-display); font-size: 1.1rem; }
+.calendar-empty { margin: 0 0 1rem; text-align: center; color: var(--ivory-soft); font-size: 0.8rem; }
 /* minmax(0, 1fr) keeps the seven columns equal however long a name is. */
 .calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; margin-bottom: 5px; }
 .calendar-weekday {
