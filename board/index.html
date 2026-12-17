@@ -35,6 +35,12 @@
   </div>
 
   <main class="board-main">
+    <!-- Shown when the first load fails (board.js refreshProjects), in place
+         of every view, so a failed load never reads as "No projects yet". -->
+    <div class="board-load-error" id="boardLoadError" role="alert" hidden>
+      <p>Couldn’t load projects. Check your connection, then try again.</p>
+      <button type="button" class="btn-modal-save" id="boardReloadBtn">Reload projects</button>
+    </div>
     <div class="dashboard-view-container view-active" id="dashboardViewContainer">
       <section class="dash-attention" id="dashAttention" aria-labelledby="dashAttentionTitle" hidden>
         <h2 class="dash-attention-title" id="dashAttentionTitle">Needs attention</h2>

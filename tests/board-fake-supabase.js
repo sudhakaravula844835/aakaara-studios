@@ -5,7 +5,8 @@
 // `.update(fields)` applies to the rows its `.eq()` filters match, replies
 // with those rows, and is logged in `window.__fakeWrites`; other writes are
 // no-ops. Pass `errors: { activity_log: 'down' }` to make one table fail, and
-// `delays: { projects: 1500 }` to hold one table's replies back (ms).
+// `delays: { projects: 1500 }` to hold one table's replies back (ms). The
+// errors live in `window.__fakeErrors`, so a spec can mend a table mid-test.
 
 export function dayKey(offsetDays) {
   const d = new Date();
@@ -25,13 +26,13 @@ export async function installFakeBoard(page, { tables = {}, errors = {}, delays 
   const allTables = { profiles: [FAKE_OWNER], ...tables };
   const source = `
 const tables = ${JSON.stringify(allTables)};
-const errors = ${JSON.stringify(errors)};
+window.__fakeErrors = ${JSON.stringify(errors)};
 const delays = ${JSON.stringify(delays)};
 const wait = table => new Promise(resolve => setTimeout(resolve, delays[table] || 0));
 function query(table) {
   const update = { fields: null, filters: [] };
   const result = () => {
-    if (errors[table]) return { data: null, error: { message: errors[table] } };
+    if (window.__fakeErrors[table]) return { data: null, error: { message: window.__fakeErrors[table] } };
     const rows = tables[table] || [];
     if (!update.fields) return { data: rows, error: null };
     const hit = rows.filter(row => update.filters.every(([column, value]) => row[column] === value));

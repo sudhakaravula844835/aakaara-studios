@@ -59,10 +59,9 @@ async function fetchProjects() {
     .from('projects')
     .select('id, source_quote_id, client_name, client_email, client_phone, stage, video_editing_substatus, package_tier, hours_booked, quoted_price, confirmed_price, deposit_amount, balance_paid, contract_uploaded_at, quote_uploaded_at, raw_delivered_at, raw_delivery_link, expected_delivery_date, pm_id, created_at, sub_events(id, name, event_date, venue, photo_selection_status, photo_selected_count, photo_total_count)');
   if (error) {
-    showErrorToast('Could not load projects.');
     // null (not []) signals "fetch failed" distinctly from "fetch succeeded
     // with zero rows" — refreshProjects() below relies on this distinction
-    // to avoid blanking the board on a transient network blip.
+    // to avoid blanking the board on a transient network blip, and says so.
     return null;
   }
   return data;
@@ -334,6 +333,9 @@ function renderBoard() {
 }
 
 let currentProjects = [];
+// False until projects have loaded once. Until then no view is drawn: an
+// empty currentProjects would read as "No projects yet".
+let hasLoaded = false;
 // project id -> when it entered its current stage. undefined = not loaded yet
 // (the Dashboard keeps its Needs attention box hidden); null = the fetch
 // failed (the box says so instead of guessing).
@@ -425,6 +427,7 @@ function renderFinancialSummary(projects) {
 }
 
 function renderActiveView() {
+  if (!hasLoaded) return;
   if (currentView === 'dashboard') {
     renderDashboardView(currentProjects, currentStageEntries);
     return;
@@ -466,6 +469,21 @@ function setupViewToggle() {
   });
 }
 
+// The first load failed: say so in place of the views, with Reload.
+function showLoadError(show) {
+  document.getElementById('boardLoadError').hidden = !show;
+  document.querySelector('.board-main').classList.toggle('is-load-failed', show);
+}
+
+async function reloadAfterFailedLoad() {
+  const button = document.getElementById('boardReloadBtn');
+  button.disabled = true;
+  button.textContent = 'Reloading…';
+  await refreshProjects();
+  button.disabled = false;
+  button.textContent = 'Reload projects';
+}
+
 export async function refreshProjects() {
   const myGeneration = ++renderGeneration;
   const projects = await fetchProjects();
@@ -476,9 +494,15 @@ export async function refreshProjects() {
   // misleadingly read as "you have zero projects" instead of "something
   // went wrong." A genuinely empty result ([]) still updates and renders
   // normally.
-  if (projects === null) return;
+  if (projects === null) {
+    if (hasLoaded) showErrorToast('Could not load projects.');
+    else showLoadError(true);
+    return;
+  }
   const stageChanges = await fetchStageChanges(projects);
   if (myGeneration !== renderGeneration) return;
+  hasLoaded = true;
+  showLoadError(false);
   currentProjects = projects;
   currentStageEntries = stageChanges === null ? null : stageEntryTimes(projects, stageChanges);
   renderCounters(currentProjects);
@@ -529,6 +553,7 @@ async function init() {
   });
 
   document.getElementById('addProjectBtn').addEventListener('click', () => openProjectModal(null));
+  document.getElementById('boardReloadBtn').addEventListener('click', reloadAfterFailedLoad);
   setupViewToggle();
 
   const user = await requireSession();
