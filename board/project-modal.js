@@ -18,13 +18,15 @@ function formSnapshot(form) {
   }).join('\u0001');
 }
 
-// Escape on a form: closes it, but asks first if something was typed.
+// Escape, Cancel or × on a form: closes it, but asks first if something was
+// typed. A click outside a form never closes it.
 async function closeAsking(form, close) {
   if (formSnapshot(form) !== form.dataset.snapshot) {
     const discard = await askToConfirm({
       title: 'Discard changes?',
       text: 'What you typed in this form will be lost.',
       confirmLabel: 'Discard changes',
+      cancelLabel: 'Keep editing',
     });
     if (!discard) return;
   }
@@ -481,11 +483,10 @@ async function saveProject(form, editId, fields, firstSubEvent) {
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('projectForm').addEventListener('submit', handleProjectFormSubmit);
-  document.getElementById('projectModalClose').addEventListener('click', closeProjectModal);
-  document.getElementById('projectModalCancel').addEventListener('click', closeProjectModal);
-  document.getElementById('projectModalBackdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'projectModalBackdrop') closeProjectModal();
-  });
+  const projectForm = document.getElementById('projectForm');
+  const closeProjectForm = () => closeAsking(projectForm, closeProjectModal);
+  document.getElementById('projectModalClose').addEventListener('click', closeProjectForm);
+  document.getElementById('projectModalCancel').addEventListener('click', closeProjectForm);
 });
 
 // ---- Detail Panel ----
@@ -799,8 +800,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('addSubEventBtn').addEventListener('click', () => openSubEventModal(null));
   document.getElementById('subEventForm').addEventListener('submit', handleSubEventFormSubmit);
-  document.getElementById('subEventModalClose').addEventListener('click', closeSubEventModal);
-  document.getElementById('subEventModalCancel').addEventListener('click', closeSubEventModal);
+  const subEventForm = document.getElementById('subEventForm');
+  const closeSubEventForm = () => closeAsking(subEventForm, closeSubEventModal);
+  document.getElementById('subEventModalClose').addEventListener('click', closeSubEventForm);
+  document.getElementById('subEventModalCancel').addEventListener('click', closeSubEventForm);
 });
 
 // ---- Activity & Comments Feed ----

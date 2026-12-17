@@ -188,7 +188,7 @@ test.describe('Dialogs from the keyboard', () => {
     await page.keyboard.press('Escape');
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('Discard changes?');
-    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await dialog.getByRole('button', { name: 'Keep editing' }).click();
     await expect(page.locator('#projectModalBackdrop')).toHaveClass(/open/);
     await expect(page.locator('#fClientName')).toHaveValue('Half-typed client');
 

@@ -21,13 +21,15 @@ export function confirmStageChange(project, newStage) {
 }
 
 // title: the question, naming the thing; text: what happens; confirmLabel:
-// verb + noun ("Delete sub-event").
-export function askToConfirm({ title, text, confirmLabel }) {
+// verb + noun ("Delete sub-event"); cancelLabel where "Cancel" would be
+// unclear, as when the question is itself about cancelling ("Keep editing").
+export function askToConfirm({ title, text, confirmLabel, cancelLabel = 'Cancel' }) {
   if (settle) settle(false);
   const backdrop = document.getElementById('confirmStageBackdrop');
   document.getElementById('confirmStageTitle').textContent = title;
   document.getElementById('confirmStageText').textContent = text;
   document.getElementById('confirmStageOk').textContent = confirmLabel;
+  document.getElementById('confirmStageCancel').textContent = cancelLabel;
 
   const returnFocus = document.activeElement;
   backdrop.classList.add('open');
