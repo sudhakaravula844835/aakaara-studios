@@ -52,3 +52,39 @@ test.describe('Detail panel', () => {
     await expect(page.locator('#activityFeed')).not.toHaveAttribute('aria-busy', 'true');
   });
 });
+
+test.describe('Deleting a sub-event', () => {
+  const deletes = (page, table) => page.evaluate(t => (window.__fakeDeletes || []).filter(d => d.table === t), table);
+
+  test('asks first, naming the sub-event and the client; Cancel keeps it', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').click();
+    const haldi = page.locator('.timeline-item', { hasText: 'Haldi' });
+    await haldi.getByRole('button', { name: 'Delete' }).click();
+
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Delete Haldi?');
+    await expect(dialog).toContainText('Meera & Karthik');
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+    expect(await deletes(page, 'sub_events')).toHaveLength(0);
+
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(haldi).toBeVisible();
+    await expect(haldi.getByRole('button', { name: 'Delete' })).toBeFocused();
+    expect(await deletes(page, 'sub_events')).toHaveLength(0);
+  });
+
+  test('Delete sub-event removes only that one', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').click();
+    await page.locator('.timeline-item', { hasText: 'Haldi' }).getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete sub-event' }).click();
+
+    await expect(page.locator('#subEventsTimeline')).not.toContainText('Haldi');
+    expect(await deletes(page, 'sub_events')).toEqual([{ table: 'sub_events', filters: [['id', 'a-haldi']], ok: true }]);
+    await expect(page.locator('#addSubEventBtn')).toBeFocused();
+  });
+});

@@ -5,6 +5,7 @@ import {
   STAGE_COLUMNS, PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, stageIndex,
 } from './board-utils.js';
 import { showErrorToast, showSuccessToast, getCurrentProfile } from './board-shared.js';
+import { askToConfirm } from './confirm-stage.js';
 // Circular import: board.js imports openProjectModal/openDetailPanel/etc from
 // this module, and this module imports refreshProjects from board.js. Safe
 // here because refreshProjects is a hoisted function declaration and is only
@@ -621,13 +622,29 @@ export async function renderSubEventsTimeline() {
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'timeline-delete-btn';
     deleteBtn.textContent = 'Delete';
+    // Asks first: a delete can't be taken back (songs linked to the
+    // sub-event lose that link), and the row holds the client's photo picks.
     deleteBtn.addEventListener('click', async () => {
+      const project = currentDetailProject;
+      if (!project) return;
+      const picks = se.photo_selected_count > 0
+        ? ` The client’s photo picks for it (${se.photo_selected_count} of ${se.photo_total_count}) go too.`
+        : '';
+      const sure = await askToConfirm({
+        title: `Delete ${se.name}?`,
+        text: `This removes ${se.name} (${[formatDate(se.event_date), se.venue].filter(Boolean).join(' · ')}) from ${project.client_name}.${picks} It can’t be undone.`,
+        confirmLabel: 'Delete sub-event',
+      });
+      if (!sure) return;
       const { error } = await supabase.from('sub_events').delete().eq('id', se.id);
       if (error) {
         showErrorToast('Could not delete sub-event — please try again.');
         return;
       }
       await renderSubEventsTimeline();
+      showSuccessToast(`Deleted ${se.name}.`);
+      // Its row is gone; the section's own button is the nearest place.
+      document.getElementById('addSubEventBtn').focus();
     });
     content.appendChild(deleteBtn);
 
