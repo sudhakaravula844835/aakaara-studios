@@ -1,12 +1,12 @@
 export const STAGE_COLUMNS = [
   { key: 'quote_sent', label: 'Quote sent' },
   { key: 'booked', label: 'Confirmed' },
-  { key: 'shoot_completed', label: 'Shoot Completed' },
-  { key: 'raw_delivered', label: 'RAW Delivered' },
-  { key: 'photo_selection', label: 'Photo Selection' },
-  { key: 'song_finalization', label: 'Song Finalization' },
-  { key: 'video_editing', label: 'Video Editing' },
-  { key: 'final_delivery', label: 'Final Delivery' },
+  { key: 'shoot_completed', label: 'Shoot completed' },
+  { key: 'raw_delivered', label: 'RAW delivered' },
+  { key: 'photo_selection', label: 'Photo selection' },
+  { key: 'song_finalization', label: 'Song finalization' },
+  { key: 'video_editing', label: 'Video editing' },
+  { key: 'final_delivery', label: 'Final delivery' },
   { key: 'completed', label: 'Completed' },
 ];
 
@@ -15,9 +15,9 @@ export const PROJECT_STAGES = [...STAGE_COLUMNS, { key: 'declined', label: 'Decl
 export const isUnconfirmedStage = stage => ['quote_sent', 'declined'].includes(stage);
 
 export const SUBSTATUS_LABELS = {
-  not_started: 'Not Started',
-  in_progress: 'In Progress',
-  client_review: 'Client Review',
+  not_started: 'Not started',
+  in_progress: 'In progress',
+  client_review: 'Client review',
   revisions: 'Revisions',
   final: 'Final',
 };
@@ -72,11 +72,11 @@ export function validateProjectForm(fields, options = {}) {
     const subEvents = options.subEvents || [];
     const hasDatedSubEvent = subEvents.some(event => event.event_date);
     if (!hasDatedSubEvent) {
-      errors.first_sub_event_date = 'A dated sub-event is required.';
+      errors.first_sub_event_date = 'The first event needs a date.';
     }
     const firstSubEvent = subEvents[0];
     if (!firstSubEvent?.name || !firstSubEvent.name.trim()) {
-      errors.first_sub_event_name = 'Sub-event name is required.';
+      errors.first_sub_event_name = 'Event name is required.';
     }
   }
   return { valid: Object.keys(errors).length === 0, errors };
@@ -85,7 +85,7 @@ export function validateProjectForm(fields, options = {}) {
 export function validateSubEventForm(fields) {
   const errors = {};
   if (!fields.name || !fields.name.trim()) {
-    errors.name = 'Sub-event name is required.';
+    errors.name = 'Event name is required.';
   }
   return { valid: Object.keys(errors).length === 0, errors };
 }

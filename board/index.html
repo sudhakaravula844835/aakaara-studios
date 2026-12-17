@@ -18,26 +18,38 @@
     </div>
     <div class="board-header-actions">
       <div class="view-toggle" id="viewToggle" role="group" aria-label="Board view">
-        <button class="view-toggle-btn active" data-view="dashboard" type="button">Dashboard</button>
-        <button class="view-toggle-btn" data-view="kanban" type="button">Kanban</button>
-        <button class="view-toggle-btn" data-view="list" type="button">List</button>
-        <button class="view-toggle-btn" data-view="calendar" type="button">Calendar</button>
-        <button class="view-toggle-btn owner-only" data-view="staff" type="button" id="staffToggleBtn">Staff</button>
+        <button class="view-toggle-btn active" data-view="dashboard" type="button" aria-pressed="true">Dashboard</button>
+        <button class="view-toggle-btn" data-view="kanban" type="button" aria-pressed="false">Kanban</button>
+        <button class="view-toggle-btn" data-view="list" type="button" aria-pressed="false">List</button>
+        <button class="view-toggle-btn" data-view="calendar" type="button" aria-pressed="false">Calendar</button>
+        <button class="view-toggle-btn owner-only" data-view="staff" type="button" id="staffToggleBtn" aria-pressed="false">Staff</button>
       </div>
-      <button class="board-add-btn" id="addProjectBtn">+ New Project</button>
-      <button class="board-logout-btn" id="logoutBtn">Log Out</button>
+      <button class="board-add-btn" id="addProjectBtn">+ New project</button>
+      <button class="board-logout-btn" id="logoutBtn">Log out</button>
     </div>
   </header>
 
-  <div class="board-finance-bar" id="financeBar">
+  <!-- On a phone the totals fold behind the button (board.js wirePhoneFolds). -->
+  <div class="board-finance-bar phone-fold" id="financeBar">
+    <button type="button" class="phone-fold-btn" id="financeFoldBtn" aria-expanded="false" aria-controls="financeSummary financeOutstanding">Totals <span id="financeFoldValue"></span></button>
     <div class="board-finance-summary" id="financeSummary"></div>
     <div class="board-finance-outstanding" id="financeOutstanding"></div>
   </div>
 
-  <main class="board-main">
+  <main class="board-main is-loading" aria-busy="true">
+    <!-- Until the first load ends (board.js refreshProjects), in place of
+         every view, so the wait never reads as an empty board. -->
+    <p class="board-loading" id="boardLoading" role="status">Loading projects…</p>
+    <!-- Shown when the first load fails (board.js refreshProjects), in place
+         of every view, so a failed load never reads as "No projects yet". -->
+    <div class="board-load-error" id="boardLoadError" role="alert" hidden>
+      <p>Couldn’t load projects. Check your connection, then try again.</p>
+      <button type="button" class="btn-modal-save" id="boardReloadBtn">Reload projects</button>
+    </div>
     <div class="dashboard-view-container view-active" id="dashboardViewContainer">
-      <section class="dash-attention" id="dashAttention" aria-labelledby="dashAttentionTitle" hidden>
-        <h2 class="dash-attention-title" id="dashAttentionTitle">Needs attention</h2>
+      <!-- On a phone the lists fold behind the heading's button. -->
+      <section class="dash-attention phone-fold" id="dashAttention" aria-labelledby="dashAttentionTitle" hidden>
+        <h2 class="dash-attention-title" id="dashAttentionTitle"><span class="phone-fold-static">Needs attention</span><button type="button" class="phone-fold-btn" id="attentionFoldBtn" aria-expanded="false" aria-controls="dashAttentionLists">Needs attention <span id="attentionFoldValue"></span></button></h2>
         <div class="dash-attention-lists" id="dashAttentionLists"></div>
       </section>
       <div class="dash-toolbar">
@@ -47,6 +59,12 @@
         </div>
         <div class="order-controls" id="dashOrderControls"></div>
         <div class="dash-filter-pills" id="dashFilterPills" role="group" aria-label="Filter projects"></div>
+        <!-- The pills as one dropdown, on a phone (dashboard-view.js). -->
+        <div class="order-sort dash-stage-pick">
+          <label for="dashStageSelect">Stage</label>
+          <select class="order-sort-select" id="dashStageSelect"></select>
+        </div>
+        <p class="sr-only" id="dashResultCount" role="status"></p>
       </div>
       <div class="dash-cards" id="dashCards" role="list"></div>
     </div>
@@ -60,35 +78,37 @@
     <div class="calendar-view-container" id="calendarViewContainer"></div>
     <div class="staff-view-container" id="staffViewContainer">
       <div class="staff-view-header">
-        <button class="btn-invite-staff owner-only owner-visible" id="inviteStaffBtn" type="button">+ Invite Staff</button>
+        <button class="btn-invite-staff owner-only owner-visible" id="inviteStaffBtn" type="button">+ Invite staff</button>
       </div>
       <div class="list-table-wrap" id="staffTableWrap"></div>
     </div>
   </main>
 
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <!-- Create/Edit Project Modal -->
   <div class="modal-backdrop" id="projectModalBackdrop">
     <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="projectModalTitle">
       <div class="modal-header">
-        <div class="modal-title" id="projectModalTitle">New Project</div>
+        <div class="modal-title" id="projectModalTitle">New project</div>
         <button class="modal-close" id="projectModalClose" aria-label="Close">&times;</button>
       </div>
       <form class="modal-form" id="projectForm" novalidate>
         <input type="hidden" id="fId">
+        <!-- New projects only (project-modal.js); it stands in for asterisks. -->
+        <p class="form-hint" id="projectFormHint">Needed now: client name, and the first event’s name and date. The rest can wait.</p>
         <div class="modal-section" id="projectTrackerSection" hidden>
           <div class="modal-section-title">Progress</div>
           <div id="projectTracker"></div>
         </div>
         <div class="modal-grid">
           <div class="form-group form-full">
-            <label class="form-label" for="fClientName">Client Name *</label>
-            <input class="form-input" type="text" id="fClientName" required>
+            <label class="form-label" for="fClientName">Client name</label>
+            <input class="form-input" type="text" id="fClientName" required aria-describedby="fClientNameError">
             <div class="form-error" id="fClientNameError"></div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="fProjectStage">Status</label>
+            <label class="form-label" for="fProjectStage">Stage</label>
             <select class="form-input" id="fProjectStage"></select>
           </div>
           <div class="form-group">
@@ -100,35 +120,38 @@
             <input class="form-input" type="tel" id="fClientPhone">
           </div>
           <div class="form-group">
-            <label class="form-label" for="fPackageTier">Package Tier</label>
+            <label class="form-label" for="fPackageTier">Package</label>
             <input class="form-input" type="text" id="fPackageTier">
           </div>
           <div class="form-group">
-            <label class="form-label" for="fPmId">Project Manager</label>
+            <label class="form-label" for="fPmId">Project manager</label>
             <select class="form-input" id="fPmId"></select>
           </div>
-          <div class="form-group form-full">
-            <label class="form-label" for="fEditorIds">Editors</label>
-            <select class="form-input form-multiselect" id="fEditorIds" multiple></select>
-          </div>
+          <!-- One checkbox per editor (project-modal.js populateAssignmentFields). -->
+          <fieldset class="form-group form-full form-checks">
+            <legend class="form-label">Editors</legend>
+            <div class="form-check-list" id="fEditorList"></div>
+          </fieldset>
           <div class="form-group">
-            <label class="form-label" for="fHoursBooked">Hours Booked</label>
+            <label class="form-label" for="fHoursBooked">Hours booked</label>
             <input class="form-input" type="number" id="fHoursBooked" min="0">
           </div>
           <div class="form-group">
-            <label class="form-label" for="fQuotedPrice">Quoted Price ($)</label>
+            <label class="form-label" for="fQuotedPrice">Quoted price ($)</label>
             <input class="form-input" type="number" id="fQuotedPrice" min="0">
+            <p class="field-note" id="fQuotedPriceNote" hidden>From the quote you sent, so it can’t change here. Put a new price in Agreed price.</p>
           </div>
           <div class="form-group">
             <label class="form-label" for="fConfirmedPrice">Agreed price ($)</label>
-            <input class="form-input" type="number" id="fConfirmedPrice" min="0">
+            <input class="form-input" type="number" id="fConfirmedPrice" min="0" aria-describedby="fConfirmedPriceError">
+            <div class="form-error" id="fConfirmedPriceError"></div>
           </div>
           <div class="form-group">
-            <label class="form-label" for="fDepositAmount">Deposit Amount ($)</label>
+            <label class="form-label" for="fDepositAmount">Deposit ($)</label>
             <input class="form-input" type="number" id="fDepositAmount" min="0">
           </div>
           <div class="form-group form-checkbox">
-            <label><input type="checkbox" id="fBalancePaid"> Balance Paid</label>
+            <label><input type="checkbox" id="fBalancePaid"> Balance paid</label>
           </div>
           <div class="form-group form-full">
             <label class="form-label" for="fContractFile">Contract (PDF)</label>
@@ -140,30 +163,35 @@
             <input class="form-input" type="file" id="fQuoteFile" accept="application/pdf">
             <div class="form-file-status" id="fQuoteStatus"></div>
           </div>
-          <div class="form-group">
-            <label class="form-label" for="fRawDeliveredAt">RAW Delivered Date</label>
-            <input class="form-input" type="date" id="fRawDeliveredAt">
-          </div>
-          <div class="form-group form-full">
-            <label class="form-label" for="fRawDeliveryLink">RAW Delivery Link</label>
-            <input class="form-input" type="url" id="fRawDeliveryLink">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="fExpectedDeliveryDate">Expected Delivery Date</label>
-            <input class="form-input" type="date" id="fExpectedDeliveryDate">
+        </div>
+        <div class="modal-section">
+          <div class="modal-section-title">Delivery</div>
+          <div class="modal-grid">
+            <div class="form-group">
+              <label class="form-label" for="fRawDeliveredAt">RAW sent on</label>
+              <input class="form-input" type="date" id="fRawDeliveredAt">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="fExpectedDeliveryDate">Final files due</label>
+              <input class="form-input" type="date" id="fExpectedDeliveryDate">
+            </div>
+            <div class="form-group form-full">
+              <label class="form-label" for="fRawDeliveryLink">RAW link</label>
+              <input class="form-input" type="url" id="fRawDeliveryLink">
+            </div>
           </div>
         </div>
         <div class="modal-section" id="firstSubEventSection">
-          <div class="modal-section-title">First Sub-Event</div>
+          <div class="modal-section-title">First event</div>
           <div class="modal-grid">
             <div class="form-group">
-              <label class="form-label" for="fFirstSubEventName">Name *</label>
-              <input class="form-input" type="text" id="fFirstSubEventName" placeholder="Haldi, Sangeet, Wedding&hellip;" required>
+              <label class="form-label" for="fFirstSubEventName">Name</label>
+              <input class="form-input" type="text" id="fFirstSubEventName" placeholder="Haldi, Sangeet, Wedding&hellip;" required aria-describedby="fFirstSubEventNameError">
               <div class="form-error" id="fFirstSubEventNameError"></div>
             </div>
             <div class="form-group">
-              <label class="form-label" for="fFirstSubEventDate">Date *</label>
-              <input class="form-input" type="date" id="fFirstSubEventDate" required>
+              <label class="form-label" for="fFirstSubEventDate">Date</label>
+              <input class="form-input" type="date" id="fFirstSubEventDate" required aria-describedby="fFirstSubEventDateError">
               <div class="form-error" id="fFirstSubEventDateError"></div>
             </div>
             <div class="form-group form-full">
@@ -174,7 +202,7 @@
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-modal-cancel" id="projectModalCancel">Cancel</button>
-          <button type="submit" class="btn-modal-save">Save Project</button>
+          <button type="submit" class="btn-modal-save">Save project</button>
         </div>
       </form>
     </div>
@@ -182,28 +210,35 @@
 
   <!-- Project Detail Panel -->
   <div class="detail-backdrop" id="detailBackdrop">
-    <div class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detailClientName">
+    <div class="detail-panel" role="dialog" aria-modal="true" aria-labelledby="detailClientName" tabindex="-1">
       <div class="detail-header">
         <div class="detail-title" id="detailClientName"></div>
         <div class="detail-header-actions">
-          <button class="detail-copy-link" id="detailCopyLinkBtn" aria-label="Copy client link">Copy Client Link</button>
+          <button class="detail-copy-link" id="detailCopyLinkBtn" aria-label="Copy client link">Copy client link</button>
           <button class="detail-edit" id="detailEditBtn" aria-label="Edit project">Edit</button>
-          <button class="detail-delete" id="detailDeleteBtn" aria-label="Delete project">Delete</button>
           <button class="detail-close" id="detailClose" aria-label="Close">&times;</button>
         </div>
       </div>
 
+      <!-- Stage, dates and money at a glance (project-modal.js renderDetailSummary). -->
+      <dl class="detail-summary" id="detailSummary"></dl>
+
       <section class="detail-section">
-        <div class="detail-section-title">Sub-Events</div>
+        <div class="detail-section-title">Events</div>
         <div class="timeline" id="subEventsTimeline"></div>
-        <button class="btn-add-subevent" id="addSubEventBtn">+ Add Sub-Event</button>
+        <button class="btn-add-subevent" id="addSubEventBtn">+ Add event</button>
       </section>
 
       <section class="detail-section">
-        <div class="detail-section-title">Activity &amp; Notes</div>
+        <div class="detail-section-title">Activity &amp; notes</div>
         <div class="activity-feed" id="activityFeed"></div>
         <form class="comment-composer" id="commentForm">
           <textarea class="comment-input" id="commentBody" placeholder="Add a note&hellip;" required></textarea>
+          <!-- Shown when your profile didn't load (board.js blockNotes). -->
+          <div class="comment-blocked" id="commentBlockedBox" hidden>
+            <p class="field-note" id="commentBlocked">Notes are off: your profile didn’t load.</p>
+            <button type="button" class="dash-empty-action" id="commentReloadBtn">Reload page</button>
+          </div>
           <div class="comment-composer-row">
             <label class="comment-internal-toggle">
               <input type="checkbox" id="commentInternal" checked> Hidden from client
@@ -212,14 +247,19 @@
           </div>
         </form>
       </section>
+
+      <!-- Apart from Edit and the everyday actions; asks first (confirm-stage.js). -->
+      <div class="detail-danger">
+        <button type="button" class="detail-delete" id="detailDeleteBtn">Delete project</button>
+      </div>
     </div>
   </div>
 
-  <!-- Sub-Event Add/Edit Modal -->
+  <!-- Event (sub_events row) Add/Edit Modal -->
   <div class="modal-backdrop" id="subEventModalBackdrop">
     <div class="modal-box modal-box-small" role="dialog" aria-modal="true" aria-labelledby="subEventModalTitle">
       <div class="modal-header">
-        <div class="modal-title" id="subEventModalTitle">New Sub-Event</div>
+        <div class="modal-title" id="subEventModalTitle">New event</div>
         <button class="modal-close" id="subEventModalClose" aria-label="Close">&times;</button>
       </div>
       <form class="modal-form" id="subEventForm" novalidate>
@@ -227,7 +267,7 @@
         <div class="modal-grid modal-grid-single">
           <div class="form-group">
             <label class="form-label" for="seName">Name</label>
-            <input class="form-input" type="text" id="seName" placeholder="Haldi, Sangeet, Wedding&hellip;" required>
+            <input class="form-input" type="text" id="seName" placeholder="Haldi, Sangeet, Wedding&hellip;" required aria-describedby="seNameError">
             <div class="form-error" id="seNameError"></div>
           </div>
           <div class="form-group">
@@ -255,13 +295,13 @@
   <div class="modal-backdrop" id="inviteModalBackdrop">
     <div class="modal-box modal-box-small" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
       <div class="modal-header">
-        <div class="modal-title" id="inviteModalTitle">Invite Staff</div>
+        <div class="modal-title" id="inviteModalTitle">Invite staff</div>
         <button class="modal-close" id="inviteModalClose" aria-label="Close">&times;</button>
       </div>
       <form class="modal-form" id="inviteForm" novalidate>
         <div class="modal-grid modal-grid-single">
           <div class="form-group">
-            <label class="form-label" for="iFullName">Full Name</label>
+            <label class="form-label" for="iFullName">Full name</label>
             <input class="form-input" type="text" id="iFullName" required>
           </div>
           <div class="form-group">
@@ -279,13 +319,13 @@
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-modal-cancel" id="inviteModalCancel">Cancel</button>
-          <button type="submit" class="btn-modal-save">Send Invite</button>
+          <button type="submit" class="btn-modal-save">Send invite</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Stage change confirmation: List stage dropdown, Kanban drag, "Mark as declined" (confirm-stage.js) -->
+  <!-- Confirmation: stage changes (List stage dropdown, Kanban drag, "Mark as declined") and deletes in the detail panel (confirm-stage.js) -->
   <div class="modal-backdrop" id="confirmStageBackdrop">
     <div class="modal-box modal-box-small" role="alertdialog" aria-modal="true" aria-labelledby="confirmStageTitle" aria-describedby="confirmStageText" tabindex="-1">
       <div class="modal-header">

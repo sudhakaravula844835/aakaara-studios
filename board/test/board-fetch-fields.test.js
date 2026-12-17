@@ -185,7 +185,7 @@ describe('Owner/PM project tracker rendering', () => {
   it('uses plain operational status labels, not narrative copy', () => {
     expect(modalJs).toContain("'Done'");
     expect(modalJs).toContain("'Not started'");
-    expect(modalJs).toContain('In Progress');
+    expect(modalJs).toContain('In progress');
   });
 
   it('toggles the tracker section based on whether a project was passed to openProjectModal', () => {
@@ -238,12 +238,10 @@ describe('Dashboard counters', () => {
     expect(boardHtml).toContain('id="boardCounters"');
   });
 
-  it('defines the four counters with the agreed stage groupings', () => {
+  // Which stages each counter counts: attention.test.js (COUNTER_GROUPS).
+  it('draws the counters from COUNTER_GROUPS', () => {
     expect(boardJs).toMatch(/function renderCounters\(/);
-    expect(boardJs).toContain("p.stage !== 'completed'");
-    expect(boardJs).toMatch(/WAITING_ON_CLIENT_STAGES\s*=\s*\['raw_delivered', 'photo_selection', 'song_finalization'\]/);
-    expect(boardJs).toContain("p.stage === 'video_editing'");
-    expect(boardJs).toContain("p.stage === 'final_delivery'");
+    expect(boardJs).toContain('COUNTER_GROUPS.forEach');
   });
 
   it('refreshes counters every time projects are refetched', () => {
@@ -355,10 +353,12 @@ describe('Contract/quote document upload', () => {
   });
 
   it('merges the new upload timestamps into currentDetailProject, not just fields (regression: reopening Edit right after upload showed stale "Not uploaded")', () => {
-    const submitFnMatch = modalJs.match(/async function handleProjectFormSubmit\(e\)[\s\S]*?\n}/);
+    // The writes live in saveProject(), which handleProjectFormSubmit runs
+    // once validation passes (one save at a time).
+    const submitFnMatch = modalJs.match(/async function saveProject\([^)]*\)[\s\S]*?\n}/);
     expect(submitFnMatch).not.toBeNull();
     expect(submitFnMatch[0]).toContain('documentUpdates');
-    expect(submitFnMatch[0]).toMatch(/currentDetailProject = \{ \.\.\.currentDetailProject, \.\.\.fields, \.\.\.documentUpdates \}/);
+    expect(submitFnMatch[0]).toMatch(/currentDetailProject = \{ \.\.\.currentDetailProject, \.\.\.changes, \.\.\.documentUpdates \}/);
   });
 
   it('Owner/PM view uses a signed URL, not a public link', () => {

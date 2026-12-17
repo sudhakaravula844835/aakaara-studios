@@ -63,11 +63,11 @@ test.describe('Money on the Dashboard', () => {
     await expect(labels(dashCard(page, 'Declined Quote'))).toHaveText(['Quoted']);
   });
 
-  test('header: Total Quoted counts open quotes only; Outstanding uses the card balance', async ({ page }) => {
-    await expect(headerStat(page, 'Total Quoted')).toHaveText('$7,500');
-    await expect(headerStat(page, 'Total Confirmed')).toHaveText('$21,000');
-    await expect(headerStat(page, 'Outstanding Balance')).toHaveText('$12,000');
-    await expect(page.locator('.board-finance-outstanding-label')).toHaveText('Balance left');
+  test('header: Open quotes counts open quotes only; Balance left uses the card balance', async ({ page }) => {
+    await expect(headerStat(page, 'Open quotes')).toHaveText('$7,500');
+    await expect(headerStat(page, 'Agreed')).toHaveText('$21,000');
+    await expect(headerStat(page, 'Balance left')).toHaveText('$12,000');
+    await expect(page.locator('.board-finance-outstanding-label')).toHaveText('Owed by');
     await expect(page.locator('.board-finance-outstanding-item')).toHaveText([
       'Booked Couple · $6,000',
       'Editing Couple · $6,000',

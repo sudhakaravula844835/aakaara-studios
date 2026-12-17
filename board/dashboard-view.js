@@ -14,7 +14,7 @@ import { showErrorToast } from './board-shared.js';
 import { confirmStageChange } from './confirm-stage.js';
 import {
   SHOOT_WINDOW_DAYS, STALLED_AFTER_DAYS, localDateKey, relativeDayLabel,
-  upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects, cardMoney,
+  upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects, cardMoney, STAGE_GROUPS,
 } from './attention.js';
 import { fillDueDate } from './due-date.js';
 import {
@@ -22,7 +22,8 @@ import {
 } from './order-controls.js';
 
 // Quotes and confirmed projects share the same searchable dashboard.
-let searchTerm = '';
+// searchText is the search as typed (trimmed), for the no-match message.
+let searchText = '';
 let activeFilter = 'all';
 let lastProjects = [];
 let lastStageEntries = null;
@@ -47,12 +48,38 @@ function firstDatedSubEvent(subEvents) {
   return dated[0] || null;
 }
 
+// activeFilter is 'all', a stage key, or a header counter's group of
+// stages (STAGE_GROUPS, set by showCounterGroup).
 function matchesFilter(project) {
-  return activeFilter === 'all' || project.stage === activeFilter;
+  if (activeFilter === 'all') return true;
+  const group = STAGE_GROUPS[activeFilter];
+  return group ? group.has(project) : project.stage === activeFilter;
+}
+
+const filterLabel = () => STAGE_GROUPS[activeFilter]?.label ?? stageLabel(activeFilter);
+
+// The choices: All, then a counter's group while it is the filter (so what
+// is applied is always named, and All takes it off), then every stage.
+function filterChoices() {
+  const group = STAGE_GROUPS[activeFilter];
+  return [{ key: 'all', label: 'All' }, ...(group ? [group] : []), ...PROJECT_STAGES];
+}
+
+// A header counter was clicked: show the projects it counts. The search is
+// cleared so the cards match the counter's figure.
+export function showCounterGroup(key) {
+  searchText = '';
+  const input = document.getElementById('dashSearch');
+  if (input) input.value = '';
+  activeFilter = key;
+  renderFilterPills();
+  renderCardsGrid();
+  announceCount();
 }
 
 function matchesSearch(project) {
-  if (!searchTerm) return true;
+  if (!searchText) return true;
+  const searchTerm = searchText.toLowerCase();
   const haystack = [
     project.client_name,
     project.package_tier,
@@ -62,11 +89,31 @@ function matchesSearch(project) {
   return haystack.includes(searchTerm);
 }
 
+// The stage dropdown that stands in for the pills on a phone: the same
+// choices, kept in step with them.
+let stageSelectWired = false;
+function syncStageSelect() {
+  const select = document.getElementById('dashStageSelect');
+  if (!select) return;
+  select.replaceChildren(...filterChoices().map(({ key, label }) => new Option(label, key)));
+  if (!stageSelectWired) {
+    select.addEventListener('change', () => {
+      activeFilter = select.value;
+      renderFilterPills();
+      renderCardsGrid();
+      announceCount();
+    });
+    stageSelectWired = true;
+  }
+  select.value = activeFilter;
+}
+
 function renderFilterPills() {
+  syncStageSelect();
   const container = document.getElementById('dashFilterPills');
   if (!container) return;
   container.innerHTML = '';
-  [{ key: 'all', label: 'All' }, ...PROJECT_STAGES].forEach(({ key, label }) => {
+  filterChoices().forEach(({ key, label }) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-filter-pill' + (activeFilter === key ? ' active' : '');
@@ -76,6 +123,7 @@ function renderFilterPills() {
       activeFilter = key;
       renderFilterPills();
       renderCardsGrid();
+      announceCount();
     });
     container.appendChild(btn);
   });
@@ -189,7 +237,7 @@ function renderCard(project, todayKey) {
   if (isUnconfirmedStage(project.stage)) {
     const action = document.createElement('button');
     action.type = 'button';
-    action.className = 'btn btn-secondary dash-quote-action';
+    action.className = 'dash-quote-action';
     action.textContent = project.stage === 'declined' ? 'Reopen quote' : 'Mark as declined';
     // Declining asks first; reopening undoes a decline, so it doesn't. Both
     // save the stage alone, as the List's stage dropdown does.
@@ -224,12 +272,56 @@ function renderCardsGrid() {
     empty.className = 'dash-empty';
     if (!lastProjects.length) empty.textContent = 'No projects yet.';
     else if (matching.length) empty.textContent = HIDDEN_CLOSED_MESSAGE;
-    else empty.textContent = 'No projects match your search.';
+    else empty.append(...noMatch());
     container.appendChild(empty);
     return;
   }
 
   sortProjects(shown, orderState().sort, todayKey).forEach(p => container.appendChild(renderCard(p, todayKey)));
+}
+
+// Nothing matches the search and/or stage: say what was asked for, and offer
+// the way back to every card.
+function noMatch() {
+  const stage = activeFilter === 'all' ? null : filterLabel();
+  const line = document.createElement('p');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'dash-empty-action';
+  if (stage && searchText) {
+    line.textContent = `No projects in ${stage} match “${searchText}”.`;
+    button.textContent = 'Clear search and filter';
+  } else if (stage) {
+    line.textContent = `No projects in ${stage}.`;
+    button.textContent = 'Show all stages';
+  } else {
+    line.textContent = `No projects match “${searchText}”.`;
+    button.textContent = 'Clear search';
+  }
+  button.addEventListener('click', () => {
+    const input = document.getElementById('dashSearch');
+    const clearedSearch = !!searchText;
+    searchText = '';
+    if (input) input.value = '';
+    activeFilter = 'all';
+    renderFilterPills();
+    renderCardsGrid();
+    announceCount();
+    // The button is gone with the message: focus goes to what was cleared.
+    if (clearedSearch) input?.focus();
+    else document.querySelector('#dashFilterPills .dash-filter-pill')?.focus();
+  });
+  return [line, button];
+}
+
+// Read out how many cards the search or stage leaves (#dashResultCount, a
+// status region in index.html). Not on every redraw: a realtime refresh
+// would repeat it unasked.
+function announceCount() {
+  const region = document.getElementById('dashResultCount');
+  if (!region) return;
+  const n = document.querySelectorAll('#dashCards .dash-card').length;
+  region.textContent = n === 0 ? 'No projects shown.' : `${n} project${n === 1 ? '' : 's'} shown.`;
 }
 
 function attentionRow(project, metaText) {
@@ -335,6 +427,13 @@ function renderAttention() {
     }))
     : [];
 
+  // The phone's fold button says how many projects are in the box.
+  const foldValue = document.getElementById('attentionFoldValue');
+  if (foldValue) {
+    const count = new Set([...shoots, ...noDeposit, ...stalled].map(row => row.project.id)).size;
+    foldValue.textContent = count === 0 ? '· All clear' : `· ${count} project${count === 1 ? '' : 's'}`;
+  }
+
   lists.replaceChildren(
     attentionList({
       key: 'shoots', title: `Shoots in the next ${SHOOT_WINDOW_DAYS} days`, rows: shoots,
@@ -360,9 +459,13 @@ function wireSearchOnce() {
   if (searchWired) return;
   const input = document.getElementById('dashSearch');
   if (!input) return;
+  let countTimer = null;
   input.addEventListener('input', () => {
-    searchTerm = input.value.trim().toLowerCase();
+    searchText = input.value.trim();
     renderCardsGrid();
+    // Once typing pauses, not on every key.
+    clearTimeout(countTimer);
+    countTimer = setTimeout(announceCount, 400);
   });
   searchWired = true;
 }

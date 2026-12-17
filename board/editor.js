@@ -65,7 +65,7 @@ function renderProjectList() {
 
   const thead = document.createElement('thead');
   const headerRow = document.createElement('tr');
-  ['Client Name', 'Date', 'Stage', 'Video Editing Status'].forEach(label => {
+  ['Client name', 'Date', 'Stage', 'Video editing status'].forEach(label => {
     const th = document.createElement('th');
     th.textContent = label;
     headerRow.appendChild(th);
@@ -170,7 +170,7 @@ function renderSubstatusControl() {
 
   const isEditable = currentDetailProject.stage === 'video_editing';
   select.disabled = !isEditable;
-  note.textContent = isEditable ? '' : 'Available once this project reaches Video Editing.';
+  note.textContent = isEditable ? '' : 'Available once this project reaches Video editing.';
 }
 
 // Re-fetches the open detail panel's project row and re-renders the
@@ -359,7 +359,7 @@ async function renderActivityFeed() {
       if (entry.data.internal) {
         const tag = document.createElement('span');
         tag.className = 'feed-internal-tag';
-        tag.textContent = 'Internal';
+        tag.textContent = 'Hidden from client';
         authorLine.appendChild(tag);
       }
       content.appendChild(authorLine);

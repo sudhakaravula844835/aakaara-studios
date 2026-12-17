@@ -13,38 +13,56 @@ import { openDetailPanel } from './project-modal.js';
 let currentCalendarMonth = new Date();
 let cachedProjects = [];
 
-export function renderCalendarView(projects) {
-  cachedProjects = projects;
-  const container = document.getElementById('calendarViewContainer');
-  container.innerHTML = '';
+function showMonth(date) {
+  currentCalendarMonth = new Date(date.getFullYear(), date.getMonth(), 1);
+  renderCalendarView(cachedProjects);
+}
 
+function headerButton(text, label, onClick) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = text;
+  if (label) button.setAttribute('aria-label', label);
+  button.addEventListener('click', onClick);
+  return button;
+}
+
+// Built once and kept: a redraw (a month change or a realtime refresh)
+// replaces only what is below it, so focus stays on ‹, › or Today, and the
+// month name, a live region, is read out when it changes.
+function calendarHeader() {
   const header = document.createElement('div');
   header.className = 'calendar-header';
 
-  const prevBtn = document.createElement('button');
-  prevBtn.textContent = '‹';
-  prevBtn.setAttribute('aria-label', 'Previous month');
-  prevBtn.addEventListener('click', () => {
-    currentCalendarMonth = new Date(currentCalendarMonth.getFullYear(), currentCalendarMonth.getMonth() - 1, 1);
-    renderCalendarView(cachedProjects);
-  });
-
   const monthLabel = document.createElement('div');
   monthLabel.id = 'calendarMonthYear';
-  monthLabel.textContent = currentCalendarMonth.toLocaleString('default', { month: 'long', year: 'numeric' });
+  monthLabel.setAttribute('aria-live', 'polite');
 
-  const nextBtn = document.createElement('button');
-  nextBtn.textContent = '›';
-  nextBtn.setAttribute('aria-label', 'Next month');
-  nextBtn.addEventListener('click', () => {
-    currentCalendarMonth = new Date(currentCalendarMonth.getFullYear(), currentCalendarMonth.getMonth() + 1, 1);
-    renderCalendarView(cachedProjects);
-  });
+  header.append(
+    headerButton('‹', 'Previous month', () => showMonth(new Date(currentCalendarMonth.getFullYear(), currentCalendarMonth.getMonth() - 1, 1))),
+    monthLabel,
+    headerButton('›', 'Next month', () => showMonth(new Date(currentCalendarMonth.getFullYear(), currentCalendarMonth.getMonth() + 1, 1))),
+  );
+  const today = headerButton('Today', null, () => showMonth(new Date()));
+  today.className = 'calendar-today-btn';
+  header.appendChild(today);
+  return header;
+}
 
-  header.appendChild(prevBtn);
-  header.appendChild(monthLabel);
-  header.appendChild(nextBtn);
-  container.appendChild(header);
+export function renderCalendarView(projects) {
+  cachedProjects = projects;
+  const container = document.getElementById('calendarViewContainer');
+  let header = container.querySelector('.calendar-header');
+  if (!header) {
+    header = calendarHeader();
+    container.replaceChildren(header);
+  }
+  while (header.nextSibling) header.nextSibling.remove();
+
+  const monthName = currentCalendarMonth.toLocaleString('default', { month: 'long', year: 'numeric' });
+  const monthLabel = header.querySelector('#calendarMonthYear');
+  // Same text, untouched: a refresh must not read the month out again.
+  if (monthLabel.textContent !== monthName) monthLabel.textContent = monthName;
 
   const weekdaysRow = document.createElement('div');
   weekdaysRow.className = 'calendar-grid';
@@ -62,6 +80,12 @@ export function renderCalendarView(projects) {
   const year = currentCalendarMonth.getFullYear();
   const month = currentCalendarMonth.getMonth();
   const entries = flattenSubEventsByMonth(projects, year, month);
+  if (entries.length === 0) {
+    const empty = document.createElement('p');
+    empty.className = 'calendar-empty';
+    empty.textContent = `No events in ${monthName}.`;
+    container.insertBefore(empty, weekdaysRow);
+  }
   const entriesByDay = {};
   entries.forEach(entry => {
     if (!entriesByDay[entry.day]) entriesByDay[entry.day] = [];
@@ -99,11 +123,13 @@ export function renderCalendarView(projects) {
       const isQuote = isUnconfirmedStage(project?.stage);
       const what = `${entry.clientName} — ${entry.subEventName}`;
       const fullText = project ? `${what}, ${stageLabel(project.stage)}` : what;
+      // Read out without the grid around it, the bar names its own day.
+      const spokenDate = new Date(year, month, day).toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' });
       const marker = document.createElement('div');
       marker.className = `calendar-marker ${isQuote ? 'calendar-marker-quote' : 'calendar-marker-confirmed'}`;
       marker.setAttribute('role', 'button');
       marker.setAttribute('tabindex', '0');
-      marker.setAttribute('aria-label', fullText);
+      marker.setAttribute('aria-label', `${fullText}, ${spokenDate}`);
       marker.addEventListener('click', () => {
         if (project) openDetailPanel(project);
       });

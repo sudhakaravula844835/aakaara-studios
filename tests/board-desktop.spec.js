@@ -102,7 +102,7 @@ test.describe('Board desktop click-through', () => {
 
       await page.locator('#dashSearch').fill('zzz-no-such-client-zzz');
       await expect(card).toHaveCount(0);
-      await expect(page.locator('.dash-empty')).toContainText('No projects match your search.');
+      await expect(page.locator('.dash-empty')).toContainText('No projects match “zzz-no-such-client-zzz”.');
 
       await page.locator('#dashSearch').fill('');
       await expect(card).toBeVisible();

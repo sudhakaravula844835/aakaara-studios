@@ -24,7 +24,7 @@
     <div class="list-view-container view-active" id="editorProjectListContainer"></div>
   </main>
 
-  <div class="toast-container" id="toastContainer"></div>
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
 
   <!-- Project Detail Panel -->
   <div class="detail-backdrop" id="detailBackdrop">
@@ -37,12 +37,12 @@
       </div>
 
       <section class="detail-section">
-        <div class="detail-section-title">Sub-Events</div>
+        <div class="detail-section-title">Events</div>
         <div class="timeline" id="subEventsTimeline"></div>
       </section>
 
       <section class="detail-section">
-        <div class="detail-section-title">Video Editing Status</div>
+        <div class="detail-section-title">Video editing status</div>
         <div class="form-group">
           <select class="form-input" id="substatusSelect"></select>
           <div class="substatus-note" id="substatusNote"></div>

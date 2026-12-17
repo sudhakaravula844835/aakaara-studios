@@ -75,12 +75,12 @@ function renderHeader() {
   const statusGrid = document.createElement('div');
   statusGrid.className = 'client-status-grid';
   statusGrid.appendChild(renderStatusTile(
-    'RAW Gallery',
+    'RAW gallery',
     project.raw_delivery_link ? 'Ready' : 'Waiting',
     project.raw_delivery_link ? 'client-status-ready' : 'client-status-waiting'
   ));
   statusGrid.appendChild(renderStatusTile(
-    'Photo Selection',
+    'Photo selection',
     summarizePhotoSelection(),
     'client-status-ready'
   ));
@@ -285,7 +285,7 @@ function renderSubEvents() {
   if (portalData.sub_events.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'timeline-empty';
-    empty.textContent = 'No sub-events yet.';
+    empty.textContent = 'No events yet.';
     container.appendChild(empty);
     return;
   }
