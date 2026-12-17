@@ -95,7 +95,7 @@ test.describe('Order by what\'s next', () => {
 
   test('List: a column heading sorts on top of the menu until the menu changes', async ({ page }) => {
     await page.locator('.view-toggle-btn[data-view="list"]').click();
-    await page.locator('.list-table th', { hasText: 'Client Name' }).click();
+    await page.locator('.list-table th', { hasText: 'Client name' }).click();
     expect((await listNames(page))[0]).toBe('Due Edit Couple');
     await page.locator('#listSort').selectOption('next');
     expect((await listNames(page))[0]).toBe('Soon Shoot Couple');

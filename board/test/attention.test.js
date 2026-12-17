@@ -132,7 +132,7 @@ describe('stalledInStage', () => {
     ]);
   });
 
-  it('covers every stage from Shoot Completed to Final Delivery', () => {
+  it('covers every stage from Shoot completed to Final delivery', () => {
     expect(POST_PRODUCTION_STAGES).toEqual([
       'shoot_completed', 'raw_delivered', 'photo_selection', 'song_finalization', 'video_editing', 'final_delivery',
     ]);

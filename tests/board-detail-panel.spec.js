@@ -53,10 +53,10 @@ test.describe('Detail panel', () => {
   });
 });
 
-test.describe('Deleting a sub-event', () => {
+test.describe('Deleting an event', () => {
   const deletes = (page, table) => page.evaluate(t => (window.__fakeDeletes || []).filter(d => d.table === t), table);
 
-  test('asks first, naming the sub-event and the client; Cancel keeps it', async ({ page }) => {
+  test('asks first, naming the event and the client; Cancel keeps it', async ({ page }) => {
     await installFakeBoard(page, { tables: tables() });
     await page.goto('/board/index.html');
     await card(page, 'a').click();
@@ -76,12 +76,12 @@ test.describe('Deleting a sub-event', () => {
     expect(await deletes(page, 'sub_events')).toHaveLength(0);
   });
 
-  test('Delete sub-event removes only that one', async ({ page }) => {
+  test('Delete event removes only that one', async ({ page }) => {
     await installFakeBoard(page, { tables: tables() });
     await page.goto('/board/index.html');
     await card(page, 'a').click();
     await page.locator('.timeline-item', { hasText: 'Haldi' }).getByRole('button', { name: 'Delete' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete sub-event' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete event' }).click();
 
     await expect(page.locator('#subEventsTimeline')).not.toContainText('Haldi');
     expect(await deletes(page, 'sub_events')).toEqual([{ table: 'sub_events', filters: [['id', 'a-haldi']], ok: true }]);
@@ -100,7 +100,7 @@ test.describe('Deleting a project', () => {
 
     const dialog = page.getByRole('alertdialog');
     await expect(dialog).toContainText('Delete Meera & Karthik?');
-    await expect(dialog).toContainText('sub-event');
+    await expect(dialog).toContainText('its 1 event');
     await expect(dialog).toContainText('can’t be undone');
     await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
 
@@ -198,7 +198,7 @@ test.describe('Dialogs from the keyboard', () => {
     await expect(page.locator('#addProjectBtn')).toBeFocused();
   });
 
-  test('the sub-event dialog starts on Name; Escape returns to + Add Sub-Event', async ({ page }) => {
+  test('the event dialog starts on Name; Escape returns to + Add event', async ({ page }) => {
     await installFakeBoard(page, { tables: tables() });
     await page.goto('/board/index.html');
     await card(page, 'a').click();
@@ -253,7 +253,7 @@ test.describe('Detail panel summary', () => {
       project.client_name = 'Meera & Karthik Rao';
       await (await import('/board/board.js')).refreshProjects();
     });
-    await expect(row(page, 'Stage')).toHaveText('Shoot Completed');
+    await expect(row(page, 'Stage')).toHaveText('Shoot completed');
     await expect(page.locator('#detailClientName')).toHaveText('Meera & Karthik Rao');
   });
 });

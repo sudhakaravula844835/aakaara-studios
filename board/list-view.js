@@ -57,10 +57,10 @@ export function renderListView(projects) {
   container.innerHTML = '';
 
   const columns = [
-    { key: 'client_name', label: 'Client Name' },
+    { key: 'client_name', label: 'Client name' },
     { key: 'date', label: 'Date' },
     { key: 'due', label: 'Delivery due' },
-    { key: 'package_tier', label: 'Package Tier' },
+    { key: 'package_tier', label: 'Package' },
     { key: 'stage', label: 'Stage' },
     { key: 'progress', label: 'Progress' },
     { key: 'balance', label: 'Balance left' },

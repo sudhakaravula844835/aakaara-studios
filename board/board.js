@@ -351,10 +351,10 @@ function renderCounters(projects) {
 
   const counts = [
     { label: 'Quotes sent', value: projects.filter(p => p.stage === 'quote_sent').length },
-    { label: 'Active Weddings', value: projects.filter(p => p.stage !== 'completed' && !isUnconfirmedStage(p.stage)).length },
-    { label: 'Waiting on Client', value: projects.filter(p => WAITING_ON_CLIENT_STAGES.includes(p.stage)).length },
+    { label: 'Active weddings', value: projects.filter(p => p.stage !== 'completed' && !isUnconfirmedStage(p.stage)).length },
+    { label: 'Waiting on client', value: projects.filter(p => WAITING_ON_CLIENT_STAGES.includes(p.stage)).length },
     { label: 'Editing', value: projects.filter(p => p.stage === 'video_editing').length },
-    { label: 'Final Delivery', value: projects.filter(p => p.stage === 'final_delivery').length },
+    { label: 'Final delivery', value: projects.filter(p => p.stage === 'final_delivery').length },
   ];
 
   container.textContent = '';

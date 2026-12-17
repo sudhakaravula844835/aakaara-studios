@@ -39,7 +39,7 @@ test.describe('Header', () => {
   for (const width of [1440, 1024, 880, 820, 769, 390]) {
     test(`every header button is on screen at ${width}px`, async ({ page }) => {
       await open(page, 'dashboard', width);
-      for (const name of ['Dashboard', 'Kanban', 'List', 'Calendar', 'Staff', '+ New Project', 'Log Out']) {
+      for (const name of ['Dashboard', 'Kanban', 'List', 'Calendar', 'Staff', '+ New project', 'Log out']) {
         const box = await page.locator('.board-header').getByRole('button', { name, exact: true }).boundingBox();
         expect(box, name).not.toBeNull();
         expect(box.x, name).toBeGreaterThanOrEqual(0);

@@ -185,7 +185,7 @@ describe('Owner/PM project tracker rendering', () => {
   it('uses plain operational status labels, not narrative copy', () => {
     expect(modalJs).toContain("'Done'");
     expect(modalJs).toContain("'Not started'");
-    expect(modalJs).toContain('In Progress');
+    expect(modalJs).toContain('In progress');
   });
 
   it('toggles the tracker section based on whether a project was passed to openProjectModal', () => {

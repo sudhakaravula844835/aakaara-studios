@@ -24,8 +24,8 @@
         <button class="view-toggle-btn" data-view="calendar" type="button" aria-pressed="false">Calendar</button>
         <button class="view-toggle-btn owner-only" data-view="staff" type="button" id="staffToggleBtn" aria-pressed="false">Staff</button>
       </div>
-      <button class="board-add-btn" id="addProjectBtn">+ New Project</button>
-      <button class="board-logout-btn" id="logoutBtn">Log Out</button>
+      <button class="board-add-btn" id="addProjectBtn">+ New project</button>
+      <button class="board-logout-btn" id="logoutBtn">Log out</button>
     </div>
   </header>
 
@@ -78,7 +78,7 @@
     <div class="calendar-view-container" id="calendarViewContainer"></div>
     <div class="staff-view-container" id="staffViewContainer">
       <div class="staff-view-header">
-        <button class="btn-invite-staff owner-only owner-visible" id="inviteStaffBtn" type="button">+ Invite Staff</button>
+        <button class="btn-invite-staff owner-only owner-visible" id="inviteStaffBtn" type="button">+ Invite staff</button>
       </div>
       <div class="list-table-wrap" id="staffTableWrap"></div>
     </div>
@@ -212,7 +212,7 @@
       <div class="detail-header">
         <div class="detail-title" id="detailClientName"></div>
         <div class="detail-header-actions">
-          <button class="detail-copy-link" id="detailCopyLinkBtn" aria-label="Copy client link">Copy Client Link</button>
+          <button class="detail-copy-link" id="detailCopyLinkBtn" aria-label="Copy client link">Copy client link</button>
           <button class="detail-edit" id="detailEditBtn" aria-label="Edit project">Edit</button>
           <button class="detail-close" id="detailClose" aria-label="Close">&times;</button>
         </div>
@@ -222,13 +222,13 @@
       <dl class="detail-summary" id="detailSummary"></dl>
 
       <section class="detail-section">
-        <div class="detail-section-title">Sub-Events</div>
+        <div class="detail-section-title">Events</div>
         <div class="timeline" id="subEventsTimeline"></div>
-        <button class="btn-add-subevent" id="addSubEventBtn">+ Add Sub-Event</button>
+        <button class="btn-add-subevent" id="addSubEventBtn">+ Add event</button>
       </section>
 
       <section class="detail-section">
-        <div class="detail-section-title">Activity &amp; Notes</div>
+        <div class="detail-section-title">Activity &amp; notes</div>
         <div class="activity-feed" id="activityFeed"></div>
         <form class="comment-composer" id="commentForm">
           <textarea class="comment-input" id="commentBody" placeholder="Add a note&hellip;" required></textarea>
@@ -248,11 +248,11 @@
     </div>
   </div>
 
-  <!-- Sub-Event Add/Edit Modal -->
+  <!-- Event (sub_events row) Add/Edit Modal -->
   <div class="modal-backdrop" id="subEventModalBackdrop">
     <div class="modal-box modal-box-small" role="dialog" aria-modal="true" aria-labelledby="subEventModalTitle">
       <div class="modal-header">
-        <div class="modal-title" id="subEventModalTitle">New Sub-Event</div>
+        <div class="modal-title" id="subEventModalTitle">New event</div>
         <button class="modal-close" id="subEventModalClose" aria-label="Close">&times;</button>
       </div>
       <form class="modal-form" id="subEventForm" novalidate>
@@ -288,13 +288,13 @@
   <div class="modal-backdrop" id="inviteModalBackdrop">
     <div class="modal-box modal-box-small" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
       <div class="modal-header">
-        <div class="modal-title" id="inviteModalTitle">Invite Staff</div>
+        <div class="modal-title" id="inviteModalTitle">Invite staff</div>
         <button class="modal-close" id="inviteModalClose" aria-label="Close">&times;</button>
       </div>
       <form class="modal-form" id="inviteForm" novalidate>
         <div class="modal-grid modal-grid-single">
           <div class="form-group">
-            <label class="form-label" for="iFullName">Full Name</label>
+            <label class="form-label" for="iFullName">Full name</label>
             <input class="form-input" type="text" id="iFullName" required>
           </div>
           <div class="form-group">
@@ -312,7 +312,7 @@
         </div>
         <div class="modal-actions">
           <button type="button" class="btn-modal-cancel" id="inviteModalCancel">Cancel</button>
-          <button type="submit" class="btn-modal-save">Send Invite</button>
+          <button type="submit" class="btn-modal-save">Send invite</button>
         </div>
       </form>
     </div>

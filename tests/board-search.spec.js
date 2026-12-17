@@ -59,9 +59,9 @@ test.describe('Dashboard search', () => {
 
   test('a stage with no projects says so and offers every stage', async ({ page }) => {
     await open(page);
-    await pill(page, 'Video Editing').click();
+    await pill(page, 'Video editing').click();
     const empty = page.locator('.dash-empty');
-    await expect(empty).toContainText('No projects in Video Editing.');
+    await expect(empty).toContainText('No projects in Video editing.');
     await empty.getByRole('button', { name: 'Show all stages' }).click();
     await expect(pill(page, 'All')).toHaveAttribute('aria-pressed', 'true');
     await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
@@ -75,7 +75,7 @@ test.describe('Dashboard search', () => {
     await expect(count).toHaveText('1 project shown.');
     await page.locator('#dashSearch').fill('');
     await expect(count).toHaveText('2 projects shown.');
-    await pill(page, 'Video Editing').click();
+    await pill(page, 'Video editing').click();
     await expect(count).toHaveText('No projects shown.');
   });
 });

@@ -201,9 +201,9 @@ function trackerStatusText(stageKey, state, project) {
   if (state === 'done') return 'Done';
   if (state === 'waiting') return 'Not started';
   if (stageKey === 'video_editing' && project.video_editing_substatus) {
-    return `In Progress · ${SUBSTATUS_LABELS[project.video_editing_substatus]}`;
+    return `In progress · ${SUBSTATUS_LABELS[project.video_editing_substatus]}`;
   }
-  return 'In Progress';
+  return 'In progress';
 }
 
 function renderProjectTracker(project) {
@@ -576,7 +576,7 @@ async function handleDeleteProjectClick() {
   const project = currentDetailProject;
   if (!project) return;
   const count = project.sub_events?.length ?? 0;
-  const events = count === 0 ? '' : count === 1 ? ' its 1 sub-event,' : ` its ${count} sub-events,`;
+  const events = count === 0 ? '' : count === 1 ? ' its 1 event,' : ` its ${count} events,`;
   const sure = await askToConfirm({
     title: `Delete ${project.client_name}?`,
     text: `This deletes the project with${events} its notes and activity, and any uploaded contract or quote. It can’t be undone.`,
@@ -643,14 +643,14 @@ export async function renderSubEventsTimeline() {
   container.removeAttribute('aria-busy');
 
   if (error) {
-    showErrorToast('Could not load sub-events.');
+    showErrorToast('Could not load events.');
     return;
   }
 
   if (subEvents.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'timeline-empty';
-    empty.textContent = 'No sub-events yet.';
+    empty.textContent = 'No events yet.';
     container.appendChild(empty);
     return;
   }
@@ -711,12 +711,12 @@ export async function renderSubEventsTimeline() {
       const sure = await askToConfirm({
         title: `Delete ${se.name}?`,
         text: `This removes ${se.name} (${[formatDate(se.event_date), se.venue].filter(Boolean).join(' · ')}) from ${project.client_name}.${picks} It can’t be undone.`,
-        confirmLabel: 'Delete sub-event',
+        confirmLabel: 'Delete event',
       });
       if (!sure) return;
       const { error } = await supabase.from('sub_events').delete().eq('id', se.id);
       if (error) {
-        showErrorToast('Could not delete sub-event — please try again.');
+        showErrorToast('Could not delete event — please try again.');
         return;
       }
       await renderSubEventsTimeline();
@@ -732,7 +732,7 @@ export async function renderSubEventsTimeline() {
 }
 
 function openSubEventModal(subEvent) {
-  document.getElementById('subEventModalTitle').textContent = subEvent ? 'Edit Sub-Event' : 'New Sub-Event';
+  document.getElementById('subEventModalTitle').textContent = subEvent ? 'Edit event' : 'New event';
   showFieldErrors(document.getElementById('subEventForm'), {});
   document.getElementById('seId').value = subEvent ? subEvent.id : '';
   document.getElementById('seName').value = subEvent ? subEvent.name : '';
@@ -791,7 +791,7 @@ async function handleSubEventFormSubmit(e) {
   }
 
   if (error) {
-    showErrorToast('Could not save sub-event — please try again.');
+    showErrorToast('Could not save event — please try again.');
     return;
   }
 
@@ -908,7 +908,7 @@ export async function renderActivityFeed() {
       if (entry.data.internal) {
         const tag = document.createElement('span');
         tag.className = 'feed-internal-tag';
-        tag.textContent = 'Internal';
+        tag.textContent = 'Hidden from client';
         authorLine.appendChild(tag);
       }
       content.appendChild(authorLine);

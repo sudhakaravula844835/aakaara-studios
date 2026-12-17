@@ -22,7 +22,7 @@ describe('stageIndex', () => {
 });
 
 describe('stageLabel', () => {
-  it('returns the friendly label', () => expect(stageLabel('raw_delivered')).toBe('RAW Delivered'));
+  it('returns the friendly label', () => expect(stageLabel('raw_delivered')).toBe('RAW delivered'));
   it('falls back to the raw value for an unknown stage', () => expect(stageLabel('nonsense')).toBe('nonsense'));
 });
 
@@ -128,11 +128,11 @@ describe('photoSelectionLabel', () => {
 describe('synthesizeActivityLine', () => {
   it('formats a stage change using the friendly stage labels', () => {
     expect(synthesizeActivityLine({ field_changed: 'stage', old_value: 'booked', new_value: 'shoot_completed' }))
-      .toBe('Stage changed: Confirmed → Shoot Completed');
+      .toBe('Stage changed: Confirmed → Shoot completed');
   });
   it('formats a video editing substatus change using the friendly substatus labels', () => {
     expect(synthesizeActivityLine({ field_changed: 'video_editing_substatus', old_value: 'not_started', new_value: 'in_progress' }))
-      .toBe('Video editing status changed: Not Started → In Progress');
+      .toBe('Video editing status changed: Not started → In progress');
   });
   it('falls back to a generic line for any other field', () => {
     expect(synthesizeActivityLine({ field_changed: 'package_tier', old_value: 'Silver', new_value: 'Gold' }))

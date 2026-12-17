@@ -90,3 +90,65 @@ test.describe('Totals wording', () => {
     expect(stutters(lines)).toEqual([]);
   });
 });
+
+// Words after the first that start with a capital and go on in lower case
+// ("Project" in "New Project"). All-capital words (RAW, PDF) are names.
+// A leading symbol ("+ New project") isn't the first word.
+const titleCased = text => text.replace(/^[^A-Za-z]+/, '').split(/\s+/).slice(1).filter(word => /^[A-Z][a-z]/.test(word));
+
+test.describe('Board wording', () => {
+  const tablesWithNotes = () => ({
+    projects: [project('a', 'Meera & Karthik', 'booked'), project('q', 'Pooja & Arjun', 'quote_sent')],
+    sub_events: [{ id: 'a-haldi', project_id: 'a', name: 'Haldi', event_date: dayKey(19), venue: 'Home', crew: null, photo_selection_status: 'not_started', photo_selected_count: 0, photo_total_count: 0 }],
+    comments: [{ id: 'n1', project_id: 'a', author_label: 'Test Owner', body: 'Call the venue', internal: true, created_at: daysAgoIso(2) }],
+    activity_log: [],
+  });
+
+  test('labels, headings and buttons are in sentence case', async ({ page }) => {
+    await installFakeBoard(page, { tables: tablesWithNotes() });
+    await page.goto('/board/index.html');
+    await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
+
+    // Text as written (textContent), not as CSS capitals show it.
+    // The h1, "Project Board", is the product's name (login page, tab titles).
+    const chrome = '.board-header button, .board-counter-label, .dash-filter-pill, .board-column-header > span:first-child, .list-table th, .modal-title, .modal-section-title, .form-label, .detail-section-title, .detail-header-actions button, #addSubEventBtn, .comment-internal-toggle, #inviteStaffBtn, .modal-actions button';
+    const offenders = async () => (await page.locator(chrome).evaluateAll(els => els.map(el => el.textContent.trim())))
+      .filter(text => titleCased(text).length > 0);
+
+    for (const view of ['dashboard', 'kanban', 'list']) {
+      await page.locator(`.view-toggle-btn[data-view="${view}"]`).click();
+      expect(await offenders(), view).toEqual([]);
+    }
+    await page.locator('.view-toggle-btn[data-view="dashboard"]').click();
+    await page.locator('.dash-card[data-id="a"]').click();
+    await expect(page.locator('#subEventsTimeline')).toContainText('Haldi');
+    expect(await offenders(), 'detail panel').toEqual([]);
+  });
+
+  test('the panel says event, not sub-event', async ({ page }) => {
+    await installFakeBoard(page, { tables: tablesWithNotes() });
+    await page.goto('/board/index.html');
+    await page.locator('.dash-card[data-id="a"]').click();
+
+    await expect(page.locator('.detail-section-title').first()).toHaveText('Events');
+    await page.locator('#addSubEventBtn').click();
+    await expect(page.locator('#subEventModalTitle')).toHaveText('New event');
+    await page.locator('#subEventForm button[type="submit"]').click();
+    await expect(page.locator('#seNameError')).toHaveText('Event name is required.');
+    await page.locator('#subEventModalCancel').click();
+
+    await page.locator('.timeline-item', { hasText: 'Haldi' }).getByRole('button', { name: 'Delete' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete event', exact: true }).click();
+    await expect(page.locator('#subEventsTimeline')).toHaveText('No events yet.');
+    await expect(page.locator('#detailBackdrop')).not.toContainText(/sub-event/i);
+  });
+
+  test('a note hidden from the client is called that in the feed too', async ({ page }) => {
+    await installFakeBoard(page, { tables: tablesWithNotes() });
+    await page.goto('/board/index.html');
+    await page.locator('.dash-card[data-id="a"]').click();
+    await expect(page.locator('#activityFeed')).toContainText('Call the venue');
+    await expect(page.locator('.feed-internal-tag')).toHaveText('Hidden from client');
+    await expect(page.locator('.comment-internal-toggle')).toHaveText('Hidden from client');
+  });
+});

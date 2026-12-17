@@ -83,7 +83,7 @@ test.describe('Messages', () => {
     await open(page);
     await page.locator('.dash-card[data-id="a"]').click();
     await page.locator('.timeline-item', { hasText: 'Haldi' }).getByRole('button', { name: 'Delete' }).click();
-    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete sub-event' }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete event' }).click();
     const toast = page.locator('.toast', { hasText: 'Deleted Haldi.' });
     await expect(toast).toBeVisible();
 

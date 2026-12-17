@@ -184,7 +184,7 @@ test.describe('Kanban', () => {
     // scroll there first so the card and the strip are both on screen.
     await page.locator('#boardColumns').evaluate(el => { el.scrollLeft = el.scrollWidth; });
     await card(page, 'edit').dragTo(toggle(page, 'declined'));
-    await expect(page.getByRole('alertdialog')).toContainText('Move Divya & Sameer from Video Editing to Declined?');
+    await expect(page.getByRole('alertdialog')).toContainText('Move Divya & Sameer from Video editing to Declined?');
     await page.locator('#confirmStageCancel').click();
     expect(await writes(page)).toEqual([]);
 

@@ -43,7 +43,7 @@ test.describe('Confirm before a stage change', () => {
     await select.selectOption('shoot_completed');
     await expect(dialog(page)).toBeVisible();
     await expect(dialog(page)).toContainText('Change stage?');
-    await expect(dialog(page)).toContainText('Move List Couple from Confirmed to Shoot Completed?');
+    await expect(dialog(page)).toContainText('Move List Couple from Confirmed to Shoot completed?');
     await expect(page.getByRole('button', { name: 'Cancel' }).last()).toBeFocused();
     await page.locator('#confirmStageCancel').click();
     await expect(dialog(page)).toBeHidden();
@@ -135,7 +135,7 @@ test.describe('Confirm before a stage change', () => {
     const target = page.locator('.board-column-cards[data-stage="shoot_completed"]');
 
     await card.dragTo(target);
-    await expect(dialog(page)).toContainText('Move Drag Couple from Confirmed to Shoot Completed?');
+    await expect(dialog(page)).toContainText('Move Drag Couple from Confirmed to Shoot completed?');
     await page.locator('#confirmStageCancel').click();
     await expect(page.locator('.board-column-cards[data-stage="booked"] [data-id="drag"]')).toHaveCount(1);
     await expect(card).not.toHaveClass(/card-pending/);

@@ -68,7 +68,7 @@ test.describe('Typed input is kept', () => {
     await expect(page.getByRole('alertdialog')).toBeHidden();
   });
 
-  test('Cancel on the sub-event form asks first when something was typed', async ({ page }) => {
+  test('Cancel on the event form asks first when something was typed', async ({ page }) => {
     await open(page);
     await page.locator('.dash-card[data-id="a"]').click();
     await page.locator('#addSubEventBtn').click();
@@ -132,7 +132,7 @@ test.describe('Errors at the field', () => {
     await expect(name).toHaveAttribute('aria-invalid', 'true');
     await expect(name).toHaveAccessibleDescription('Client name is required.');
     await expect(page.locator('#fFirstSubEventName')).toHaveAttribute('aria-invalid', 'true');
-    await expect(page.locator('#fFirstSubEventDate')).toHaveAccessibleDescription('A dated sub-event is required.');
+    await expect(page.locator('#fFirstSubEventDate')).toHaveAccessibleDescription('The first event needs a date.');
     await expect(page.locator('#fConfirmedPrice')).not.toHaveAttribute('aria-invalid', 'true');
 
     // Typing into a marked field clears its mark.
@@ -181,7 +181,7 @@ test.describe('Errors at the field', () => {
     await expect(page.locator('#fConfirmedPrice')).toHaveAttribute('aria-invalid', 'true');
   });
 
-  test('a sub-event without a name is marked at the field', async ({ page }) => {
+  test('an event without a name is marked at the field', async ({ page }) => {
     await open(page);
     await page.locator('.dash-card[data-id="a"]').click();
     await page.locator('#addSubEventBtn').click();
@@ -190,7 +190,7 @@ test.describe('Errors at the field', () => {
     const name = page.locator('#seName');
     await expect(name).toBeFocused();
     await expect(name).toHaveAttribute('aria-invalid', 'true');
-    await expect(name).toHaveAccessibleDescription('Sub-event name is required.');
+    await expect(name).toHaveAccessibleDescription('Event name is required.');
   });
 });
 

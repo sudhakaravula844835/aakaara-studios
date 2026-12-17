@@ -58,7 +58,7 @@ test.describe('Dashboard: Needs attention', () => {
     expect(await rowNames(stalled)).toEqual(['Divya & Sameer', 'Lakshmi & Varun']);
     await expect(stalled.locator('.dash-attention-meta').first()).toContainText(/^45 days in stage · Event /);
     await expect(stalled.locator('.dash-attention-meta').nth(1)).toContainText('40 days in stage');
-    await expect(stalled.locator('.dash-card-badge').first()).toHaveText('Video Editing');
+    await expect(stalled.locator('.dash-card-badge').first()).toHaveText('Video editing');
   });
 
   test('a row opens its project', async ({ page }) => {
