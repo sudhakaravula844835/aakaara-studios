@@ -194,7 +194,6 @@
         <div class="detail-header-actions">
           <button class="detail-copy-link" id="detailCopyLinkBtn" aria-label="Copy client link">Copy Client Link</button>
           <button class="detail-edit" id="detailEditBtn" aria-label="Edit project">Edit</button>
-          <button class="detail-delete" id="detailDeleteBtn" aria-label="Delete project">Delete</button>
           <button class="detail-close" id="detailClose" aria-label="Close">&times;</button>
         </div>
       </div>
@@ -218,6 +217,11 @@
           </div>
         </form>
       </section>
+
+      <!-- Apart from Edit and the everyday actions; asks first (confirm-stage.js). -->
+      <div class="detail-danger">
+        <button type="button" class="detail-delete" id="detailDeleteBtn">Delete project</button>
+      </div>
     </div>
   </div>
 

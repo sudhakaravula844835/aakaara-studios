@@ -88,3 +88,38 @@ test.describe('Deleting a sub-event', () => {
     await expect(page.locator('#addSubEventBtn')).toBeFocused();
   });
 });
+
+test.describe('Deleting a project', () => {
+  const deletes = (page, table) => page.evaluate(t => (window.__fakeDeletes || []).filter(d => d.table === t), table);
+
+  test('asks first, naming the client and what goes with it; Cancel keeps it', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').click();
+    await page.locator('.detail-panel').getByRole('button', { name: 'Delete project', exact: true }).click();
+
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Delete Meera & Karthik?');
+    await expect(dialog).toContainText('sub-event');
+    await expect(dialog).toContainText('can’t be undone');
+    await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.locator('#detailBackdrop')).toHaveClass(/open/);
+    expect(await deletes(page, 'projects')).toHaveLength(0);
+  });
+
+  test('Delete project deletes it and closes the panel', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').click();
+    await page.locator('.detail-panel').getByRole('button', { name: 'Delete project', exact: true }).click();
+    await page.getByRole('alertdialog').getByRole('button', { name: 'Delete project' }).click();
+
+    await expect(page.locator('#detailBackdrop')).not.toHaveClass(/open/);
+    await expect(page.locator('.toast')).toContainText('Deleted Meera & Karthik.');
+    expect(await deletes(page, 'projects')).toEqual([{ table: 'projects', filters: [['id', 'a']], ok: true }]);
+    await expect(card(page, 'a')).toHaveCount(0);
+  });
+});

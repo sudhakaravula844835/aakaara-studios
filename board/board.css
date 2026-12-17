@@ -325,12 +325,14 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   display: flex; align-items: center; justify-content: center; font-size: 0.7rem;
 }
 .detail-edit:hover { border-color: var(--rose); color: var(--rose); }
+/* Delete project sits at the foot of the panel, away from Edit. */
+.detail-danger { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(201,149,107,0.1); }
 .detail-delete {
-  background: none; border: 1px solid rgba(201,149,107,0.15); color: rgba(250,246,241,0.4);
-  border-radius: 4px; height: 30px; padding: 0 0.65rem; cursor: pointer;
-  display: flex; align-items: center; justify-content: center; font-size: 0.7rem;
+  background: none; border: 1px solid rgba(201,149,107,0.15); color: var(--ivory-soft);
+  border-radius: 4px; height: 30px; padding: 0 0.75rem; cursor: pointer; font-size: 0.7rem;
 }
-.detail-delete:hover, .detail-delete.confirming { border-color: #e07a6a; color: #e07a6a; }
+.detail-delete:hover { border-color: #e07a6a; color: #e07a6a; }
+.detail-delete:focus-visible { outline: 2px solid #e07a6a; outline-offset: 2px; }
 .detail-delete:disabled { opacity: 0.5; cursor: wait; }
 .detail-section { margin-bottom: 2rem; }
 .detail-section-title {

@@ -88,7 +88,7 @@ export const supabase = {
   rpc: async () => ({ data: null, error: null }),
   channel: () => { const channel = { on: () => channel, subscribe: () => channel }; return channel; },
   removeChannel: () => {},
-  storage: { from: () => ({ upload: async () => ({ error: null }), createSignedUrl: async () => ({ data: null, error: null }) }) },
+  storage: { from: () => ({ upload: async () => ({ error: null }), remove: async () => ({ data: [], error: null }), createSignedUrl: async () => ({ data: null, error: null }) }) },
 };
 `;
   await page.route('**/board/supabase-client.js', route => route.fulfill({

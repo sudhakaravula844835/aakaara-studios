@@ -470,7 +470,6 @@ function showDetailLoading() {
 
 export async function openDetailPanel(project) {
   currentDetailProject = project;
-  resetDeleteButton();
   document.getElementById('detailClientName').textContent = project.client_name;
   showDetailLoading();
   document.getElementById('detailBackdrop').classList.add('open');
@@ -481,60 +480,50 @@ export async function openDetailPanel(project) {
 function closeDetailPanel() {
   document.getElementById('detailBackdrop').classList.remove('open');
   currentDetailProject = null;
-  resetDeleteButton();
 }
 
-// Two-click confirm, same as the admin quote dashboard: first click arms the
-// button ("Sure?"), it auto-reverts after 5s, a second click within 5s deletes.
-let deleteConfirmTimer = null;
-
-function resetDeleteButton() {
-  clearTimeout(deleteConfirmTimer);
-  deleteConfirmTimer = null;
-  const btn = document.getElementById('detailDeleteBtn');
-  btn.textContent = 'Delete';
-  btn.classList.remove('confirming');
-  btn.disabled = false;
-}
-
+// Asks first in the page's confirmation box, naming the client and what the
+// delete takes with it; there is no way back.
 async function handleDeleteProjectClick() {
-  const btn = document.getElementById('detailDeleteBtn');
-  if (!currentDetailProject) return;
-
-  if (!btn.classList.contains('confirming')) {
-    btn.textContent = 'Sure?';
-    btn.classList.add('confirming');
-    deleteConfirmTimer = setTimeout(resetDeleteButton, 5000);
-    return;
-  }
-
-  clearTimeout(deleteConfirmTimer);
-  btn.disabled = true;
   const project = currentDetailProject;
+  if (!project) return;
+  const count = project.sub_events?.length ?? 0;
+  const events = count === 0 ? '' : count === 1 ? ' its 1 sub-event,' : ` its ${count} sub-events,`;
+  const sure = await askToConfirm({
+    title: `Delete ${project.client_name}?`,
+    text: `This deletes the project with${events} its notes and activity, and any uploaded contract or quote. It can’t be undone.`,
+    confirmLabel: 'Delete project',
+  });
+  if (!sure || currentDetailProject?.id !== project.id) return;
 
-  // Sub-events, editors, comments and activity rows cascade in the DB.
-  // .select('id') so an RLS-filtered delete (zero rows) is caught, not
-  // reported as success.
-  const { data, error } = await supabase
-    .from('projects')
-    .delete()
-    .eq('id', project.id)
-    .select('id');
-  if (error || !data?.length) {
-    showErrorToast('Could not delete project — please try again.');
-    resetDeleteButton();
-    return;
+  const btn = document.getElementById('detailDeleteBtn');
+  btn.disabled = true;
+  try {
+    // Sub-events, editors, comments and activity rows cascade in the DB.
+    // .select('id') so an RLS-filtered delete (zero rows) is caught, not
+    // reported as success.
+    const { data, error } = await supabase
+      .from('projects')
+      .delete()
+      .eq('id', project.id)
+      .select('id');
+    if (error || !data?.length) {
+      showErrorToast('Could not delete project — please try again.');
+      return;
+    }
+
+    // Uploaded PDFs live outside the DB cascade. Best-effort: a leftover file
+    // is harmless and only reachable by owner/pm.
+    await supabase.storage
+      .from('project-documents')
+      .remove([`${project.id}/contract.pdf`, `${project.id}/quote.pdf`]);
+
+    closeDetailPanel();
+    showSuccessToast(`Deleted ${project.client_name}.`);
+    refreshProjects();
+  } finally {
+    btn.disabled = false;
   }
-
-  // Uploaded PDFs live outside the DB cascade. Best-effort: a leftover file
-  // is harmless and only reachable by owner/pm.
-  await supabase.storage
-    .from('project-documents')
-    .remove([`${project.id}/contract.pdf`, `${project.id}/quote.pdf`]);
-
-  closeDetailPanel();
-  showSuccessToast(`Deleted ${project.client_name}.`);
-  refreshProjects();
 }
 
 export async function renderSubEventsTimeline() {
