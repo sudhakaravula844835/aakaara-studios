@@ -377,7 +377,7 @@ function renderFinancialSummary(projects) {
   const outstandingEl = document.getElementById('financeOutstanding');
   if (!summaryEl || !outstandingEl) return;
 
-  // Total Quoted counts open quotes only. What is owed comes from
+  // Open quotes counts open quotes only. What is owed comes from
   // balanceDue(), the same rule as the Balance left on cards and List rows
   // and the Balance left sort, so the figures always agree.
   const totalConfirmed = projects.filter(p => !isUnconfirmedStage(p.stage)).reduce((sum, p) => sum + (p.confirmed_price || 0), 0);
@@ -388,9 +388,9 @@ function renderFinancialSummary(projects) {
   if (foldValue) foldValue.textContent = totalOutstanding > 0 ? `· ${formatCurrency(totalOutstanding)} outstanding` : '· None outstanding';
 
   const stats = [
-    { label: 'Total Quoted', value: formatCurrency(openQuotesTotal(projects)) },
-    { label: 'Total Confirmed', value: formatCurrency(totalConfirmed) },
-    { label: 'Outstanding Balance', value: formatCurrency(totalOutstanding) },
+    { label: 'Open quotes', value: formatCurrency(openQuotesTotal(projects)) },
+    { label: 'Agreed', value: formatCurrency(totalConfirmed) },
+    { label: 'Balance left', value: formatCurrency(totalOutstanding) },
   ];
 
   summaryEl.textContent = '';
@@ -410,13 +410,13 @@ function renderFinancialSummary(projects) {
   outstandingEl.textContent = '';
   const outstandingLabel = document.createElement('span');
   outstandingLabel.className = 'board-finance-outstanding-label';
-  outstandingLabel.textContent = 'Balance left';
+  outstandingLabel.textContent = 'Owed by';
   outstandingEl.appendChild(outstandingLabel);
 
   if (unpaidBalances.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'board-finance-outstanding-empty';
-    empty.textContent = 'None outstanding';
+    empty.textContent = 'No one';
     outstandingEl.appendChild(empty);
     return;
   }

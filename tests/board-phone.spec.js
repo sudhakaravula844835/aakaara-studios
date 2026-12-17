@@ -69,7 +69,7 @@ test.describe('Dashboard on a phone', () => {
   test('the stage pills are one Stage dropdown', async ({ page }) => {
     await open(page);
     await expect(page.locator('#dashFilterPills')).toBeHidden();
-    const stage = page.getByLabel('Stage', { exact: true });
+    const stage = page.locator('#dashboardViewContainer').getByLabel('Stage', { exact: true });
     await stage.selectOption({ label: 'Quote sent' });
     await expect(page.locator('#dashCards .dash-card')).toHaveCount(1);
     await expect(page.locator('#dashCards')).toContainText('Pooja & Arjun');
@@ -98,6 +98,6 @@ test.describe('Dashboard on a desktop', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Needs attention' }).getByRole('button')).toHaveCount(0);
     await expect(page.locator('#dashAttentionLists')).toBeVisible();
     await expect(page.locator('#dashFilterPills')).toBeVisible();
-    await expect(page.getByLabel('Stage', { exact: true })).toBeHidden();
+    await expect(page.locator('#dashboardViewContainer').getByLabel('Stage', { exact: true })).toBeHidden();
   });
 });

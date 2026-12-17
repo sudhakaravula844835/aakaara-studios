@@ -263,6 +263,8 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   padding-top: 1rem;
 }
 .modal-section[hidden] { display: none; }
+.form-hint { margin: 0 0 1rem; color: var(--ivory-soft); font-size: 0.78rem; line-height: 1.5; }
+.form-hint[hidden] { display: none; }
 .modal-section-title {
   color: var(--rose);
   font-family: var(--font-display);

@@ -128,7 +128,7 @@ test.describe('Saving a new project', () => {
     await page.goto('/board/index.html');
     await fillNewProject(page);
 
-    await page.getByRole('button', { name: 'Save Project' }).dblclick();
+    await page.getByRole('button', { name: 'Save project' }).dblclick();
     await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
 
     expect(await inserts(page, 'projects')).toHaveLength(1);
@@ -140,7 +140,7 @@ test.describe('Saving a new project', () => {
     await page.goto('/board/index.html');
     await fillNewProject(page);
 
-    await page.getByRole('button', { name: 'Save Project' }).click();
+    await page.getByRole('button', { name: 'Save project' }).click();
     await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
     await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
   });
@@ -150,12 +150,12 @@ test.describe('Saving a new project', () => {
     await page.goto('/board/index.html');
     await fillNewProject(page);
 
-    await page.getByRole('button', { name: 'Save Project' }).click();
+    await page.getByRole('button', { name: 'Save project' }).click();
     await expect(page.locator('.toast')).toContainText('Project saved, but its first event');
     await expect(page.locator('#projectModalBackdrop')).toHaveClass(/open/);
 
     await page.evaluate(() => { delete window.__fakeErrors.sub_events; });
-    await page.getByRole('button', { name: 'Save Project' }).click();
+    await page.getByRole('button', { name: 'Save project' }).click();
     await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
 
     const projectInserts = await inserts(page, 'projects');

@@ -149,7 +149,7 @@ export const SORT_OPTIONS = [
 export const isClosedStage = stage => stage === 'completed' || stage === 'declined';
 
 // What is still owed: agreed price minus deposit, on confirmed work whose
-// balance isn't marked paid. The header's Outstanding Balance and Balance left
+// balance isn't marked paid. The header's Balance left total and Owed by
 // strip, the card's and List's Balance left and the Balance left sort all use
 // this.
 export function balanceDue(project) {
@@ -189,7 +189,7 @@ export function balanceLeft(project) {
   return { amount: amountOrNull(project.confirmed_price) > 0 ? balanceDue(project) : null };
 }
 
-// Header "Total Quoted": open quotes only, not declined or confirmed work.
+// Header "Open quotes": open quotes only, not declined or confirmed work.
 export function openQuotesTotal(projects) {
   return projects
     .filter(project => project.stage === 'quote_sent')

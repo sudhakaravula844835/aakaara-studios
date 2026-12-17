@@ -251,7 +251,8 @@ export async function openProjectModal(project) {
   const form = document.getElementById('projectForm');
   form.reset();
   showFieldErrors(form, {});
-  document.getElementById('projectModalTitle').textContent = project ? 'Edit Project' : 'New Project';
+  document.getElementById('projectModalTitle').textContent = project ? 'Edit project' : 'New project';
+  document.getElementById('projectFormHint').hidden = !!project;
   document.getElementById('firstSubEventSection').hidden = !!project;
 
   document.getElementById('fId').value = project ? project.id : '';
@@ -423,7 +424,7 @@ async function saveProject(form, editId, fields, firstSubEvent) {
       ...firstSubEvent,
     });
     if (subEventError) {
-      showErrorToast('Project saved, but its first event couldn’t be saved — press Save Project to try again.');
+      showErrorToast('Project saved, but its first event couldn’t be saved — press Save project to try again.');
       return;
     }
   }
