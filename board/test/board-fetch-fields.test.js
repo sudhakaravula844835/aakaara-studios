@@ -360,7 +360,7 @@ describe('Contract/quote document upload', () => {
     const submitFnMatch = modalJs.match(/async function saveProject\([^)]*\)[\s\S]*?\n}/);
     expect(submitFnMatch).not.toBeNull();
     expect(submitFnMatch[0]).toContain('documentUpdates');
-    expect(submitFnMatch[0]).toMatch(/currentDetailProject = \{ \.\.\.currentDetailProject, \.\.\.fields, \.\.\.documentUpdates \}/);
+    expect(submitFnMatch[0]).toMatch(/currentDetailProject = \{ \.\.\.currentDetailProject, \.\.\.changes, \.\.\.documentUpdates \}/);
   });
 
   it('Owner/PM view uses a signed URL, not a public link', () => {

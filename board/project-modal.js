@@ -289,6 +289,7 @@ export async function openProjectModal(project) {
   await populateAssignmentFields(project);
 
   rememberFormState(form);
+  projectFieldsAtOpen = project ? readProjectFields(form) : null;
   backdrop.classList.add('open');
   trackDialog(backdrop, {
     focus: document.getElementById('fClientName'),
@@ -303,10 +304,8 @@ function closeProjectModal() {
   untrackDialog(backdrop);
 }
 
-async function handleProjectFormSubmit(e) {
-  e.preventDefault();
-  const form = document.getElementById('projectForm');
-
+// The project columns as the form holds them now.
+function readProjectFields(form) {
   const fields = {
     stage: document.getElementById('fProjectStage').value,
     client_name: document.getElementById('fClientName').value.trim(),
@@ -323,9 +322,24 @@ async function handleProjectFormSubmit(e) {
     expected_delivery_date: document.getElementById('fExpectedDeliveryDate').value || null,
     pm_id: document.getElementById('fPmId').value || null,
   };
-
-  const editId = document.getElementById('fId').value;
   if (form.dataset.fromQuote === 'true') delete fields.quoted_price;
+  return fields;
+}
+
+// What the Edit form held when it opened. Saving an edit sends only the
+// columns that differ from it, so a change someone else made meanwhile (a
+// stage moved on the Kanban, a price set in the List) isn't put back.
+let projectFieldsAtOpen = null;
+
+function changedFields(fields, before) {
+  return Object.fromEntries(Object.entries(fields).filter(([key, value]) => !Object.is(value, before[key])));
+}
+
+async function handleProjectFormSubmit(e) {
+  e.preventDefault();
+  const form = document.getElementById('projectForm');
+  const fields = readProjectFields(form);
+  const editId = document.getElementById('fId').value;
   let priceError = null;
   if (fields.confirmed_price != null && (!Number.isFinite(fields.confirmed_price) || fields.confirmed_price < 0)) {
     priceError = 'Enter an agreed price of 0 or more.';
@@ -371,17 +385,22 @@ async function saveProject(form, editId, fields, firstSubEvent) {
   // A new project whose first event failed is already saved: Save again
   // finishes that project (its id kept on the form) instead of adding another.
   const savedProjectId = editId ? null : form.dataset.savedProjectId;
+  const changes = editId ? changedFields(fields, projectFieldsAtOpen || {}) : fields;
   if (editId || savedProjectId) {
     projectId = editId || savedProjectId;
-    const { data: updateData, error: updateError } = await supabase.from('projects').update(fields).eq('id', projectId).select('id');
-    // PostgREST does not treat "0 rows matched" as an error -- without this
-    // check (same anti-pattern fixed in uploadProjectDocument, 9cf35ad), a
-    // stale/deleted project row, or a caller whose own owner/pm access
-    // lapsed between opening Edit and clicking Save, would report a
-    // successful save while writing nothing.
-    error = updateError || ((!updateData || updateData.length === 0)
-      ? new Error(`No project row matched id "${projectId}" — edit was not saved.`)
-      : null);
+    // An edit that changed none of the project's own columns writes nothing
+    // here; its editors and documents (below) may still have changed.
+    if (Object.keys(changes).length > 0) {
+      const { data: updateData, error: updateError } = await supabase.from('projects').update(changes).eq('id', projectId).select('id');
+      // PostgREST does not treat "0 rows matched" as an error -- without this
+      // check (same anti-pattern fixed in uploadProjectDocument, 9cf35ad), a
+      // stale/deleted project row, or a caller whose own owner/pm access
+      // lapsed between opening Edit and clicking Save, would report a
+      // successful save while writing nothing.
+      error = updateError || ((!updateData || updateData.length === 0)
+        ? new Error(`No project row matched id "${projectId}" — edit was not saved.`)
+        : null);
+    }
   } else {
     const insertResult = await supabase.from('projects').insert(fields).select().single();
     error = insertResult.error;
@@ -439,7 +458,7 @@ async function saveProject(form, editId, fields, firstSubEvent) {
   // panel (without closing/reopening it) would show stale pre-edit values,
   // even though the save itself succeeded.
   if (editId && currentDetailProject && currentDetailProject.id === editId) {
-    currentDetailProject = { ...currentDetailProject, ...fields, ...documentUpdates };
+    currentDetailProject = { ...currentDetailProject, ...changes, ...documentUpdates };
     document.getElementById('detailClientName').textContent = currentDetailProject.client_name;
   }
 

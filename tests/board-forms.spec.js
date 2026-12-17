@@ -193,3 +193,35 @@ test.describe('Errors at the field', () => {
     await expect(name).toHaveAccessibleDescription('Sub-event name is required.');
   });
 });
+
+test.describe('Saving an edit', () => {
+  const projectWrites = page => page.evaluate(() => (window.__fakeWrites || []).filter(w => w.table === 'projects'));
+
+  test('sends only what was changed, so a stage someone else moved meanwhile stays', async ({ page }) => {
+    await open(page);
+    await page.locator('.dash-card[data-id="a"]').click();
+    await page.locator('#detailEditBtn').click();
+    await expect(page.locator('#fProjectStage')).toHaveValue('booked');
+
+    // Someone else moves the project on while this form is open.
+    await page.evaluate(() => { window.__fakeTables.projects.find(p => p.id === 'a').stage = 'shoot_completed'; });
+
+    await page.locator('#fPackageTier').fill('Heritage');
+    await page.locator('#projectForm .btn-modal-save').click();
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+
+    expect(await projectWrites(page)).toEqual([
+      { table: 'projects', fields: { package_tier: 'Heritage' }, filters: [['id', 'a']] },
+    ]);
+    expect(await page.evaluate(() => window.__fakeTables.projects.find(p => p.id === 'a').stage)).toBe('shoot_completed');
+  });
+
+  test('saving with nothing changed writes nothing to the project', async ({ page }) => {
+    await open(page);
+    await page.locator('.dash-card[data-id="a"]').click();
+    await page.locator('#detailEditBtn').click();
+    await page.locator('#projectForm .btn-modal-save').click();
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+    expect(await projectWrites(page)).toEqual([]);
+  });
+});
