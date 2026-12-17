@@ -1143,14 +1143,19 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 .dash-card.stage-declined { border-top-color: #c99898; }
 .dash-badge-declined { color: #e6b8b8; background: rgba(201, 152, 152, .12); }
 
+/* "Mark as declined" / "Reopen quote": a quiet text button at the card's
+   foot. Declining is rare and asks first, so it shouldn't look like the
+   card's main action; the card itself opens the project. */
 .dash-quote-action {
-  margin-top: 16px; min-height: 44px; width: 100%;
-  color: #e7bc94; background: rgba(201,151,105,.08);
-  border: 1px solid #76583d; border-radius: 6px;
-  font: inherit; cursor: pointer; transition: background 150ms;
+  align-self: flex-end; margin-top: 8px; min-height: 44px; padding: 0 4px;
+  color: var(--ivory-soft); background: none; border: 0;
+  font: inherit; font-size: 0.8rem;
+  text-decoration: underline; text-decoration-color: rgba(250,246,241,.3);
+  text-underline-offset: 3px; cursor: pointer; transition: color 150ms;
 }
-.dash-quote-action:hover { background: rgba(201,151,105,.18); }
-.dash-quote-action:focus-visible { outline: 2px solid #e7bc94; outline-offset: 3px; }
+.dash-quote-action:hover { color: var(--ivory); text-decoration-color: currentColor; }
+.dash-quote-action:focus-visible { outline: 2px solid #e7bc94; outline-offset: 2px; border-radius: 4px; }
+.dash-quote-action:disabled { cursor: progress; }
 
 /* Phone folds (index.html .phone-fold, board.js wirePhoneFolds): on a phone
    the totals and the Needs attention lists sit behind a button that says

@@ -102,6 +102,43 @@ test.describe('Confirm before a stage change', () => {
     expect(await writes(page)).toEqual([]);
   });
 
+  test('"Mark as declined" is a quiet text button, not a second main action', async ({ page }) => {
+    for (const [name, label] of [['Open Quote', 'Mark as declined'], ['Old Quote', 'Reopen quote']]) {
+      if (label === 'Reopen quote') await page.locator('#dashShowClosed').check();
+      const button = dashCard(page, name).getByRole('button', { name: label });
+      const look = await button.evaluate(el => {
+        const s = getComputedStyle(el);
+        const box = el.getBoundingClientRect();
+        const card = el.closest('.dash-card');
+        const channels = c => c.match(/[\d.]+/g).map(Number);
+        const luminance = rgb => {
+          const [r, g, b] = rgb.map(v => {
+            v /= 255;
+            return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+          });
+          return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+        };
+        // A see-through text colour is measured as the eye sees it: over the card.
+        const groundRgb = channels(getComputedStyle(card).backgroundColor).slice(0, 3);
+        const [tr, tg, tb, ta = 1] = channels(s.color);
+        const text = luminance([tr, tg, tb].map((v, i) => v * ta + groundRgb[i] * (1 - ta)));
+        const ground = luminance(groundRgb);
+        return {
+          border: s.borderTopWidth,
+          fill: channels(s.backgroundColor)[3] ?? 1,
+          share: box.width / card.getBoundingClientRect().width,
+          height: box.height,
+          contrast: (Math.max(text, ground) + 0.05) / (Math.min(text, ground) + 0.05),
+        };
+      });
+      expect(look.border, label).toBe('0px');
+      expect(look.fill, label).toBe(0);
+      expect(look.share, label).toBeLessThan(0.6);
+      expect(look.height, label).toBeGreaterThanOrEqual(44);
+      expect(look.contrast, label).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   test('after declining or reopening from the keyboard, focus stays on the cards', async ({ page }) => {
     const decline = dashCard(page, 'Open Quote').getByRole('button', { name: 'Mark as declined' });
     await decline.focus();

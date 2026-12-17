@@ -212,7 +212,7 @@ function renderCard(project, todayKey) {
   if (isUnconfirmedStage(project.stage)) {
     const action = document.createElement('button');
     action.type = 'button';
-    action.className = 'btn btn-secondary dash-quote-action';
+    action.className = 'dash-quote-action';
     action.textContent = project.stage === 'declined' ? 'Reopen quote' : 'Mark as declined';
     // Declining asks first; reopening undoes a decline, so it doesn't. Both
     // save the stage alone, as the List's stage dropdown does.
