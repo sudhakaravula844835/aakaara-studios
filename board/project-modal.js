@@ -122,10 +122,22 @@ async function populateAssignmentFields(project) {
   if (!editorList.children.length) {
     editorList.appendChild(editorListNote(failed ? 'Couldn’t load editors.' : 'No editors on the team yet.'));
   }
+  editorsTickedAtOpen = tickedEditorIds();
 }
 
+// The editors ticked when the form opened. Saving changes only the boxes
+// ticked or unticked since, like the project's own columns: an editor
+// someone else assigned meanwhile, or one the list couldn't show, is left
+// alone.
+let editorsTickedAtOpen = [];
+const tickedEditorIds = () =>
+  [...document.querySelectorAll('#fEditorList input[type="checkbox"]:checked')].map(box => box.value);
+
 async function saveEditorAssignments(projectId) {
-  const selectedIds = [...document.querySelectorAll('#fEditorList input[type="checkbox"]:checked')].map(box => box.value);
+  const ticked = tickedEditorIds();
+  const added = ticked.filter(id => !editorsTickedAtOpen.includes(id));
+  const removed = editorsTickedAtOpen.filter(id => !ticked.includes(id));
+  if (!added.length && !removed.length) return null;
 
   const { data: existingRows, error: fetchError } = await supabase
     .from('project_editors')
@@ -133,9 +145,11 @@ async function saveEditorAssignments(projectId) {
     .eq('project_id', projectId);
   if (fetchError) return fetchError;
 
+  // Against what is saved now: no second row for one already there, and no
+  // delete for one already gone.
   const existingIds = (existingRows || []).map(row => row.editor_id);
-  const toInsert = selectedIds.filter(id => !existingIds.includes(id));
-  const toRemove = existingIds.filter(id => !selectedIds.includes(id));
+  const toInsert = added.filter(id => !existingIds.includes(id));
+  const toRemove = removed.filter(id => existingIds.includes(id));
 
   if (toInsert.length > 0) {
     const { error: insertError } = await supabase.from('project_editors').insert(

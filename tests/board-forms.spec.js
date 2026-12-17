@@ -244,6 +244,8 @@ test.describe('Editors on the project form', () => {
     await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
     await page.locator('.dash-card[data-id="a"]').click();
     await page.locator('#detailEditBtn').click();
+    // The form is filled in once the list has drawn (boxes, or its note).
+    await expect(page.locator('#fEditorList > *').first()).toBeVisible();
   }
 
   test('are a checkbox per editor, the assigned ones ticked', async ({ page }) => {
@@ -266,6 +268,35 @@ test.describe('Editors on the project form', () => {
     const inserts = await page.evaluate(() => (window.__fakeInserts || []).filter(i => i.table === 'project_editors'));
     expect(inserts.flatMap(i => i.rows.map(({ project_id, editor_id }) => ({ project_id, editor_id }))))
       .toEqual([{ project_id: 'a', editor_id: 'ed2' }]);
+  });
+
+  const editorDeletes = page => page.evaluate(() => (window.__fakeDeletes || []).filter(d => d.table === 'project_editors'));
+  const saveAndClose = async page => {
+    await page.locator('#projectForm .btn-modal-save').click();
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+  };
+
+  test('unticking one and saving takes it off', async ({ page }) => {
+    await openEdit(page);
+    await editors(page).getByRole('checkbox', { name: 'Ravi Editor' }).uncheck();
+    await saveAndClose(page);
+    expect(await editorDeletes(page)).toHaveLength(1);
+  });
+
+  test('saving changes only the boxes you changed: an editor assigned meanwhile stays', async ({ page }) => {
+    await openEdit(page);
+    // Someone else assigns Sita while this form is open.
+    await page.evaluate(() => window.__fakeTables.project_editors.push({ project_id: 'a', editor_id: 'ed2' }));
+    await page.locator('#fClientPhone').fill('555 0100');
+    await saveAndClose(page);
+    expect(await editorDeletes(page)).toEqual([]);
+  });
+
+  test('when the editors couldn’t load, saving leaves the assigned ones alone', async ({ page }) => {
+    await openEdit(page, { errors: { profiles: 'down' } });
+    await page.locator('#fClientPhone').fill('555 0100');
+    await saveAndClose(page);
+    expect(await editorDeletes(page)).toEqual([]);
   });
 
   test('a ticked box counts as a change: Cancel asks first', async ({ page }) => {
