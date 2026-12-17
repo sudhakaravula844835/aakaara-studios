@@ -454,10 +454,24 @@ export function getCurrentDetailProjectId() {
   return currentDetailProject?.id ?? null;
 }
 
+// Until a project's own events and notes arrive, its panel says Loading —
+// never the last project's rows, whose Edit and Delete would act on them.
+function showDetailLoading() {
+  [['subEventsTimeline', 'timeline-empty'], ['activityFeed', 'feed-empty']].forEach(([id, className]) => {
+    const line = document.createElement('div');
+    line.className = className;
+    line.textContent = 'Loading…';
+    const container = document.getElementById(id);
+    container.replaceChildren(line);
+    container.setAttribute('aria-busy', 'true');
+  });
+}
+
 export async function openDetailPanel(project) {
   currentDetailProject = project;
   resetDeleteButton();
   document.getElementById('detailClientName').textContent = project.client_name;
+  showDetailLoading();
   document.getElementById('detailBackdrop').classList.add('open');
   await renderSubEventsTimeline();
   await renderActivityFeed();
@@ -547,6 +561,7 @@ export async function renderSubEventsTimeline() {
 
   const container = document.getElementById('subEventsTimeline');
   container.innerHTML = '';
+  container.removeAttribute('aria-busy');
 
   if (error) {
     showErrorToast('Could not load sub-events.');
@@ -743,6 +758,7 @@ export async function renderActivityFeed() {
 
   const container = document.getElementById('activityFeed');
   container.innerHTML = '';
+  container.removeAttribute('aria-busy');
 
   if (commentsError || activityError) {
     showErrorToast('Could not load activity.');
