@@ -325,6 +325,9 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   display: flex; align-items: center; justify-content: center; font-size: 0.7rem;
 }
 .detail-edit:hover { border-color: var(--rose); color: var(--rose); }
+/* The panel takes focus when it opens (dialog-focus.js) so screen readers
+   read its name; it is the dialog, not a control, so no ring on it. */
+.detail-panel:focus { outline: none; }
 /* Delete project sits at the foot of the panel, away from Edit. */
 .detail-danger { margin-top: 2.5rem; padding-top: 1.5rem; border-top: 1px solid rgba(201,149,107,0.1); }
 .detail-delete {

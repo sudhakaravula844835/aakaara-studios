@@ -6,6 +6,39 @@ import {
 } from './board-utils.js';
 import { showErrorToast, showSuccessToast, getCurrentProfile } from './board-shared.js';
 import { askToConfirm } from './confirm-stage.js';
+import { trackDialog, untrackDialog } from './dialog-focus.js';
+
+// What a form holds right now, to tell whether anything was typed since it
+// opened (Escape asks before throwing that away).
+function formSnapshot(form) {
+  return [...form.elements].map(el => {
+    if (el.type === 'checkbox') return String(el.checked);
+    if (el.multiple) return [...el.selectedOptions].map(option => option.value).join(',');
+    return el.value ?? '';
+  }).join('\u0001');
+}
+
+// Escape on a form: closes it, but asks first if something was typed.
+async function closeAsking(form, close) {
+  if (formSnapshot(form) !== form.dataset.snapshot) {
+    const discard = await askToConfirm({
+      title: 'Discard changes?',
+      text: 'What you typed in this form will be lost.',
+      confirmLabel: 'Discard changes',
+    });
+    if (!discard) return;
+  }
+  close();
+}
+
+// A project's card in the view on screen, for focus to land on when the
+// element that opened a dialog was redrawn meanwhile; else the view's button.
+function focusTargetFor(projectId) {
+  const projectCard = projectId
+    ? [...document.querySelectorAll('.view-active [data-id]')].find(el => el.dataset.id === projectId)
+    : null;
+  return projectCard || document.querySelector('.view-toggle-btn.active');
+}
 // Circular import: board.js imports openProjectModal/openDetailPanel/etc from
 // this module, and this module imports refreshProjects from board.js. Safe
 // here because refreshProjects is a hoisted function declaration and is only
@@ -279,12 +312,19 @@ export async function openProjectModal(project) {
 
   await populateAssignmentFields(project);
 
+  form.dataset.snapshot = formSnapshot(form);
   backdrop.classList.add('open');
-  document.getElementById('fClientName').focus();
+  trackDialog(backdrop, {
+    focus: document.getElementById('fClientName'),
+    onEscape: () => closeAsking(form, closeProjectModal),
+    fallback: () => focusTargetFor(project?.id),
+  });
 }
 
 function closeProjectModal() {
-  document.getElementById('projectModalBackdrop').classList.remove('open');
+  const backdrop = document.getElementById('projectModalBackdrop');
+  backdrop.classList.remove('open');
+  untrackDialog(backdrop);
 }
 
 async function handleProjectFormSubmit(e) {
@@ -429,13 +469,14 @@ async function saveProject(form, editId, fields, firstSubEvent) {
     document.getElementById('detailClientName').textContent = currentDetailProject.client_name;
   }
 
-  closeProjectModal();
   // Don't rely solely on the realtime redraw — if realtime is ever silently
   // down (this exact failure mode happened once before the publication was
   // fixed), a user clicking Save should still see the project appear.
   // refreshProjects() (not just re-rendering) since the underlying data
-  // changed and whichever view is active needs the new snapshot.
+  // changed and whichever view is active needs the new snapshot. Redrawn
+  // before closing, so focus returns to the card as it is now.
   await refreshProjects();
+  closeProjectModal();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -472,14 +513,22 @@ export async function openDetailPanel(project) {
   currentDetailProject = project;
   document.getElementById('detailClientName').textContent = project.client_name;
   showDetailLoading();
-  document.getElementById('detailBackdrop').classList.add('open');
+  const backdrop = document.getElementById('detailBackdrop');
+  backdrop.classList.add('open');
+  trackDialog(backdrop, {
+    focus: backdrop.querySelector('.detail-panel'),
+    onEscape: closeDetailPanel,
+    fallback: () => focusTargetFor(project.id),
+  });
   await renderSubEventsTimeline();
   await renderActivityFeed();
 }
 
 function closeDetailPanel() {
-  document.getElementById('detailBackdrop').classList.remove('open');
+  const backdrop = document.getElementById('detailBackdrop');
+  backdrop.classList.remove('open');
   currentDetailProject = null;
+  untrackDialog(backdrop);
 }
 
 // Asks first in the page's confirmation box, naming the client and what the
@@ -518,9 +567,10 @@ async function handleDeleteProjectClick() {
       .from('project-documents')
       .remove([`${project.id}/contract.pdf`, `${project.id}/quote.pdf`]);
 
+    // Redrawn first, so the deleted card is gone when focus leaves the panel.
+    await refreshProjects();
     closeDetailPanel();
     showSuccessToast(`Deleted ${project.client_name}.`);
-    refreshProjects();
   } finally {
     btn.disabled = false;
   }
@@ -650,11 +700,21 @@ function openSubEventModal(subEvent) {
   document.getElementById('seDate').value = subEvent ? (subEvent.event_date || '') : '';
   document.getElementById('seVenue').value = subEvent ? (subEvent.venue || '') : '';
   document.getElementById('seCrew').value = subEvent ? (subEvent.crew || '') : '';
-  document.getElementById('subEventModalBackdrop').classList.add('open');
+  const form = document.getElementById('subEventForm');
+  form.dataset.snapshot = formSnapshot(form);
+  const backdrop = document.getElementById('subEventModalBackdrop');
+  backdrop.classList.add('open');
+  trackDialog(backdrop, {
+    focus: document.getElementById('seName'),
+    onEscape: () => closeAsking(form, closeSubEventModal),
+    fallback: () => document.getElementById('addSubEventBtn'),
+  });
 }
 
 function closeSubEventModal() {
-  document.getElementById('subEventModalBackdrop').classList.remove('open');
+  const backdrop = document.getElementById('subEventModalBackdrop');
+  backdrop.classList.remove('open');
+  untrackDialog(backdrop);
 }
 
 async function handleSubEventFormSubmit(e) {
@@ -699,8 +759,9 @@ async function handleSubEventFormSubmit(e) {
     return;
   }
 
-  closeSubEventModal();
+  // Redrawn before closing: an Edit button that opened this is replaced.
   await renderSubEventsTimeline();
+  closeSubEventModal();
 }
 
 async function copyClientLink() {

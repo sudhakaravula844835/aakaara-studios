@@ -123,3 +123,91 @@ test.describe('Deleting a project', () => {
     await expect(card(page, 'a')).toHaveCount(0);
   });
 });
+
+test.describe('Dialogs from the keyboard', () => {
+  const focusIsIn = (page, selector) => page.evaluate(s => !!document.activeElement?.closest(s), selector);
+
+  test('the panel takes focus, keeps Tab inside, and Escape returns focus to the card', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#detailBackdrop')).toHaveClass(/open/);
+    await expect(page.locator('#subEventsTimeline')).toContainText('Haldi');
+    expect(await focusIsIn(page, '.detail-panel')).toBe(true);
+
+    for (let i = 0; i < 14; i++) {
+      await page.keyboard.press('Tab');
+      expect(await focusIsIn(page, '.detail-panel'), `Tab ${i + 1}`).toBe(true);
+    }
+    for (let i = 0; i < 3; i++) {
+      await page.keyboard.press('Shift+Tab');
+      expect(await focusIsIn(page, '.detail-panel'), `Shift+Tab ${i + 1}`).toBe(true);
+    }
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#detailBackdrop')).not.toHaveClass(/open/);
+    await expect(card(page, 'a')).toBeFocused();
+  });
+
+  test('if the board was redrawn meanwhile, focus returns to the same project’s new card', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#detailBackdrop')).toHaveClass(/open/);
+    await page.evaluate(async () => { const { refreshProjects } = await import('/board/board.js'); await refreshProjects(); });
+
+    await page.keyboard.press('Escape');
+    await expect(card(page, 'a')).toBeFocused();
+  });
+
+  test('Escape closes the edit form first, back on Edit; then the panel', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').click();
+    await page.locator('.detail-panel').getByRole('button', { name: 'Edit project' }).click();
+    await expect(page.locator('#projectModalBackdrop')).toHaveClass(/open/);
+    await expect(page.locator('#fClientName')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+    await expect(page.locator('#detailBackdrop')).toHaveClass(/open/);
+    await expect(page.locator('#detailEditBtn')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#detailBackdrop')).not.toHaveClass(/open/);
+  });
+
+  test('Escape on a form with typed changes asks before throwing them away', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await page.locator('#addProjectBtn').click();
+    await page.locator('#fClientName').fill('Half-typed client');
+
+    await page.keyboard.press('Escape');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Discard changes?');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.locator('#projectModalBackdrop')).toHaveClass(/open/);
+    await expect(page.locator('#fClientName')).toHaveValue('Half-typed client');
+
+    await page.keyboard.press('Escape');
+    await dialog.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+    await expect(page.locator('#addProjectBtn')).toBeFocused();
+  });
+
+  test('the sub-event dialog starts on Name; Escape returns to + Add Sub-Event', async ({ page }) => {
+    await installFakeBoard(page, { tables: tables() });
+    await page.goto('/board/index.html');
+    await card(page, 'a').click();
+    await page.locator('#addSubEventBtn').click();
+    await expect(page.locator('#seName')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#subEventModalBackdrop')).not.toHaveClass(/open/);
+    await expect(page.locator('#detailBackdrop')).toHaveClass(/open/);
+    await expect(page.locator('#addSubEventBtn')).toBeFocused();
+  });
+});
