@@ -355,7 +355,9 @@ describe('Contract/quote document upload', () => {
   });
 
   it('merges the new upload timestamps into currentDetailProject, not just fields (regression: reopening Edit right after upload showed stale "Not uploaded")', () => {
-    const submitFnMatch = modalJs.match(/async function handleProjectFormSubmit\(e\)[\s\S]*?\n}/);
+    // The writes live in saveProject(), which handleProjectFormSubmit runs
+    // once validation passes (one save at a time).
+    const submitFnMatch = modalJs.match(/async function saveProject\([^)]*\)[\s\S]*?\n}/);
     expect(submitFnMatch).not.toBeNull();
     expect(submitFnMatch[0]).toContain('documentUpdates');
     expect(submitFnMatch[0]).toMatch(/currentDetailProject = \{ \.\.\.currentDetailProject, \.\.\.fields, \.\.\.documentUpdates \}/);
