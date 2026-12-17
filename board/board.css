@@ -448,6 +448,7 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   border: 1px solid rgba(201,149,107,0.1); border-radius: 6px; padding: 0.5rem 0.85rem;
   flex: 1; min-width: 180px;
 }
+.dash-search-wrap:focus-within { outline: 2px solid var(--rose); outline-offset: 2px; }
 .dash-search-wrap svg { opacity: 0.35; flex-shrink: 0; }
 .dash-search-wrap input {
   background: none; border: none; outline: none; color: var(--ivory);
@@ -467,10 +468,11 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 }
 
 .dash-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
-/* A failed first load: one message in place of every view. */
+/* Until the first load ends: one line in place of every view. */
 .board-main.is-loading > :not(.board-loading) { display: none; }
 .board-loading { margin: 4rem auto; padding: 0 1.25rem; text-align: center; color: var(--ivory-soft); font-size: 0.85rem; }
 .board-loading[hidden] { display: none; }
+/* A failed first load: one message in place of every view. */
 .board-main.is-load-failed > :not(.board-load-error) { display: none; }
 .board-load-error { max-width: 28rem; margin: 4rem auto; padding: 0 1.25rem; text-align: center; }
 .board-load-error p { margin: 0 0 1.25rem; color: var(--ivory-soft); font-size: 0.85rem; line-height: 1.6; }
@@ -482,8 +484,15 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 
 .dash-empty {
   grid-column: 1 / -1; text-align: center; padding: 3rem;
-  color: rgba(250,246,241,0.2); font-size: 0.85rem; letter-spacing: 0.05em;
+  color: var(--ivory-soft); font-size: 0.85rem; letter-spacing: 0.05em;
 }
+.dash-empty p { margin: 0 0 1rem; }
+.dash-empty-action {
+  background: none; border: 1px solid rgba(201,149,107,0.55); border-radius: 4px; color: var(--rose);
+  font: inherit; font-size: 0.8rem; padding: 0.4rem 0.85rem; cursor: pointer;
+}
+.dash-empty-action:hover { border-color: var(--rose); }
+.dash-empty-action:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
 
 .dash-card {
   background: #111; border: 1px solid rgba(201,149,107,0.1); border-left: 3px solid transparent;

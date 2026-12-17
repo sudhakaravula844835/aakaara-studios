@@ -22,7 +22,8 @@ import {
 } from './order-controls.js';
 
 // Quotes and confirmed projects share the same searchable dashboard.
-let searchTerm = '';
+// searchText is the search as typed (trimmed), for the no-match message.
+let searchText = '';
 let activeFilter = 'all';
 let lastProjects = [];
 let lastStageEntries = null;
@@ -52,7 +53,8 @@ function matchesFilter(project) {
 }
 
 function matchesSearch(project) {
-  if (!searchTerm) return true;
+  if (!searchText) return true;
+  const searchTerm = searchText.toLowerCase();
   const haystack = [
     project.client_name,
     project.package_tier,
@@ -76,6 +78,7 @@ function renderFilterPills() {
       activeFilter = key;
       renderFilterPills();
       renderCardsGrid();
+      announceCount();
     });
     container.appendChild(btn);
   });
@@ -224,12 +227,56 @@ function renderCardsGrid() {
     empty.className = 'dash-empty';
     if (!lastProjects.length) empty.textContent = 'No projects yet.';
     else if (matching.length) empty.textContent = HIDDEN_CLOSED_MESSAGE;
-    else empty.textContent = 'No projects match your search.';
+    else empty.append(...noMatch());
     container.appendChild(empty);
     return;
   }
 
   sortProjects(shown, orderState().sort, todayKey).forEach(p => container.appendChild(renderCard(p, todayKey)));
+}
+
+// Nothing matches the search and/or stage: say what was asked for, and offer
+// the way back to every card.
+function noMatch() {
+  const stage = activeFilter === 'all' ? null : stageLabel(activeFilter);
+  const line = document.createElement('p');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'dash-empty-action';
+  if (stage && searchText) {
+    line.textContent = `No projects in ${stage} match “${searchText}”.`;
+    button.textContent = 'Clear search and filter';
+  } else if (stage) {
+    line.textContent = `No projects in ${stage}.`;
+    button.textContent = 'Show all stages';
+  } else {
+    line.textContent = `No projects match “${searchText}”.`;
+    button.textContent = 'Clear search';
+  }
+  button.addEventListener('click', () => {
+    const input = document.getElementById('dashSearch');
+    const clearedSearch = !!searchText;
+    searchText = '';
+    if (input) input.value = '';
+    activeFilter = 'all';
+    renderFilterPills();
+    renderCardsGrid();
+    announceCount();
+    // The button is gone with the message: focus goes to what was cleared.
+    if (clearedSearch) input?.focus();
+    else document.querySelector('#dashFilterPills .dash-filter-pill')?.focus();
+  });
+  return [line, button];
+}
+
+// Read out how many cards the search or stage leaves (#dashResultCount, a
+// status region in index.html). Not on every redraw: a realtime refresh
+// would repeat it unasked.
+function announceCount() {
+  const region = document.getElementById('dashResultCount');
+  if (!region) return;
+  const n = document.querySelectorAll('#dashCards .dash-card').length;
+  region.textContent = n === 0 ? 'No projects shown.' : `${n} project${n === 1 ? '' : 's'} shown.`;
 }
 
 function attentionRow(project, metaText) {
@@ -360,9 +407,13 @@ function wireSearchOnce() {
   if (searchWired) return;
   const input = document.getElementById('dashSearch');
   if (!input) return;
+  let countTimer = null;
   input.addEventListener('input', () => {
-    searchTerm = input.value.trim().toLowerCase();
+    searchText = input.value.trim();
     renderCardsGrid();
+    // Once typing pauses, not on every key.
+    clearTimeout(countTimer);
+    countTimer = setTimeout(announceCount, 400);
   });
   searchWired = true;
 }

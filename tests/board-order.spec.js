@@ -59,7 +59,7 @@ test.describe('Order by what\'s next', () => {
     await page.locator('#dashSearch').fill('Done Couple');
     await expect(page.locator('.dash-empty')).toHaveText('No open projects here. Turn on “Show completed & declined” to see the rest.');
     await page.locator('#dashSearch').fill('nobody at all');
-    await expect(page.locator('.dash-empty')).toHaveText('No projects match your search.');
+    await expect(page.locator('.dash-empty')).toContainText('No projects match “nobody at all”.');
   });
 
   test('Sort by: Event date, Stage, Balance due', async ({ page }) => {
