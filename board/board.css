@@ -636,6 +636,12 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; text-align: inherit;
 }
 .list-sort-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: -2px; }
+/* The client's name opens the row from the keyboard; it reads as the text. */
+.list-name-btn {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: inherit; text-align: inherit; white-space: inherit;
+}
+.list-name-btn:focus-visible { outline: 2px solid var(--rose); outline-offset: 3px; }
 .list-date { white-space: nowrap; }
 .list-row { cursor: pointer; transition: background 0.15s var(--ease); }
 .list-row:hover { background: rgba(201,149,107,0.05); }

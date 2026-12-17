@@ -104,6 +104,23 @@ test.describe('List', () => {
     await expect(page.locator('.list-table th').last().getByRole('button', { name: 'Balance left', exact: true })).toBeFocused();
   });
 
+  test('a row opens from the keyboard: Tab reaches the client’s name, Enter opens it, Escape comes back', async ({ page }) => {
+    await open(page, 'list');
+    await page.locator('.list-table th').last().locator('.list-sort-btn').focus();
+    await page.keyboard.press('Tab');
+    const firstName = await page.locator('.list-row').first().locator('td').first().innerText();
+    const nameButton = page.locator('.list-row').first().getByRole('button', { name: firstName, exact: true });
+    await expect(nameButton).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#detailBackdrop')).toHaveClass(/open/);
+    await expect(page.locator('#detailClientName')).toHaveText(firstName);
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#detailBackdrop')).not.toHaveClass(/open/);
+    await expect(nameButton).toBeFocused();
+  });
+
   test('the whole heading cell sorts, its padding included', async ({ page }) => {
     await open(page, 'list');
     const heading = page.locator('.list-table th', { hasText: 'Date' }).first();

@@ -133,8 +133,17 @@ function renderListRow(project, todayKey) {
   row.className = 'list-row';
   row.addEventListener('click', () => openDetailPanel(project));
 
+  // The client's name is a button, so the row opens from the keyboard too
+  // (Tab to it, Enter or Space). Its click bubbles to the row's own handler
+  // above, which opens the panel; data-id lets focus come back to it after
+  // a redraw (project-modal.js focusTargetFor).
   const nameCell = document.createElement('td');
-  nameCell.textContent = project.client_name;
+  const nameButton = document.createElement('button');
+  nameButton.type = 'button';
+  nameButton.className = 'list-name-btn';
+  nameButton.dataset.id = project.id;
+  nameButton.textContent = project.client_name;
+  nameCell.appendChild(nameButton);
   row.appendChild(nameCell);
 
   const dateCell = document.createElement('td');
