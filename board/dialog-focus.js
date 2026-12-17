@@ -1,5 +1,6 @@
 // Keyboard handling shared by the board's dialogs — the detail panel, the
-// project form and the sub-event dialog (project-modal.js): focus moves in
+// project form and the sub-event dialog (project-modal.js), and Invite Staff
+// (staff.js): focus moves in
 // when one opens, Tab stays inside the top one, Escape closes it, and focus
 // goes back to what opened it. If that element was redrawn meanwhile (a
 // realtime refresh replaces every card), `fallback` names where to go.

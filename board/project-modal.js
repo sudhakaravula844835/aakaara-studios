@@ -7,31 +7,7 @@ import {
 import { showErrorToast, showSuccessToast, getCurrentProfile } from './board-shared.js';
 import { askToConfirm } from './confirm-stage.js';
 import { trackDialog, untrackDialog } from './dialog-focus.js';
-
-// What a form holds right now, to tell whether anything was typed since it
-// opened (Escape asks before throwing that away).
-function formSnapshot(form) {
-  return [...form.elements].map(el => {
-    if (el.type === 'checkbox') return String(el.checked);
-    if (el.multiple) return [...el.selectedOptions].map(option => option.value).join(',');
-    return el.value ?? '';
-  }).join('\u0001');
-}
-
-// Escape, Cancel or × on a form: closes it, but asks first if something was
-// typed. A click outside a form never closes it.
-async function closeAsking(form, close) {
-  if (formSnapshot(form) !== form.dataset.snapshot) {
-    const discard = await askToConfirm({
-      title: 'Discard changes?',
-      text: 'What you typed in this form will be lost.',
-      confirmLabel: 'Discard changes',
-      cancelLabel: 'Keep editing',
-    });
-    if (!discard) return;
-  }
-  close();
-}
+import { rememberFormState, closeAsking } from './form-guard.js';
 
 // A project's card in the view on screen, for focus to land on when the
 // element that opened a dialog was redrawn meanwhile; else the view's button.
@@ -314,7 +290,7 @@ export async function openProjectModal(project) {
 
   await populateAssignmentFields(project);
 
-  form.dataset.snapshot = formSnapshot(form);
+  rememberFormState(form);
   backdrop.classList.add('open');
   trackDialog(backdrop, {
     focus: document.getElementById('fClientName'),
@@ -702,7 +678,7 @@ function openSubEventModal(subEvent) {
   document.getElementById('seVenue').value = subEvent ? (subEvent.venue || '') : '';
   document.getElementById('seCrew').value = subEvent ? (subEvent.crew || '') : '';
   const form = document.getElementById('subEventForm');
-  form.dataset.snapshot = formSnapshot(form);
+  rememberFormState(form);
   const backdrop = document.getElementById('subEventModalBackdrop');
   backdrop.classList.add('open');
   trackDialog(backdrop, {

@@ -86,6 +86,33 @@ test.describe('Typed input is kept', () => {
     await expect(page.locator('#detailBackdrop')).toHaveClass(/open/);
   });
 
+  test('the Invite Staff form keeps focus and what was typed the same way', async ({ page }) => {
+    await open(page);
+    await page.locator('#staffToggleBtn').click();
+    await page.locator('#inviteStaffBtn').click();
+    await expect(page.locator('#iFullName')).toBeFocused();
+    await page.locator('#iFullName').fill('Ravi');
+
+    await page.locator('#inviteModalBackdrop').click({ position: { x: 5, y: 5 } });
+    await expect(page.locator('#inviteModalBackdrop')).toHaveClass(/open/);
+
+    // Tab stays inside: from the last button back to the first control.
+    await page.locator('#inviteForm button[type="submit"]').focus();
+    await page.keyboard.press('Tab');
+    await expect(page.locator('#inviteModalClose')).toBeFocused();
+
+    await page.keyboard.press('Escape');
+    const dialog = page.getByRole('alertdialog');
+    await expect(dialog).toContainText('Discard changes?');
+    await dialog.getByRole('button', { name: 'Keep editing' }).click();
+    await expect(page.locator('#iFullName')).toHaveValue('Ravi');
+
+    await page.locator('#inviteModalCancel').click();
+    await dialog.getByRole('button', { name: 'Discard changes' }).click();
+    await expect(page.locator('#inviteModalBackdrop')).not.toHaveClass(/open/);
+    await expect(page.locator('#inviteStaffBtn')).toBeFocused();
+  });
+
   test('a stage or delete question still says Cancel', async ({ page }) => {
     await open(page);
     await page.locator('.dash-card[data-id="a"]').click();

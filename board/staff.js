@@ -1,5 +1,7 @@
 import { supabase } from './supabase-client.js';
 import { showErrorToast } from './board-shared.js';
+import { trackDialog, untrackDialog } from './dialog-focus.js';
+import { rememberFormState, closeAsking } from './form-guard.js';
 
 export async function renderStaffView() {
   const wrap = document.getElementById('staffTableWrap');
@@ -133,14 +135,23 @@ function renderStaffRow(staff, currentUserId) {
 }
 
 function openInviteModal() {
-  document.getElementById('inviteForm').reset();
+  const form = document.getElementById('inviteForm');
+  form.reset();
+  rememberFormState(form);
   document.getElementById('inviteError').textContent = '';
-  document.getElementById('inviteModalBackdrop').classList.add('open');
-  document.getElementById('iFullName').focus();
+  const backdrop = document.getElementById('inviteModalBackdrop');
+  backdrop.classList.add('open');
+  trackDialog(backdrop, {
+    focus: document.getElementById('iFullName'),
+    onEscape: () => closeAsking(form, closeInviteModal),
+    fallback: () => document.getElementById('inviteStaffBtn'),
+  });
 }
 
 function closeInviteModal() {
-  document.getElementById('inviteModalBackdrop').classList.remove('open');
+  const backdrop = document.getElementById('inviteModalBackdrop');
+  backdrop.classList.remove('open');
+  untrackDialog(backdrop);
 }
 
 async function handleInviteFormSubmit(e) {
@@ -196,9 +207,8 @@ async function handleInviteFormSubmit(e) {
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('inviteStaffBtn').addEventListener('click', openInviteModal);
   document.getElementById('inviteForm').addEventListener('submit', handleInviteFormSubmit);
-  document.getElementById('inviteModalClose').addEventListener('click', closeInviteModal);
-  document.getElementById('inviteModalCancel').addEventListener('click', closeInviteModal);
-  document.getElementById('inviteModalBackdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'inviteModalBackdrop') closeInviteModal();
-  });
+  const inviteForm = document.getElementById('inviteForm');
+  const closeInviteForm = () => closeAsking(inviteForm, closeInviteModal);
+  document.getElementById('inviteModalClose').addEventListener('click', closeInviteForm);
+  document.getElementById('inviteModalCancel').addEventListener('click', closeInviteForm);
 });
