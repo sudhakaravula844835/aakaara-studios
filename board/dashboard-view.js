@@ -14,7 +14,7 @@ import { showErrorToast } from './board-shared.js';
 import { confirmStageChange } from './confirm-stage.js';
 import {
   SHOOT_WINDOW_DAYS, STALLED_AFTER_DAYS, localDateKey, relativeDayLabel,
-  upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects, cardMoney,
+  upcomingShoots, confirmedWithoutDeposit, stalledInStage, sortProjects, cardMoney, STAGE_GROUPS,
 } from './attention.js';
 import { fillDueDate } from './due-date.js';
 import {
@@ -48,8 +48,33 @@ function firstDatedSubEvent(subEvents) {
   return dated[0] || null;
 }
 
+// activeFilter is 'all', a stage key, or a header counter's group of
+// stages (STAGE_GROUPS, set by showCounterGroup).
 function matchesFilter(project) {
-  return activeFilter === 'all' || project.stage === activeFilter;
+  if (activeFilter === 'all') return true;
+  const group = STAGE_GROUPS[activeFilter];
+  return group ? group.has(project) : project.stage === activeFilter;
+}
+
+const filterLabel = () => STAGE_GROUPS[activeFilter]?.label ?? stageLabel(activeFilter);
+
+// The choices: All, then a counter's group while it is the filter (so what
+// is applied is always named, and All takes it off), then every stage.
+function filterChoices() {
+  const group = STAGE_GROUPS[activeFilter];
+  return [{ key: 'all', label: 'All' }, ...(group ? [group] : []), ...PROJECT_STAGES];
+}
+
+// A header counter was clicked: show the projects it counts. The search is
+// cleared so the cards match the counter's figure.
+export function showCounterGroup(key) {
+  searchText = '';
+  const input = document.getElementById('dashSearch');
+  if (input) input.value = '';
+  activeFilter = key;
+  renderFilterPills();
+  renderCardsGrid();
+  announceCount();
 }
 
 function matchesSearch(project) {
@@ -70,8 +95,8 @@ let stageSelectWired = false;
 function syncStageSelect() {
   const select = document.getElementById('dashStageSelect');
   if (!select) return;
+  select.replaceChildren(...filterChoices().map(({ key, label }) => new Option(label, key)));
   if (!stageSelectWired) {
-    select.replaceChildren(...[{ key: 'all', label: 'All' }, ...PROJECT_STAGES].map(({ key, label }) => new Option(label, key)));
     select.addEventListener('change', () => {
       activeFilter = select.value;
       renderFilterPills();
@@ -88,7 +113,7 @@ function renderFilterPills() {
   const container = document.getElementById('dashFilterPills');
   if (!container) return;
   container.innerHTML = '';
-  [{ key: 'all', label: 'All' }, ...PROJECT_STAGES].forEach(({ key, label }) => {
+  filterChoices().forEach(({ key, label }) => {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'dash-filter-pill' + (activeFilter === key ? ' active' : '');
@@ -258,7 +283,7 @@ function renderCardsGrid() {
 // Nothing matches the search and/or stage: say what was asked for, and offer
 // the way back to every card.
 function noMatch() {
-  const stage = activeFilter === 'all' ? null : stageLabel(activeFilter);
+  const stage = activeFilter === 'all' ? null : filterLabel();
   const line = document.createElement('p');
   const button = document.createElement('button');
   button.type = 'button';

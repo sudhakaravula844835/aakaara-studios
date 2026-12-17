@@ -540,7 +540,7 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 .dash-card-price-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
 .dash-card-prices { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; }
 .dash-price-lbl { font-size: 0.55rem; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ivory-soft); margin-bottom: 0.1rem; }
-.dash-price-val { font-family: var(--font-display); font-size: 1rem; color: var(--rose); }
+.dash-price-val { font-family: var(--font-display); font-size: 1rem; color: var(--rose); font-variant-numeric: lining-nums; }
 /* "Paid" as the Balance left (Dashboard card and List row), in the green of
    .dash-badge-completed. */
 .dash-price-paid { color: #a8b8a0; }
@@ -927,18 +927,34 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 }
 .board-counters {
   display: flex;
+  align-items: flex-start; /* a button centres its content: keep the figures on one line */
   gap: 1.25rem;
   margin-top: 0.5rem;
 }
+/* Each counter is a button that opens the Dashboard filtered to what it
+   counts (board.js renderCounters). */
+.board-counter {
+  display: block; padding: 0.2rem 0.35rem; margin: -0.2rem -0.35rem;
+  background: none; border: 0; border-radius: 4px;
+  font: inherit; text-align: left; cursor: pointer;
+  transition: background 150ms;
+}
+.board-counter:hover { background: rgba(201,149,107,0.08); }
+.board-counter:hover .board-counter-label { color: var(--ivory); }
+.board-counter:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
+/* Lining figures: Cormorant's default old-style 1 reads as I. */
 .board-counter-value {
+  display: block;
   color: var(--ivory);
   font-size: 1.1rem;
   font-family: var(--font-display);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 /* Small uppercase labels (these, the finance bar's Balance left, Needs
    attention list titles, card price labels) in --ivory-soft: WCAG AA on
    dark, per the site's contrast tokens (0.3–0.4 measured ~2.6–3.5:1). */
 .board-counter-label {
+  display: block;
   color: var(--ivory-soft);
   font-size: 0.62rem;
   letter-spacing: 0.08em;

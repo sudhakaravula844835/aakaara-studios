@@ -8,14 +8,14 @@ import {
   openProjectModal, openDetailPanel, getCurrentDetailProjectId,
   renderSubEventsTimeline, renderActivityFeed, syncDetailPanel,
 } from './project-modal.js';
-import { renderDashboardView } from './dashboard-view.js';
+import { renderDashboardView, showCounterGroup } from './dashboard-view.js';
 import { renderListView } from './list-view.js';
 import { renderCalendarView } from './calendar-view.js';
 import { renderStaffView } from './staff.js';
 import { confirmStageChange } from './confirm-stage.js';
 import {
   stageEntryTimes, localDateKey, balanceDue, openQuotesTotal, owedProjects,
-  isClosedStage, balanceLeft, daysInStage, daysInStageLabel,
+  isClosedStage, balanceLeft, daysInStage, daysInStageLabel, COUNTER_GROUPS,
 } from './attention.js';
 import { fillDueDate } from './due-date.js';
 
@@ -343,31 +343,29 @@ let currentStageEntries;
 let renderGeneration = 0;
 let currentView = 'dashboard';
 
-const WAITING_ON_CLIENT_STAGES = ['raw_delivered', 'photo_selection', 'song_finalization'];
-
+// Each counter is a button: it opens the Dashboard showing the projects it
+// counts (dashboard-view.js showCounterGroup).
 function renderCounters(projects) {
   const container = document.getElementById('boardCounters');
   if (!container) return;
 
-  const counts = [
-    { label: 'Quotes sent', value: projects.filter(p => p.stage === 'quote_sent').length },
-    { label: 'Active weddings', value: projects.filter(p => p.stage !== 'completed' && !isUnconfirmedStage(p.stage)).length },
-    { label: 'Waiting on client', value: projects.filter(p => WAITING_ON_CLIENT_STAGES.includes(p.stage)).length },
-    { label: 'Editing', value: projects.filter(p => p.stage === 'video_editing').length },
-    { label: 'Final delivery', value: projects.filter(p => p.stage === 'final_delivery').length },
-  ];
-
   container.textContent = '';
-  counts.forEach(({ label, value }) => {
-    const stat = document.createElement('div');
-    const valueEl = document.createElement('div');
+  COUNTER_GROUPS.forEach(({ key, label, has }) => {
+    const stat = document.createElement('button');
+    stat.type = 'button';
+    stat.className = 'board-counter';
+    const valueEl = document.createElement('span');
     valueEl.className = 'board-counter-value';
-    valueEl.textContent = String(value);
-    const labelEl = document.createElement('div');
+    valueEl.textContent = String(projects.filter(has).length);
+    const labelEl = document.createElement('span');
     labelEl.className = 'board-counter-label';
     labelEl.textContent = label;
-    stat.appendChild(valueEl);
-    stat.appendChild(labelEl);
+    stat.append(valueEl, ' ', labelEl);
+    stat.addEventListener('click', () => {
+      if (currentView !== 'dashboard') setActiveView('dashboard', 'push');
+      showCounterGroup(key);
+      document.querySelector('#dashboardViewContainer .dash-toolbar')?.scrollIntoView({ block: 'nearest' });
+    });
     container.appendChild(stat);
   });
 }

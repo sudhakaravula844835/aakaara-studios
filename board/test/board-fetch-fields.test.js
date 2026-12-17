@@ -238,12 +238,10 @@ describe('Dashboard counters', () => {
     expect(boardHtml).toContain('id="boardCounters"');
   });
 
-  it('defines the four counters with the agreed stage groupings', () => {
+  // Which stages each counter counts: attention.test.js (COUNTER_GROUPS).
+  it('draws the counters from COUNTER_GROUPS', () => {
     expect(boardJs).toMatch(/function renderCounters\(/);
-    expect(boardJs).toContain("p.stage !== 'completed'");
-    expect(boardJs).toMatch(/WAITING_ON_CLIENT_STAGES\s*=\s*\['raw_delivered', 'photo_selection', 'song_finalization'\]/);
-    expect(boardJs).toContain("p.stage === 'video_editing'");
-    expect(boardJs).toContain("p.stage === 'final_delivery'");
+    expect(boardJs).toContain('COUNTER_GROUPS.forEach');
   });
 
   it('refreshes counters every time projects are refetched', () => {

@@ -145,6 +145,23 @@ export const SORT_OPTIONS = [
   { key: 'balance', label: 'Balance left' },
 ];
 
+// The header counters, and what each one shows on the Dashboard when
+// clicked. A counter for one stage keys by that stage, so its pill lights; a
+// counter for several stages has a key of its own, shown as an extra pill.
+const WAITING_ON_CLIENT_STAGES = ['raw_delivered', 'photo_selection', 'song_finalization'];
+export const COUNTER_GROUPS = [
+  { key: 'quote_sent', label: 'Quotes sent', has: p => p.stage === 'quote_sent' },
+  { key: 'group:active', label: 'Active weddings', has: p => p.stage !== 'completed' && !isUnconfirmedStage(p.stage) },
+  { key: 'group:waiting', label: 'Waiting on client', has: p => WAITING_ON_CLIENT_STAGES.includes(p.stage) },
+  { key: 'video_editing', label: 'Editing', has: p => p.stage === 'video_editing' },
+  { key: 'final_delivery', label: 'Final delivery', has: p => p.stage === 'final_delivery' },
+];
+// The counters that cover several stages, by key: the Dashboard's filter
+// accepts these besides a stage key.
+export const STAGE_GROUPS = Object.fromEntries(
+  COUNTER_GROUPS.filter(group => group.key.startsWith('group:')).map(group => [group.key, group]),
+);
+
 // Hidden from the Dashboard and List unless asked for.
 export const isClosedStage = stage => stage === 'completed' || stage === 'declined';
 
