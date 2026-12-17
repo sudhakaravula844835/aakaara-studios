@@ -470,6 +470,14 @@ function setupViewToggle() {
 }
 
 // The first load failed: say so in place of the views, with Reload.
+// The first load is over, whichever way it went.
+function endFirstLoad() {
+  const main = document.querySelector('.board-main');
+  main.classList.remove('is-loading');
+  main.removeAttribute('aria-busy');
+  document.getElementById('boardLoading').hidden = true;
+}
+
 function showLoadError(show) {
   document.getElementById('boardLoadError').hidden = !show;
   document.querySelector('.board-main').classList.toggle('is-load-failed', show);
@@ -502,12 +510,16 @@ export async function refreshProjects() {
       refreshErrorToast = showErrorToast('Couldn’t refresh projects. The board shows what it had.', {
         action: { label: 'Try again', onClick: refreshProjects },
       });
-    } else showLoadError(true);
+    } else {
+      endFirstLoad();
+      showLoadError(true);
+    }
     return;
   }
   const stageChanges = await fetchStageChanges(projects);
   if (myGeneration !== renderGeneration) return;
   hasLoaded = true;
+  endFirstLoad();
   showLoadError(false);
   refreshErrorToast?.remove();
   refreshErrorToast = null;

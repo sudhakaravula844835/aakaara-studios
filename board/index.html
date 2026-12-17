@@ -34,7 +34,10 @@
     <div class="board-finance-outstanding" id="financeOutstanding"></div>
   </div>
 
-  <main class="board-main">
+  <main class="board-main is-loading" aria-busy="true">
+    <!-- Until the first load ends (board.js refreshProjects), in place of
+         every view, so the wait never reads as an empty board. -->
+    <p class="board-loading" id="boardLoading" role="status">Loading projects…</p>
     <!-- Shown when the first load fails (board.js refreshProjects), in place
          of every view, so a failed load never reads as "No projects yet". -->
     <div class="board-load-error" id="boardLoadError" role="alert" hidden>

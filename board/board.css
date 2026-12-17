@@ -468,11 +468,17 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
 
 .dash-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
 /* A failed first load: one message in place of every view. */
+.board-main.is-loading > :not(.board-loading) { display: none; }
+.board-loading { margin: 4rem auto; padding: 0 1.25rem; text-align: center; color: var(--ivory-soft); font-size: 0.85rem; }
+.board-loading[hidden] { display: none; }
 .board-main.is-load-failed > :not(.board-load-error) { display: none; }
 .board-load-error { max-width: 28rem; margin: 4rem auto; padding: 0 1.25rem; text-align: center; }
 .board-load-error p { margin: 0 0 1.25rem; color: var(--ivory-soft); font-size: 0.85rem; line-height: 1.6; }
 .board-load-error .btn-modal-save:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
 .board-load-error .btn-modal-save:disabled { opacity: 0.6; cursor: progress; }
+.staff-state { padding: 3rem 1.25rem; text-align: center; }
+.staff-state p { margin: 0 0 1.25rem; color: var(--ivory-soft); font-size: 0.85rem; }
+.staff-state .btn-modal-save:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
 
 .dash-empty {
   grid-column: 1 / -1; text-align: center; padding: 3rem;

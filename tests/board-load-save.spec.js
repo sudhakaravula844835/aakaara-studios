@@ -21,6 +21,61 @@ const projects = () => [
   project('q', 'Pooja & Arjun', 'quote_sent'),
 ];
 
+test.describe('While loading', () => {
+  test('the board says it is loading, and is busy, until the projects arrive', async ({ page }) => {
+    await installFakeBoard(page, { tables: { projects: projects() }, delays: { projects: 800 } });
+    await page.goto('/board/index.html');
+
+    const main = page.locator('main');
+    const loading = page.getByRole('status').filter({ hasText: 'Loading projects…' });
+    await expect(loading).toBeVisible();
+    await expect(main).toHaveAttribute('aria-busy', 'true');
+    // Nothing that reads as an empty board meanwhile.
+    await expect(page.locator('#dashSearch')).toBeHidden();
+
+    await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
+    await expect(loading).toBeHidden();
+    await expect(main).not.toHaveAttribute('aria-busy', 'true');
+  });
+
+  test('a failed first load ends the loading line and the busy state', async ({ page }) => {
+    await installFakeBoard(page, { tables: { projects: projects() }, errors: { projects: 'down' } });
+    await page.goto('/board/index.html');
+    await expect(page.getByRole('alert')).toContainText('Couldn’t load projects');
+    await expect(page.getByText('Loading projects…')).toBeHidden();
+    await expect(page.locator('main')).not.toHaveAttribute('aria-busy', 'true');
+  });
+
+  test('the Staff view says it is loading, then shows the staff', async ({ page }) => {
+    await installFakeBoard(page, { tables: { projects: projects() }, delays: { profiles: 800 } });
+    await page.goto('/board/index.html');
+    await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
+
+    await page.locator('#staffToggleBtn').click();
+    const wrap = page.locator('#staffTableWrap');
+    await expect(wrap).toContainText('Loading staff…');
+    await expect(wrap).toHaveAttribute('aria-busy', 'true');
+    await expect(wrap.locator('.staff-row')).toHaveCount(1);
+    await expect(wrap).not.toHaveAttribute('aria-busy', 'true');
+  });
+
+  test('when the staff list can’t load, the Staff view says so with Try again', async ({ page }) => {
+    await installFakeBoard(page, { tables: { projects: projects() } });
+    await page.goto('/board/index.html');
+    await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
+
+    await page.evaluate(() => { window.__fakeErrors.profiles = 'down'; });
+    await page.locator('#staffToggleBtn').click();
+    const wrap = page.locator('#staffTableWrap');
+    await expect(wrap).toContainText('Couldn’t load staff.');
+    await expect(wrap).not.toContainText('No staff yet');
+
+    await page.evaluate(() => { delete window.__fakeErrors.profiles; });
+    await wrap.getByRole('button', { name: 'Try again' }).click();
+    await expect(wrap.locator('.staff-row')).toHaveCount(1);
+  });
+});
+
 test.describe('A failed first load', () => {
   test('says the projects could not load, in every view, never "No projects yet"', async ({ page }) => {
     await installFakeBoard(page, { tables: { projects: projects() }, errors: { projects: 'down' } });
