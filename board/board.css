@@ -201,10 +201,19 @@ select.form-input:not([multiple]) option, .list-stage-select option, .order-sort
   color: var(--ivory); font-size: 0.78rem; max-width: 320px; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
 }
 .toast-success { border-color: rgba(112, 184, 146, 0.55); }
+.toast-text { flex: 1; }
+.toast-action {
+  background: none; border: 1px solid rgba(201,149,107,0.55); border-radius: 4px; color: var(--rose);
+  font: inherit; font-weight: 500; padding: 0.3rem 0.6rem; cursor: pointer; white-space: nowrap;
+}
+.toast-action:hover { border-color: var(--rose); }
+.toast-action:disabled { opacity: 0.55; cursor: progress; }
 .toast-dismiss {
   background: none; border: none; color: rgba(250,246,241,0.5); font-size: 1rem; cursor: pointer;
-  line-height: 1; padding: 0;
+  line-height: 1; padding: 0; min-width: 24px; min-height: 24px; border-radius: 4px;
 }
+.toast-dismiss:hover { color: var(--ivory); }
+.toast-action:focus-visible, .toast-dismiss:focus-visible { outline: 2px solid var(--rose); outline-offset: 2px; }
 
 /* Mobile */
 @media (max-width: 768px) {

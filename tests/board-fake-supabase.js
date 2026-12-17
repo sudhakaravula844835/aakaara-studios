@@ -9,7 +9,9 @@
 // rows its `.eq()` filters match, replies with them, and is logged in
 // `window.__fakeDeletes`. Other writes are no-ops. Pass `errors: { activity_log: 'down' }` to make one table fail, and
 // `delays: { projects: 1500 }` to hold one table's replies back (ms). The
-// errors live in `window.__fakeErrors`, so a spec can mend a table mid-test.
+// errors live in `window.__fakeErrors`, so a spec can mend a table mid-test;
+// the rows live in `window.__fakeTables`, so a spec can change them. The live-
+// updates channel's status callback is `window.__fakeChannelStatus(status)`.
 
 export function dayKey(offsetDays) {
   const d = new Date();
@@ -28,7 +30,7 @@ const FAKE_OWNER = { id: 'fake-owner', full_name: 'Test Owner', role: 'owner', a
 export async function installFakeBoard(page, { tables = {}, errors = {}, delays = {} } = {}) {
   const allTables = { profiles: [FAKE_OWNER], ...tables };
   const source = `
-const tables = ${JSON.stringify(allTables)};
+const tables = window.__fakeTables = ${JSON.stringify(allTables)};
 window.__fakeErrors = ${JSON.stringify(errors)};
 const delays = ${JSON.stringify(delays)};
 const wait = table => new Promise(resolve => setTimeout(resolve, delays[table] || 0));
@@ -86,7 +88,7 @@ export const supabase = {
   },
   from: query,
   rpc: async () => ({ data: null, error: null }),
-  channel: () => { const channel = { on: () => channel, subscribe: () => channel }; return channel; },
+  channel: () => { const channel = { on: () => channel, subscribe: cb => { window.__fakeChannelStatus = cb; return channel; } }; return channel; },
   removeChannel: () => {},
   storage: { from: () => ({ upload: async () => ({ error: null }), remove: async () => ({ data: [], error: null }), createSignedUrl: async () => ({ data: null, error: null }) }) },
 };

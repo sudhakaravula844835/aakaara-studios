@@ -484,6 +484,9 @@ async function reloadAfterFailedLoad() {
   button.textContent = 'Reload projects';
 }
 
+// The "couldn't refresh" message, taken away by the next refresh that works.
+let refreshErrorToast = null;
+
 export async function refreshProjects() {
   const myGeneration = ++renderGeneration;
   const projects = await fetchProjects();
@@ -495,14 +498,19 @@ export async function refreshProjects() {
   // went wrong." A genuinely empty result ([]) still updates and renders
   // normally.
   if (projects === null) {
-    if (hasLoaded) showErrorToast('Could not load projects.');
-    else showLoadError(true);
+    if (hasLoaded) {
+      refreshErrorToast = showErrorToast('Couldn’t refresh projects. The board shows what it had.', {
+        action: { label: 'Try again', onClick: refreshProjects },
+      });
+    } else showLoadError(true);
     return;
   }
   const stageChanges = await fetchStageChanges(projects);
   if (myGeneration !== renderGeneration) return;
   hasLoaded = true;
   showLoadError(false);
+  refreshErrorToast?.remove();
+  refreshErrorToast = null;
   currentProjects = projects;
   currentStageEntries = stageChanges === null ? null : stageEntryTimes(projects, stageChanges);
   renderCounters(currentProjects);
@@ -511,6 +519,7 @@ export async function refreshProjects() {
 }
 
 let realtimeChannel = null;
+let liveDownToast = null;
 
 function subscribeToChanges() {
   realtimeChannel = supabase
@@ -538,7 +547,13 @@ function subscribeToChanges() {
     })
     .subscribe((status) => {
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        showErrorToast('Live updates disconnected — reconnecting…');
+        liveDownToast = showErrorToast('Live updates disconnected — reconnecting…');
+      } else if (status === 'SUBSCRIBED' && liveDownToast) {
+        // Back again (the client rejoins by itself): the warning goes, and
+        // the board fetches what changed while it was away.
+        liveDownToast.remove();
+        liveDownToast = null;
+        refreshProjects();
       }
     });
 }
