@@ -246,6 +246,7 @@ export async function openProjectModal(project) {
   stageSelect.value = project?.stage || 'booked';
   form.dataset.initialStage = project?.stage || 'booked';
   form.dataset.fromQuote = project?.source_quote_id ? 'true' : 'false';
+  delete form.dataset.savedProjectId;
 
   document.getElementById('fClientName').value = project ? project.client_name : '';
   document.getElementById('fClientEmail').value = project ? (project.client_email || '') : '';
@@ -287,6 +288,7 @@ function closeProjectModal() {
 
 async function handleProjectFormSubmit(e) {
   e.preventDefault();
+  const form = document.getElementById('projectForm');
 
   const fields = {
     stage: document.getElementById('fProjectStage').value,
@@ -306,12 +308,12 @@ async function handleProjectFormSubmit(e) {
   };
 
   const editId = document.getElementById('fId').value;
-  if (document.getElementById('projectForm').dataset.fromQuote === 'true') delete fields.quoted_price;
+  if (form.dataset.fromQuote === 'true') delete fields.quoted_price;
   if (fields.confirmed_price != null && (!Number.isFinite(fields.confirmed_price) || fields.confirmed_price < 0)) {
     showErrorToast('Enter a valid nonnegative agreed price.');
     return;
   }
-  if (isUnconfirmedStage(document.getElementById('projectForm').dataset.initialStage) && !isUnconfirmedStage(fields.stage) && fields.confirmed_price == null) {
+  if (isUnconfirmedStage(form.dataset.initialStage) && !isUnconfirmedStage(fields.stage) && fields.confirmed_price == null) {
     showErrorToast('Enter the agreed price before confirming this quote.');
     document.getElementById('fConfirmedPrice').focus();
     return;
@@ -334,34 +336,58 @@ async function handleProjectFormSubmit(e) {
     return;
   }
 
+  // One save at a time: a double-click would otherwise insert the project
+  // twice. The button says it is working until the save ends either way.
+  const saveButton = form.querySelector('.btn-modal-save');
+  const saveLabel = saveButton.textContent;
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving…';
+  try {
+    await saveProject(form, editId, fields, firstSubEvent);
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = saveLabel;
+  }
+}
+
+async function saveProject(form, editId, fields, firstSubEvent) {
   let projectId = editId;
   let error;
-  if (editId) {
-    const { data: updateData, error: updateError } = await supabase.from('projects').update(fields).eq('id', editId).select('id');
+  // A new project whose first event failed is already saved: Save again
+  // finishes that project (its id kept on the form) instead of adding another.
+  const savedProjectId = editId ? null : form.dataset.savedProjectId;
+  if (editId || savedProjectId) {
+    projectId = editId || savedProjectId;
+    const { data: updateData, error: updateError } = await supabase.from('projects').update(fields).eq('id', projectId).select('id');
     // PostgREST does not treat "0 rows matched" as an error -- without this
     // check (same anti-pattern fixed in uploadProjectDocument, 9cf35ad), a
     // stale/deleted project row, or a caller whose own owner/pm access
     // lapsed between opening Edit and clicking Save, would report a
     // successful save while writing nothing.
     error = updateError || ((!updateData || updateData.length === 0)
-      ? new Error(`No project row matched id "${editId}" — edit was not saved.`)
+      ? new Error(`No project row matched id "${projectId}" — edit was not saved.`)
       : null);
   } else {
     const insertResult = await supabase.from('projects').insert(fields).select().single();
     error = insertResult.error;
     projectId = insertResult.data?.id;
-    if (!error) {
-      const { error: subEventError } = await supabase.from('sub_events').insert({
-        project_id: insertResult.data.id,
-        ...firstSubEvent,
-      });
-      error = subEventError;
-    }
+    if (!error) form.dataset.savedProjectId = projectId;
   }
 
   if (error) {
     showErrorToast('Could not save project — please try again.');
     return;
+  }
+
+  if (!editId) {
+    const { error: subEventError } = await supabase.from('sub_events').insert({
+      project_id: projectId,
+      ...firstSubEvent,
+    });
+    if (subEventError) {
+      showErrorToast('Project saved, but its first event couldn’t be saved — press Save Project to try again.');
+      return;
+    }
   }
 
   const assignError = await saveEditorAssignments(projectId);

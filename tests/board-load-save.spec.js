@@ -56,3 +56,57 @@ test.describe('A failed first load', () => {
     await expect(page.locator('#dashCards .dash-card')).toHaveCount(2);
   });
 });
+
+test.describe('Saving a new project', () => {
+  const inserts = (page, table) => page.evaluate(t => (window.__fakeInserts || []).filter(i => i.table === t), table);
+
+  async function fillNewProject(page) {
+    await page.locator('#addProjectBtn').click();
+    await expect(page.locator('#projectModalBackdrop')).toHaveClass(/open/);
+    await page.locator('#fClientName').fill('Riya & Dev');
+    await page.locator('#fFirstSubEventName').fill('Wedding');
+    await page.locator('#fFirstSubEventDate').fill(dayKey(60));
+  }
+
+  test('a double-click on Save project creates one project and one event', async ({ page }) => {
+    await installFakeBoard(page, { tables: { projects: projects() }, delays: { projects: 300 } });
+    await page.goto('/board/index.html');
+    await fillNewProject(page);
+
+    await page.getByRole('button', { name: 'Save Project' }).dblclick();
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+
+    expect(await inserts(page, 'projects')).toHaveLength(1);
+    expect(await inserts(page, 'sub_events')).toHaveLength(1);
+  });
+
+  test('while saving, the button says Saving… and cannot be pressed', async ({ page }) => {
+    await installFakeBoard(page, { tables: { projects: projects() }, delays: { projects: 300 } });
+    await page.goto('/board/index.html');
+    await fillNewProject(page);
+
+    await page.getByRole('button', { name: 'Save Project' }).click();
+    await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+  });
+
+  test('when the first event fails, Save again finishes the same project instead of adding another', async ({ page }) => {
+    await installFakeBoard(page, { tables: { projects: projects() }, errors: { sub_events: 'down' } });
+    await page.goto('/board/index.html');
+    await fillNewProject(page);
+
+    await page.getByRole('button', { name: 'Save Project' }).click();
+    await expect(page.locator('.toast')).toContainText('Project saved, but its first event');
+    await expect(page.locator('#projectModalBackdrop')).toHaveClass(/open/);
+
+    await page.evaluate(() => { delete window.__fakeErrors.sub_events; });
+    await page.getByRole('button', { name: 'Save Project' }).click();
+    await expect(page.locator('#projectModalBackdrop')).not.toHaveClass(/open/);
+
+    const projectInserts = await inserts(page, 'projects');
+    expect(projectInserts).toHaveLength(1);
+    const eventInserts = await inserts(page, 'sub_events');
+    expect(eventInserts.map(i => i.ok)).toEqual([false, true]);
+    expect(eventInserts[1].rows[0].project_id).toBe(projectInserts[0].rows[0].id);
+  });
+});

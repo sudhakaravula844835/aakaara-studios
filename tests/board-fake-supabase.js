@@ -3,8 +3,9 @@
 // project (unlike board-desktop/board-mobile.spec.js, which create real
 // users). Every read resolves from `tables` (filters ignored). An
 // `.update(fields)` applies to the rows its `.eq()` filters match, replies
-// with those rows, and is logged in `window.__fakeWrites`; other writes are
-// no-ops. Pass `errors: { activity_log: 'down' }` to make one table fail, and
+// with those rows, and is logged in `window.__fakeWrites`. An `.insert(rows)`
+// adds the rows (with made-up ids) and replies with them; every attempt, failed
+// ones too, is logged in `window.__fakeInserts`. Other writes are no-ops. Pass `errors: { activity_log: 'down' }` to make one table fail, and
 // `delays: { projects: 1500 }` to hold one table's replies back (ms). The
 // errors live in `window.__fakeErrors`, so a spec can mend a table mid-test.
 
@@ -29,10 +30,18 @@ const tables = ${JSON.stringify(allTables)};
 window.__fakeErrors = ${JSON.stringify(errors)};
 const delays = ${JSON.stringify(delays)};
 const wait = table => new Promise(resolve => setTimeout(resolve, delays[table] || 0));
+let newIds = 0;
 function query(table) {
-  const update = { fields: null, filters: [] };
+  const update = { fields: null, filters: [], insert: null };
   const result = () => {
+    if (update.insert) {
+      const ok = !window.__fakeErrors[table];
+      const rows = ok ? update.insert.map(row => ({ id: 'new-' + (++newIds), ...row })) : update.insert;
+      (window.__fakeInserts = window.__fakeInserts || []).push({ table, rows, ok });
+      if (ok) (tables[table] = tables[table] || []).push(...rows);
+    }
     if (window.__fakeErrors[table]) return { data: null, error: { message: window.__fakeErrors[table] } };
+    if (update.insert) return { data: tables[table].slice(-update.insert.length), error: null };
     const rows = tables[table] || [];
     if (!update.fields) return { data: rows, error: null };
     const hit = rows.filter(row => update.filters.every(([column, value]) => row[column] === value));
@@ -43,6 +52,7 @@ function query(table) {
   const builder = new Proxy({}, {
     get(_, prop) {
       if (prop === 'update') return fields => { update.fields = fields; return builder; };
+      if (prop === 'insert') return rows => { update.insert = Array.isArray(rows) ? rows : [rows]; return builder; };
       if (prop === 'eq') return (column, value) => { update.filters.push([column, value]); return builder; };
       if (prop === 'then') return (resolve, reject) => wait(table).then(result).then(resolve, reject);
       if (prop === 'single' || prop === 'maybeSingle') {
