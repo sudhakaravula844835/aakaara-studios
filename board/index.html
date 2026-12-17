@@ -18,11 +18,11 @@
     </div>
     <div class="board-header-actions">
       <div class="view-toggle" id="viewToggle" role="group" aria-label="Board view">
-        <button class="view-toggle-btn active" data-view="dashboard" type="button">Dashboard</button>
-        <button class="view-toggle-btn" data-view="kanban" type="button">Kanban</button>
-        <button class="view-toggle-btn" data-view="list" type="button">List</button>
-        <button class="view-toggle-btn" data-view="calendar" type="button">Calendar</button>
-        <button class="view-toggle-btn owner-only" data-view="staff" type="button" id="staffToggleBtn">Staff</button>
+        <button class="view-toggle-btn active" data-view="dashboard" type="button" aria-pressed="true">Dashboard</button>
+        <button class="view-toggle-btn" data-view="kanban" type="button" aria-pressed="false">Kanban</button>
+        <button class="view-toggle-btn" data-view="list" type="button" aria-pressed="false">List</button>
+        <button class="view-toggle-btn" data-view="calendar" type="button" aria-pressed="false">Calendar</button>
+        <button class="view-toggle-btn owner-only" data-view="staff" type="button" id="staffToggleBtn" aria-pressed="false">Staff</button>
       </div>
       <button class="board-add-btn" id="addProjectBtn">+ New Project</button>
       <button class="board-logout-btn" id="logoutBtn">Log Out</button>

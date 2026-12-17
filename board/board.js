@@ -447,11 +447,36 @@ function renderActiveView() {
   renderBoard();
 }
 
-function setActiveView(view) {
+// The view lives in the address (?view=kanban; none for the Dashboard), so
+// reload, a shared link and Back land on it.
+const VIEWS = ['dashboard', 'kanban', 'list', 'calendar', 'staff'];
+
+function viewFromUrl() {
+  const view = new URLSearchParams(location.search).get('view');
+  return VIEWS.includes(view) ? view : 'dashboard';
+}
+
+function urlForView(view) {
+  const url = new URL(location.href);
+  if (view === 'dashboard') url.searchParams.delete('view');
+  else url.searchParams.set('view', view);
+  return url;
+}
+
+// history: 'push' when the person picks a view (Back returns to the last
+// one), 'replace' to correct the address, none when the address led here.
+function setActiveView(view, history) {
   currentView = view;
+  if (history === 'push' && urlForView(view).href !== location.href) {
+    window.history.pushState({ view }, '', urlForView(view));
+  } else if (history === 'replace') {
+    window.history.replaceState({ view }, '', urlForView(view));
+  }
 
   document.querySelectorAll('.view-toggle-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === view);
+    const on = btn.dataset.view === view;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
   });
 
   document.getElementById('dashboardViewContainer').classList.toggle('view-active', view === 'dashboard');
@@ -465,11 +490,12 @@ function setActiveView(view) {
 
 function setupViewToggle() {
   document.querySelectorAll('.view-toggle-btn').forEach(btn => {
-    btn.addEventListener('click', () => setActiveView(btn.dataset.view));
+    btn.addEventListener('click', () => setActiveView(btn.dataset.view, 'push'));
   });
+  window.addEventListener('popstate', () => setActiveView(viewFromUrl()));
+  setActiveView(viewFromUrl());
 }
 
-// The first load failed: say so in place of the views, with Reload.
 // The first load is over, whichever way it went.
 function endFirstLoad() {
   const main = document.querySelector('.board-main');
@@ -478,6 +504,7 @@ function endFirstLoad() {
   document.getElementById('boardLoading').hidden = true;
 }
 
+// The first load failed: say so in place of the views, with Reload.
 function showLoadError(show) {
   document.getElementById('boardLoadError').hidden = !show;
   document.querySelector('.board-main').classList.toggle('is-load-failed', show);
@@ -604,6 +631,8 @@ async function init() {
       document.querySelectorAll('.owner-only').forEach(el => el.classList.add('owner-visible'));
     }
   }
+  // Staff is the owner's alone: a link to it opens the Dashboard for others.
+  if (currentView === 'staff' && profile?.role !== 'owner') setActiveView('dashboard', 'replace');
 
   renderColumns();
   await refreshProjects();
