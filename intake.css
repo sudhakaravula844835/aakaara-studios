@@ -211,7 +211,9 @@ select option { background: var(--umber); }
 }
 
 /* ── Flatpickr — Aakaara dark cinematic palette ───────────────────── */
-/* Note: dark.css loads BEFORE intake.css in <head>, so all rules here win */
+/* Note: dark.css loads BEFORE intake.css in <head>, so a rule here wins only
+   when its selector is at least as specific as dark.css's. The calendar never
+   gets a .dark class, so the .flatpickr-calendar.dark selectors match nothing. */
 
 .flatpickr-calendar,
 .flatpickr-calendar.dark {
@@ -298,8 +300,10 @@ select option { background: var(--umber); }
 /* Weekday labels */
 .flatpickr-calendar.dark .flatpickr-weekdays,
 .flatpickr-weekdays { background: var(--noir); margin-top: 8px; }
+/* span. matches dark.css's own selector: a plain .flatpickr-weekday lost to
+   it and left the labels slate grey, a bar across the calendar. */
 .flatpickr-calendar.dark span.flatpickr-weekday,
-.flatpickr-weekday {
+span.flatpickr-weekday {
   background: var(--noir);
   color: var(--rose);
   font-size: 0.65rem;

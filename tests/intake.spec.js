@@ -84,6 +84,19 @@ test.describe('Intake form', () => {
       expect(day.column, `${day.label} sits in the wrong column`).toBe(day.weekday);
     }
   });
+
+  // flatpickr's dark theme paints the weekday labels slate grey
+  // (span.flatpickr-weekday), which showed as a grey bar across the calendar.
+  test('event date calendar weekday labels share the calendar background', async ({ page }) => {
+    await page.locator('#eventDate + input').click();
+    const cal = page.locator('.flatpickr-calendar.open');
+    await expect(cal).toBeVisible();
+    const calendarBg = await cal.evaluate((el) => getComputedStyle(el).backgroundColor);
+    const labelBgs = await cal.locator('span.flatpickr-weekday')
+      .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundColor));
+    expect(labelBgs).toHaveLength(7);
+    for (const bg of labelBgs) expect(['rgba(0, 0, 0, 0)', calendarBg]).toContain(bg);
+  });
 });
 
 test.describe('Intake form — touch devices', () => {
