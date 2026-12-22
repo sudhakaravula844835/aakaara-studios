@@ -220,8 +220,12 @@ select option { background: var(--umber); }
   border-radius: 12px;
   box-shadow: 0 16px 48px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(201, 149, 107, 0.08);
   font-family: var(--font-body);
+  /* flatpickr lays the days out in a fixed 307.875px row. content-box keeps
+     that whole row inside our padding: as border-box, the padding left a
+     274px window that clipped the Saturday column. */
+  box-sizing: content-box;
   padding: 16px;
-  width: 308px;
+  width: 307.875px;
   color: var(--ivory);
 }
 .flatpickr-calendar.open { animation: fpFadeIn 0.18s var(--ease); }
@@ -319,9 +323,9 @@ select option { background: var(--umber); }
   font-size: 0.875rem;
   font-weight: 300;
   transition: background 0.15s ease, color 0.15s ease;
-  max-width: 36px;
-  height: 36px;
-  line-height: 36px;
+  /* Keep flatpickr's own 39px cell size. Narrower cells let 8 fit in a row,
+     so every row after the first slid one weekday to the left (a client saw
+     March 25, 2027, a Thursday, under MON). */
 }
 .flatpickr-day:hover,
 .flatpickr-day:focus {

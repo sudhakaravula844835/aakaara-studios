@@ -40,6 +40,50 @@ test.describe('Intake form', () => {
     await page.locator('#submitBtn').click();
     await expect(page.locator('#err-clientName')).not.toBeEmpty();
   });
+
+  // Regression (Dec 2026, reported by a client): the calendar showed
+  // March 25, 2027 under MON (it is a Thursday). Our day cells were narrower
+  // than flatpickr's, so 8 fitted in each row and the 8th was clipped from
+  // view: every row after the first slipped one column left.
+  test('event date calendar puts every day under its own weekday', async ({ page }) => {
+    await page.locator('#eventDate + input').click(); // flatpickr's visible altInput
+    await expect(page.locator('.flatpickr-calendar.open')).toBeVisible();
+    await page.evaluate(() => document.querySelector('#eventDate')._flatpickr.jumpToDate('2027-03-25'));
+
+    const grid = await page.evaluate(() => {
+      const box = (el) => el.getBoundingClientRect();
+      const cal = document.querySelector('.flatpickr-calendar.open');
+      const clip = box(cal.querySelector('.flatpickr-innerContainer'));
+      const labels = [...cal.querySelectorAll('.flatpickr-weekday')].map((el) => {
+        const r = box(el);
+        return { text: el.textContent.trim(), left: r.left, right: r.right, visible: r.right <= clip.right + 0.5 };
+      });
+      const rows = new Map();
+      const days = [...cal.querySelectorAll('.dayContainer .flatpickr-day')].map((el) => {
+        const r = box(el);
+        rows.set(Math.round(r.top), (rows.get(Math.round(r.top)) || 0) + 1);
+        const centre = (r.left + r.right) / 2;
+        return {
+          label: el.getAttribute('aria-label'),
+          inMonth: !el.classList.contains('prevMonthDay') && !el.classList.contains('nextMonthDay'),
+          weekday: new Date(el.dateObj).getDay(),
+          column: labels.findIndex((l) => centre >= l.left && centre <= l.right),
+          visible: r.left >= clip.left - 0.5 && r.right <= clip.right + 0.5,
+        };
+      });
+      return { labels, rows: [...rows.values()], days };
+    });
+
+    expect(grid.labels.map((l) => l.text)).toEqual(['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
+    expect(grid.labels.every((l) => l.visible)).toBe(true);
+    expect(grid.rows).toEqual([7, 7, 7, 7, 7, 7]);
+    const march = grid.days.filter((d) => d.inMonth);
+    expect(march).toHaveLength(31);
+    for (const day of march) {
+      expect(day.visible, `${day.label} is clipped`).toBe(true);
+      expect(day.column, `${day.label} sits in the wrong column`).toBe(day.weekday);
+    }
+  });
 });
 
 test.describe('Intake form — touch devices', () => {
