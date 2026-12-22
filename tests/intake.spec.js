@@ -98,9 +98,11 @@ test.describe('Intake form — touch devices', () => {
     await page.goto('/intake.html');
     const mobileDateInput = page.locator('#step2 input[type="date"]');
     await expect(mobileDateInput).toBeVisible();
-    await mobileDateInput.fill('2026-12-15');
+    // The field refuses past dates (minDate: 'today'), so pick one next year.
+    const futureDate = `${new Date().getFullYear() + 1}-06-15`;
+    await mobileDateInput.fill(futureDate);
     await mobileDateInput.dispatchEvent('change');
-    await expect(page.locator('#eventDate')).toHaveValue('2026-12-15');
+    await expect(page.locator('#eventDate')).toHaveValue(futureDate);
   });
 });
 
