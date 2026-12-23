@@ -59,7 +59,7 @@ test.describe('Order by what\'s next', () => {
     await page.locator('#dashSearch').fill('Done Couple');
     await expect(page.locator('.dash-empty')).toHaveText('No open projects here. Turn on “Show completed & declined” to see the rest.');
     await page.locator('#dashSearch').fill('nobody at all');
-    await expect(page.locator('.dash-empty')).toHaveText('No projects match your search.');
+    await expect(page.locator('.dash-empty')).toContainText('No projects match “nobody at all”.');
   });
 
   test('Sort by: Event date, Stage, Balance due', async ({ page }) => {
@@ -95,7 +95,7 @@ test.describe('Order by what\'s next', () => {
 
   test('List: a column heading sorts on top of the menu until the menu changes', async ({ page }) => {
     await page.locator('.view-toggle-btn[data-view="list"]').click();
-    await page.locator('.list-table th', { hasText: 'Client Name' }).click();
+    await page.locator('.list-table th', { hasText: 'Client name' }).click();
     expect((await listNames(page))[0]).toBe('Due Edit Couple');
     await page.locator('#listSort').selectOption('next');
     expect((await listNames(page))[0]).toBe('Soon Shoot Couple');

@@ -3,8 +3,9 @@ import {
   POST_PRODUCTION_STAGES, localDateKey, daysBetween, relativeDayLabel,
   upcomingShoots, confirmedWithoutDeposit, stageEntryTimes, stalledInStage, daysInStage, daysInStageLabel,
   deliveryDue, compareDueDates, balanceDue, isClosedStage, sortProjects, SORT_OPTIONS,
-  cardMoney, balanceLeft, openQuotesTotal, owedProjects,
+  cardMoney, balanceLeft, openQuotesTotal, owedProjects, COUNTER_GROUPS, STAGE_GROUPS,
 } from '../attention.js';
+import { PROJECT_STAGES } from '../board-utils.js';
 
 // Offline: these rules are plain functions over the rows fetchProjects()
 // returns, so nothing here touches Supabase.
@@ -132,7 +133,7 @@ describe('stalledInStage', () => {
     ]);
   });
 
-  it('covers every stage from Shoot Completed to Final Delivery', () => {
+  it('covers every stage from Shoot completed to Final delivery', () => {
     expect(POST_PRODUCTION_STAGES).toEqual([
       'shoot_completed', 'raw_delivered', 'photo_selection', 'song_finalization', 'video_editing', 'final_delivery',
     ]);
@@ -371,5 +372,30 @@ describe('sortProjects', () => {
     const copy = [...projects];
     sortProjects(projects, 'next', today);
     expect(projects).toEqual(copy);
+  });
+});
+
+describe('COUNTER_GROUPS (the header counters)', () => {
+  const countedBy = stage => COUNTER_GROUPS.filter(group => group.has({ stage })).map(group => group.label);
+
+  it('counts each stage in the agreed counters', () => {
+    expect(countedBy('quote_sent')).toEqual(['Quotes sent']);
+    expect(countedBy('booked')).toEqual(['Active weddings']);
+    expect(countedBy('shoot_completed')).toEqual(['Active weddings']);
+    for (const stage of ['raw_delivered', 'photo_selection', 'song_finalization']) {
+      expect(countedBy(stage), stage).toEqual(['Active weddings', 'Waiting on client']);
+    }
+    expect(countedBy('video_editing')).toEqual(['Active weddings', 'Editing']);
+    expect(countedBy('final_delivery')).toEqual(['Active weddings', 'Final delivery']);
+    expect(countedBy('completed')).toEqual([]);
+    expect(countedBy('declined')).toEqual([]);
+  });
+
+  it('keys a one-stage counter by its stage, and a several-stage one by a key no stage has', () => {
+    const stageKeys = PROJECT_STAGES.map(stage => stage.key);
+    expect(Object.keys(STAGE_GROUPS).sort()).toEqual(['group:active', 'group:waiting']);
+    for (const { key } of COUNTER_GROUPS) {
+      expect(stageKeys.includes(key), key).toBe(!(key in STAGE_GROUPS));
+    }
   });
 });

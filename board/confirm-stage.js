@@ -1,23 +1,35 @@
 import { stageLabel } from './board-utils.js';
 
 // Asks before a stage change from the List's stage dropdown, a Kanban drag or
-// "Mark as declined", in #confirmStageBackdrop (index.html, built like the
-// page's other small modals). Resolves true to go ahead; false on Cancel, ×,
-// Escape or a click outside the box. Focus starts on Cancel — on some systems
-// an arrow key in a closed dropdown already counts as a change — Tab stays
-// inside the box, and focus goes back where it was. The box itself takes
-// focus when its title or text is clicked (tabindex="-1"), so Escape and Tab
-// still reach the handlers below.
+// "Mark as declined", and before a delete in the detail panel, in
+// #confirmStageBackdrop (index.html, built like the page's other small
+// modals). Resolves true to go ahead; false on Cancel, ×, Escape or a click
+// outside the box. Focus starts on Cancel — on some systems an arrow key in a
+// closed dropdown already counts as a change — Tab stays inside the box, and
+// focus goes back where it was. The box itself takes focus when its title or
+// text is clicked (tabindex="-1"), so Escape and Tab still reach the handlers
+// below.
 let settle = null;
 
 export function confirmStageChange(project, newStage) {
+  const declining = newStage === 'declined';
+  return askToConfirm({
+    title: declining ? 'Mark as declined?' : 'Change stage?',
+    text: `Move ${project.client_name} from ${stageLabel(project.stage)} to ${stageLabel(newStage)}?`,
+    confirmLabel: declining ? 'Mark as declined' : 'Move',
+  });
+}
+
+// title: the question, naming the thing; text: what happens; confirmLabel:
+// verb + noun ("Delete sub-event"); cancelLabel where "Cancel" would be
+// unclear, as when the question is itself about cancelling ("Keep editing").
+export function askToConfirm({ title, text, confirmLabel, cancelLabel = 'Cancel' }) {
   if (settle) settle(false);
   const backdrop = document.getElementById('confirmStageBackdrop');
-  const declining = newStage === 'declined';
-  document.getElementById('confirmStageTitle').textContent = declining ? 'Mark as declined?' : 'Change stage?';
-  document.getElementById('confirmStageText').textContent =
-    `Move ${project.client_name} from ${stageLabel(project.stage)} to ${stageLabel(newStage)}?`;
-  document.getElementById('confirmStageOk').textContent = declining ? 'Mark as declined' : 'Move';
+  document.getElementById('confirmStageTitle').textContent = title;
+  document.getElementById('confirmStageText').textContent = text;
+  document.getElementById('confirmStageOk').textContent = confirmLabel;
+  document.getElementById('confirmStageCancel').textContent = cancelLabel;
 
   const returnFocus = document.activeElement;
   backdrop.classList.add('open');

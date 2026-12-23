@@ -1,21 +1,50 @@
 import { supabase } from './supabase-client.js';
 import { showErrorToast } from './board-shared.js';
+import { trackDialog, untrackDialog } from './dialog-focus.js';
+import { rememberFormState, closeAsking } from './form-guard.js';
+
+// A line in place of the staff table: while it loads, or when it couldn't.
+function staffState(text, retry) {
+  const block = document.createElement('div');
+  block.className = 'staff-state';
+  const line = document.createElement('p');
+  line.textContent = text;
+  block.appendChild(line);
+  if (retry) {
+    block.setAttribute('role', 'alert');
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn-modal-save';
+    button.textContent = 'Try again';
+    button.addEventListener('click', retry);
+    block.appendChild(button);
+  }
+  return block;
+}
 
 export async function renderStaffView() {
   const wrap = document.getElementById('staffTableWrap');
+  const hasTable = () => !!wrap.querySelector('table');
+  if (!hasTable()) wrap.replaceChildren(staffState('Loading staff…'));
+  wrap.setAttribute('aria-busy', 'true');
 
   const [{ data: staffData, error }, { data: userData }] = await Promise.all([
     supabase.from('profiles').select('id, full_name, email, role, active').order('full_name', { ascending: true }),
     supabase.auth.getUser(),
   ]);
+  wrap.removeAttribute('aria-busy');
 
   if (error) {
-    // Don't touch wrap.innerHTML here -- leave whatever was already
-    // rendered in place rather than blanking the table on a transient
-    // fetch failure (matches board.js's fetchProjects()/refreshProjects()
-    // null-vs-[] convention: a failed refetch must not wipe a correct
-    // prior render, e.g. right after a successful mutation).
-    showErrorToast('Could not load staff.');
+    // A table already shown stays as it was (a failed refetch must not wipe
+    // a correct render, e.g. right after a change); with none yet, the
+    // view says it couldn't load, never "No staff yet".
+    if (hasTable()) {
+      showErrorToast('Couldn’t refresh staff. The list shows what it had.', {
+        action: { label: 'Try again', onClick: renderStaffView },
+      });
+    } else {
+      wrap.replaceChildren(staffState('Couldn’t load staff.', () => renderStaffView()));
+    }
     return;
   }
 
@@ -133,14 +162,23 @@ function renderStaffRow(staff, currentUserId) {
 }
 
 function openInviteModal() {
-  document.getElementById('inviteForm').reset();
+  const form = document.getElementById('inviteForm');
+  form.reset();
+  rememberFormState(form);
   document.getElementById('inviteError').textContent = '';
-  document.getElementById('inviteModalBackdrop').classList.add('open');
-  document.getElementById('iFullName').focus();
+  const backdrop = document.getElementById('inviteModalBackdrop');
+  backdrop.classList.add('open');
+  trackDialog(backdrop, {
+    focus: document.getElementById('iFullName'),
+    onEscape: () => closeAsking(form, closeInviteModal),
+    fallback: () => document.getElementById('inviteStaffBtn'),
+  });
 }
 
 function closeInviteModal() {
-  document.getElementById('inviteModalBackdrop').classList.remove('open');
+  const backdrop = document.getElementById('inviteModalBackdrop');
+  backdrop.classList.remove('open');
+  untrackDialog(backdrop);
 }
 
 async function handleInviteFormSubmit(e) {
@@ -196,9 +234,8 @@ async function handleInviteFormSubmit(e) {
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('inviteStaffBtn').addEventListener('click', openInviteModal);
   document.getElementById('inviteForm').addEventListener('submit', handleInviteFormSubmit);
-  document.getElementById('inviteModalClose').addEventListener('click', closeInviteModal);
-  document.getElementById('inviteModalCancel').addEventListener('click', closeInviteModal);
-  document.getElementById('inviteModalBackdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'inviteModalBackdrop') closeInviteModal();
-  });
+  const inviteForm = document.getElementById('inviteForm');
+  const closeInviteForm = () => closeAsking(inviteForm, closeInviteModal);
+  document.getElementById('inviteModalClose').addEventListener('click', closeInviteForm);
+  document.getElementById('inviteModalCancel').addEventListener('click', closeInviteForm);
 });

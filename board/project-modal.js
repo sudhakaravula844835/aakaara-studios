@@ -1,10 +1,26 @@
 import { supabase } from './supabase-client.js';
 import {
-  validateProjectForm, validateSubEventForm, formatDate,
-  photoSelectionLabel, synthesizeActivityLine,
+  validateProjectForm, validateSubEventForm, formatDate, formatCurrency, deriveWeddingDate,
+  photoSelectionLabel, synthesizeActivityLine, stageLabel,
   STAGE_COLUMNS, PROJECT_STAGES, isUnconfirmedStage, SUBSTATUS_LABELS, stageIndex,
 } from './board-utils.js';
+import { cardMoney, localDateKey } from './attention.js';
+// due-date.js imports openProjectModal from here: the same kind of cycle as
+// board.js's, safe because each side only calls the other from a handler.
+import { fillDueDate } from './due-date.js';
 import { showErrorToast, showSuccessToast, getCurrentProfile } from './board-shared.js';
+import { askToConfirm } from './confirm-stage.js';
+import { trackDialog, untrackDialog } from './dialog-focus.js';
+import { rememberFormState, closeAsking, showFieldErrors } from './form-guard.js';
+
+// A project's card in the view on screen, for focus to land on when the
+// element that opened a dialog was redrawn meanwhile; else the view's button.
+function focusTargetFor(projectId) {
+  const projectCard = projectId
+    ? [...document.querySelectorAll('.view-active [data-id]')].find(el => el.dataset.id === projectId)
+    : null;
+  return projectCard || document.querySelector('.view-toggle-btn.active');
+}
 // Circular import: board.js imports openProjectModal/openDetailPanel/etc from
 // this module, and this module imports refreshProjects from board.js. Safe
 // here because refreshProjects is a hoisted function declaration and is only
@@ -22,7 +38,7 @@ async function loadStaffOptions() {
     .order('full_name', { ascending: true });
   if (error) {
     showErrorToast('Could not load staff for assignment.');
-    return { pms: [], editors: [] };
+    return { pms: [], editors: [], failed: true };
   }
   return {
     pms: data.filter(p => p.role === 'pm'),
@@ -30,8 +46,27 @@ async function loadStaffOptions() {
   };
 }
 
+function editorCheckbox(id, label, checked) {
+  const row = document.createElement('label');
+  row.className = 'form-check';
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.name = 'editorIds';
+  box.value = id;
+  box.checked = checked;
+  row.append(box, label);
+  return row;
+}
+
+function editorListNote(text) {
+  const note = document.createElement('p');
+  note.className = 'field-note';
+  note.textContent = text;
+  return note;
+}
+
 async function populateAssignmentFields(project) {
-  const { pms, editors } = await loadStaffOptions();
+  const { pms, editors, failed } = await loadStaffOptions();
 
   const pmSelect = document.getElementById('fPmId');
   pmSelect.innerHTML = '';
@@ -68,15 +103,10 @@ async function populateAssignmentFields(project) {
     assignedEditorIds = (data || []).map(row => row.editor_id);
   }
 
-  const editorSelect = document.getElementById('fEditorIds');
-  editorSelect.innerHTML = '';
-  editors.forEach(editor => {
-    const option = document.createElement('option');
-    option.value = editor.id;
-    option.textContent = editor.full_name;
-    if (assignedEditorIds.includes(editor.id)) option.selected = true;
-    editorSelect.appendChild(option);
-  });
+  // A checkbox per editor, so picking several needs no Cmd-click.
+  const editorList = document.getElementById('fEditorList');
+  editorList.replaceChildren(...editors.map(editor =>
+    editorCheckbox(editor.id, editor.full_name, assignedEditorIds.includes(editor.id))));
 
   const activeEditorIds = new Set(editors.map(e => e.id));
   const missingEditorIds = assignedEditorIds.filter(id => !activeEditorIds.has(id));
@@ -86,18 +116,28 @@ async function populateAssignmentFields(project) {
       .select('id, full_name')
       .in('id', missingEditorIds);
     (inactiveEditors || []).forEach(editor => {
-      const option = document.createElement('option');
-      option.value = editor.id;
-      option.textContent = `${editor.full_name} (inactive)`;
-      option.selected = true;
-      editorSelect.appendChild(option);
+      editorList.appendChild(editorCheckbox(editor.id, `${editor.full_name} (inactive)`, true));
     });
   }
+  if (!editorList.children.length) {
+    editorList.appendChild(editorListNote(failed ? 'Couldn’t load editors.' : 'No editors on the team yet.'));
+  }
+  editorsTickedAtOpen = tickedEditorIds();
 }
 
+// The editors ticked when the form opened. Saving changes only the boxes
+// ticked or unticked since, like the project's own columns: an editor
+// someone else assigned meanwhile, or one the list couldn't show, is left
+// alone.
+let editorsTickedAtOpen = [];
+const tickedEditorIds = () =>
+  [...document.querySelectorAll('#fEditorList input[type="checkbox"]:checked')].map(box => box.value);
+
 async function saveEditorAssignments(projectId) {
-  const editorSelect = document.getElementById('fEditorIds');
-  const selectedIds = Array.from(editorSelect.selectedOptions).map(o => o.value);
+  const ticked = tickedEditorIds();
+  const added = ticked.filter(id => !editorsTickedAtOpen.includes(id));
+  const removed = editorsTickedAtOpen.filter(id => !ticked.includes(id));
+  if (!added.length && !removed.length) return null;
 
   const { data: existingRows, error: fetchError } = await supabase
     .from('project_editors')
@@ -105,9 +145,11 @@ async function saveEditorAssignments(projectId) {
     .eq('project_id', projectId);
   if (fetchError) return fetchError;
 
+  // Against what is saved now: no second row for one already there, and no
+  // delete for one already gone.
   const existingIds = (existingRows || []).map(row => row.editor_id);
-  const toInsert = selectedIds.filter(id => !existingIds.includes(id));
-  const toRemove = existingIds.filter(id => !selectedIds.includes(id));
+  const toInsert = added.filter(id => !existingIds.includes(id));
+  const toRemove = removed.filter(id => existingIds.includes(id));
 
   if (toInsert.length > 0) {
     const { error: insertError } = await supabase.from('project_editors').insert(
@@ -185,9 +227,9 @@ function trackerStatusText(stageKey, state, project) {
   if (state === 'done') return 'Done';
   if (state === 'waiting') return 'Not started';
   if (stageKey === 'video_editing' && project.video_editing_substatus) {
-    return `In Progress · ${SUBSTATUS_LABELS[project.video_editing_substatus]}`;
+    return `In progress · ${SUBSTATUS_LABELS[project.video_editing_substatus]}`;
   }
-  return 'In Progress';
+  return 'In progress';
 }
 
 function renderProjectTracker(project) {
@@ -234,10 +276,9 @@ export async function openProjectModal(project) {
   const backdrop = document.getElementById('projectModalBackdrop');
   const form = document.getElementById('projectForm');
   form.reset();
-  document.getElementById('fClientNameError').textContent = '';
-  document.getElementById('fFirstSubEventNameError').textContent = '';
-  document.getElementById('fFirstSubEventDateError').textContent = '';
-  document.getElementById('projectModalTitle').textContent = project ? 'Edit Project' : 'New Project';
+  showFieldErrors(form, {});
+  document.getElementById('projectModalTitle').textContent = project ? 'Edit project' : 'New project';
+  document.getElementById('projectFormHint').hidden = !!project;
   document.getElementById('firstSubEventSection').hidden = !!project;
 
   document.getElementById('fId').value = project ? project.id : '';
@@ -246,13 +287,21 @@ export async function openProjectModal(project) {
   stageSelect.value = project?.stage || 'booked';
   form.dataset.initialStage = project?.stage || 'booked';
   form.dataset.fromQuote = project?.source_quote_id ? 'true' : 'false';
+  delete form.dataset.savedProjectId;
 
   document.getElementById('fClientName').value = project ? project.client_name : '';
   document.getElementById('fClientEmail').value = project ? (project.client_email || '') : '';
   document.getElementById('fClientPhone').value = project ? (project.client_phone || '') : '';
   document.getElementById('fPackageTier').value = project ? (project.package_tier || '') : '';
   document.getElementById('fHoursBooked').value = project ? (project.hours_booked ?? '') : '';
-  document.getElementById('fQuotedPrice').readOnly = !!project?.source_quote_id;
+  // A quote's price is the one the client was sent: the board never changes
+  // it (readProjectFields leaves it out), and the field says so.
+  const fromQuote = !!project?.source_quote_id;
+  const quotedPrice = document.getElementById('fQuotedPrice');
+  quotedPrice.readOnly = fromQuote;
+  document.getElementById('fQuotedPriceNote').hidden = !fromQuote;
+  if (fromQuote) quotedPrice.setAttribute('aria-describedby', 'fQuotedPriceNote');
+  else quotedPrice.removeAttribute('aria-describedby');
   document.getElementById('fQuotedPrice').value = project ? (project.quoted_price ?? '') : '';
   document.getElementById('fConfirmedPrice').value = project ? (project.confirmed_price ?? '') : '';
   document.getElementById('fDepositAmount').value = project ? (project.deposit_amount ?? '') : '';
@@ -277,17 +326,24 @@ export async function openProjectModal(project) {
 
   await populateAssignmentFields(project);
 
+  rememberFormState(form);
+  projectFieldsAtOpen = project ? readProjectFields(form) : null;
   backdrop.classList.add('open');
-  document.getElementById('fClientName').focus();
+  trackDialog(backdrop, {
+    focus: document.getElementById('fClientName'),
+    onEscape: () => closeAsking(form, closeProjectModal),
+    fallback: () => focusTargetFor(project?.id),
+  });
 }
 
 function closeProjectModal() {
-  document.getElementById('projectModalBackdrop').classList.remove('open');
+  const backdrop = document.getElementById('projectModalBackdrop');
+  backdrop.classList.remove('open');
+  untrackDialog(backdrop);
 }
 
-async function handleProjectFormSubmit(e) {
-  e.preventDefault();
-
+// The project columns as the form holds them now.
+function readProjectFields(form) {
   const fields = {
     stage: document.getElementById('fProjectStage').value,
     client_name: document.getElementById('fClientName').value.trim(),
@@ -304,17 +360,29 @@ async function handleProjectFormSubmit(e) {
     expected_delivery_date: document.getElementById('fExpectedDeliveryDate').value || null,
     pm_id: document.getElementById('fPmId').value || null,
   };
+  if (form.dataset.fromQuote === 'true') delete fields.quoted_price;
+  return fields;
+}
 
+// What the Edit form held when it opened. Saving an edit sends only the
+// columns that differ from it, so a change someone else made meanwhile (a
+// stage moved on the Kanban, a price set in the List) isn't put back.
+let projectFieldsAtOpen = null;
+
+function changedFields(fields, before) {
+  return Object.fromEntries(Object.entries(fields).filter(([key, value]) => !Object.is(value, before[key])));
+}
+
+async function handleProjectFormSubmit(e) {
+  e.preventDefault();
+  const form = document.getElementById('projectForm');
+  const fields = readProjectFields(form);
   const editId = document.getElementById('fId').value;
-  if (document.getElementById('projectForm').dataset.fromQuote === 'true') delete fields.quoted_price;
+  let priceError = null;
   if (fields.confirmed_price != null && (!Number.isFinite(fields.confirmed_price) || fields.confirmed_price < 0)) {
-    showErrorToast('Enter a valid nonnegative agreed price.');
-    return;
-  }
-  if (isUnconfirmedStage(document.getElementById('projectForm').dataset.initialStage) && !isUnconfirmedStage(fields.stage) && fields.confirmed_price == null) {
-    showErrorToast('Enter the agreed price before confirming this quote.');
-    document.getElementById('fConfirmedPrice').focus();
-    return;
+    priceError = 'Enter an agreed price of 0 or more.';
+  } else if (isUnconfirmedStage(form.dataset.initialStage) && !isUnconfirmedStage(fields.stage) && fields.confirmed_price == null) {
+    priceError = 'Enter the agreed price before confirming this quote.';
   }
 
   const firstSubEvent = {
@@ -323,45 +391,75 @@ async function handleProjectFormSubmit(e) {
     venue: document.getElementById('fFirstSubEventVenue').value.trim() || null,
   };
 
-  const { valid, errors } = validateProjectForm(fields, {
+  const { errors } = validateProjectForm(fields, {
     requireDatedSubEvent: !editId,
     subEvents: [firstSubEvent],
   });
-  if (!valid) {
-    document.getElementById('fClientNameError').textContent = errors.client_name || '';
-    document.getElementById('fFirstSubEventNameError').textContent = errors.first_sub_event_name || '';
-    document.getElementById('fFirstSubEventDateError').textContent = errors.first_sub_event_date || '';
-    return;
-  }
+  const noErrors = showFieldErrors(form, {
+    fClientName: errors.client_name,
+    fConfirmedPrice: priceError,
+    fFirstSubEventName: errors.first_sub_event_name,
+    fFirstSubEventDate: errors.first_sub_event_date,
+  });
+  if (!noErrors) return;
 
+  // One save at a time: a double-click would otherwise insert the project
+  // twice. The button says it is working until the save ends either way.
+  const saveButton = form.querySelector('.btn-modal-save');
+  const saveLabel = saveButton.textContent;
+  saveButton.disabled = true;
+  saveButton.textContent = 'Saving…';
+  try {
+    await saveProject(form, editId, fields, firstSubEvent);
+  } finally {
+    saveButton.disabled = false;
+    saveButton.textContent = saveLabel;
+  }
+}
+
+async function saveProject(form, editId, fields, firstSubEvent) {
   let projectId = editId;
   let error;
-  if (editId) {
-    const { data: updateData, error: updateError } = await supabase.from('projects').update(fields).eq('id', editId).select('id');
-    // PostgREST does not treat "0 rows matched" as an error -- without this
-    // check (same anti-pattern fixed in uploadProjectDocument, 9cf35ad), a
-    // stale/deleted project row, or a caller whose own owner/pm access
-    // lapsed between opening Edit and clicking Save, would report a
-    // successful save while writing nothing.
-    error = updateError || ((!updateData || updateData.length === 0)
-      ? new Error(`No project row matched id "${editId}" — edit was not saved.`)
-      : null);
+  // A new project whose first event failed is already saved: Save again
+  // finishes that project (its id kept on the form) instead of adding another.
+  const savedProjectId = editId ? null : form.dataset.savedProjectId;
+  const changes = editId ? changedFields(fields, projectFieldsAtOpen || {}) : fields;
+  if (editId || savedProjectId) {
+    projectId = editId || savedProjectId;
+    // An edit that changed none of the project's own columns writes nothing
+    // here; its editors and documents (below) may still have changed.
+    if (Object.keys(changes).length > 0) {
+      const { data: updateData, error: updateError } = await supabase.from('projects').update(changes).eq('id', projectId).select('id');
+      // PostgREST does not treat "0 rows matched" as an error -- without this
+      // check (same anti-pattern fixed in uploadProjectDocument, 9cf35ad), a
+      // stale/deleted project row, or a caller whose own owner/pm access
+      // lapsed between opening Edit and clicking Save, would report a
+      // successful save while writing nothing.
+      error = updateError || ((!updateData || updateData.length === 0)
+        ? new Error(`No project row matched id "${projectId}" — edit was not saved.`)
+        : null);
+    }
   } else {
     const insertResult = await supabase.from('projects').insert(fields).select().single();
     error = insertResult.error;
     projectId = insertResult.data?.id;
-    if (!error) {
-      const { error: subEventError } = await supabase.from('sub_events').insert({
-        project_id: insertResult.data.id,
-        ...firstSubEvent,
-      });
-      error = subEventError;
-    }
+    if (!error) form.dataset.savedProjectId = projectId;
   }
 
   if (error) {
     showErrorToast('Could not save project — please try again.');
     return;
+  }
+
+  if (!editId) {
+    const { error: subEventError } = await supabase.from('sub_events').insert({
+      project_id: projectId,
+      ...firstSubEvent,
+    });
+    if (subEventError) {
+      showErrorToast('Project saved, but its first event couldn’t be saved — press Save project to try again.');
+      return;
+    }
   }
 
   const assignError = await saveEditorAssignments(projectId);
@@ -398,26 +496,27 @@ async function handleProjectFormSubmit(e) {
   // panel (without closing/reopening it) would show stale pre-edit values,
   // even though the save itself succeeded.
   if (editId && currentDetailProject && currentDetailProject.id === editId) {
-    currentDetailProject = { ...currentDetailProject, ...fields, ...documentUpdates };
+    currentDetailProject = { ...currentDetailProject, ...changes, ...documentUpdates };
     document.getElementById('detailClientName').textContent = currentDetailProject.client_name;
+    renderDetailSummary(currentDetailProject);
   }
 
-  closeProjectModal();
   // Don't rely solely on the realtime redraw — if realtime is ever silently
   // down (this exact failure mode happened once before the publication was
   // fixed), a user clicking Save should still see the project appear.
   // refreshProjects() (not just re-rendering) since the underlying data
-  // changed and whichever view is active needs the new snapshot.
+  // changed and whichever view is active needs the new snapshot. Redrawn
+  // before closing, so focus returns to the card as it is now.
   await refreshProjects();
+  closeProjectModal();
 }
 
 document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('projectForm').addEventListener('submit', handleProjectFormSubmit);
-  document.getElementById('projectModalClose').addEventListener('click', closeProjectModal);
-  document.getElementById('projectModalCancel').addEventListener('click', closeProjectModal);
-  document.getElementById('projectModalBackdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'projectModalBackdrop') closeProjectModal();
-  });
+  const projectForm = document.getElementById('projectForm');
+  const closeProjectForm = () => closeAsking(projectForm, closeProjectModal);
+  document.getElementById('projectModalClose').addEventListener('click', closeProjectForm);
+  document.getElementById('projectModalCancel').addEventListener('click', closeProjectForm);
 });
 
 // ---- Detail Panel ----
@@ -428,72 +527,125 @@ export function getCurrentDetailProjectId() {
   return currentDetailProject?.id ?? null;
 }
 
+// Until a project's own events and notes arrive, its panel says Loading —
+// never the last project's rows, whose Edit and Delete would act on them.
+function showDetailLoading() {
+  [['subEventsTimeline', 'timeline-empty'], ['activityFeed', 'feed-empty']].forEach(([id, className]) => {
+    const line = document.createElement('div');
+    line.className = className;
+    line.textContent = 'Loading…';
+    const container = document.getElementById(id);
+    container.replaceChildren(line);
+    container.setAttribute('aria-busy', 'true');
+  });
+}
+
+// The panel's first lines: what the card shows, so nobody has to close the
+// panel or open Edit to see where a project stands.
+function renderDetailSummary(project) {
+  const list = document.getElementById('detailSummary');
+  list.replaceChildren();
+  const add = (term, value) => {
+    if (value == null || value === '') return;
+    const item = document.createElement('div');
+    item.className = 'detail-summary-item';
+    const dt = document.createElement('dt');
+    dt.textContent = term;
+    const dd = document.createElement('dd');
+    if (value instanceof Node) dd.appendChild(value);
+    else dd.textContent = value;
+    item.append(dt, dd);
+    list.appendChild(item);
+  };
+  add('Stage', stageLabel(project.stage));
+  add('Event date', formatDate(deriveWeddingDate(project.sub_events)));
+  add('Package', project.package_tier);
+  const due = document.createElement('span');
+  due.className = 'due-line';
+  if (fillDueDate(due, project, localDateKey(new Date()))) add('Delivery', due);
+  cardMoney(project).forEach(({ label, amount, paid }) => {
+    add(label, paid ? 'Paid' : amount != null ? formatCurrency(amount) : '—');
+  });
+}
+
+// After the board reloads its projects: the open panel takes the fresh copy
+// of its project, so a change made elsewhere (a stage moved on the Kanban,
+// another person's edit) shows in it, and Edit opens with current values.
+export function syncDetailPanel(projects) {
+  if (!currentDetailProject) return;
+  const fresh = projects.find(project => project.id === currentDetailProject.id);
+  if (!fresh) return;
+  currentDetailProject = fresh;
+  document.getElementById('detailClientName').textContent = fresh.client_name;
+  renderDetailSummary(fresh);
+}
+
 export async function openDetailPanel(project) {
   currentDetailProject = project;
-  resetDeleteButton();
   document.getElementById('detailClientName').textContent = project.client_name;
-  document.getElementById('detailBackdrop').classList.add('open');
+  renderDetailSummary(project);
+  showDetailLoading();
+  const backdrop = document.getElementById('detailBackdrop');
+  backdrop.classList.add('open');
+  trackDialog(backdrop, {
+    focus: backdrop.querySelector('.detail-panel'),
+    onEscape: closeDetailPanel,
+    fallback: () => focusTargetFor(project.id),
+  });
   await renderSubEventsTimeline();
   await renderActivityFeed();
 }
 
 function closeDetailPanel() {
-  document.getElementById('detailBackdrop').classList.remove('open');
+  const backdrop = document.getElementById('detailBackdrop');
+  backdrop.classList.remove('open');
   currentDetailProject = null;
-  resetDeleteButton();
+  untrackDialog(backdrop);
 }
 
-// Two-click confirm, same as the admin quote dashboard: first click arms the
-// button ("Sure?"), it auto-reverts after 5s, a second click within 5s deletes.
-let deleteConfirmTimer = null;
-
-function resetDeleteButton() {
-  clearTimeout(deleteConfirmTimer);
-  deleteConfirmTimer = null;
-  const btn = document.getElementById('detailDeleteBtn');
-  btn.textContent = 'Delete';
-  btn.classList.remove('confirming');
-  btn.disabled = false;
-}
-
+// Asks first in the page's confirmation box, naming the client and what the
+// delete takes with it; there is no way back.
 async function handleDeleteProjectClick() {
-  const btn = document.getElementById('detailDeleteBtn');
-  if (!currentDetailProject) return;
-
-  if (!btn.classList.contains('confirming')) {
-    btn.textContent = 'Sure?';
-    btn.classList.add('confirming');
-    deleteConfirmTimer = setTimeout(resetDeleteButton, 5000);
-    return;
-  }
-
-  clearTimeout(deleteConfirmTimer);
-  btn.disabled = true;
   const project = currentDetailProject;
+  if (!project) return;
+  const count = project.sub_events?.length ?? 0;
+  const events = count === 0 ? '' : count === 1 ? ' its 1 event,' : ` its ${count} events,`;
+  const sure = await askToConfirm({
+    title: `Delete ${project.client_name}?`,
+    text: `This deletes the project with${events} its notes and activity, and any uploaded contract or quote. It can’t be undone.`,
+    confirmLabel: 'Delete project',
+  });
+  if (!sure || currentDetailProject?.id !== project.id) return;
 
-  // Sub-events, editors, comments and activity rows cascade in the DB.
-  // .select('id') so an RLS-filtered delete (zero rows) is caught, not
-  // reported as success.
-  const { data, error } = await supabase
-    .from('projects')
-    .delete()
-    .eq('id', project.id)
-    .select('id');
-  if (error || !data?.length) {
-    showErrorToast('Could not delete project — please try again.');
-    resetDeleteButton();
-    return;
+  const btn = document.getElementById('detailDeleteBtn');
+  btn.disabled = true;
+  try {
+    // Sub-events, editors, comments and activity rows cascade in the DB.
+    // .select('id') so an RLS-filtered delete (zero rows) is caught, not
+    // reported as success.
+    const { data, error } = await supabase
+      .from('projects')
+      .delete()
+      .eq('id', project.id)
+      .select('id');
+    if (error || !data?.length) {
+      showErrorToast('Could not delete project — please try again.');
+      return;
+    }
+
+    // Uploaded PDFs live outside the DB cascade. Best-effort: a leftover file
+    // is harmless and only reachable by owner/pm.
+    await supabase.storage
+      .from('project-documents')
+      .remove([`${project.id}/contract.pdf`, `${project.id}/quote.pdf`]);
+
+    // Redrawn first, so the deleted card is gone when focus leaves the panel.
+    await refreshProjects();
+    closeDetailPanel();
+    showSuccessToast(`Deleted ${project.client_name}.`);
+  } finally {
+    btn.disabled = false;
   }
-
-  // Uploaded PDFs live outside the DB cascade. Best-effort: a leftover file
-  // is harmless and only reachable by owner/pm.
-  await supabase.storage
-    .from('project-documents')
-    .remove([`${project.id}/contract.pdf`, `${project.id}/quote.pdf`]);
-
-  closeDetailPanel();
-  showSuccessToast(`Deleted ${project.client_name}.`);
-  refreshProjects();
 }
 
 export async function renderSubEventsTimeline() {
@@ -521,16 +673,17 @@ export async function renderSubEventsTimeline() {
 
   const container = document.getElementById('subEventsTimeline');
   container.innerHTML = '';
+  container.removeAttribute('aria-busy');
 
   if (error) {
-    showErrorToast('Could not load sub-events.');
+    showErrorToast('Could not load events.');
     return;
   }
 
   if (subEvents.length === 0) {
     const empty = document.createElement('div');
     empty.className = 'timeline-empty';
-    empty.textContent = 'No sub-events yet.';
+    empty.textContent = 'No events yet.';
     container.appendChild(empty);
     return;
   }
@@ -580,13 +733,29 @@ export async function renderSubEventsTimeline() {
     const deleteBtn = document.createElement('button');
     deleteBtn.className = 'timeline-delete-btn';
     deleteBtn.textContent = 'Delete';
+    // Asks first: a delete can't be taken back (songs linked to the
+    // sub-event lose that link), and the row holds the client's photo picks.
     deleteBtn.addEventListener('click', async () => {
+      const project = currentDetailProject;
+      if (!project) return;
+      const picks = se.photo_selected_count > 0
+        ? ` The client’s photo picks for it (${se.photo_selected_count} of ${se.photo_total_count}) go too.`
+        : '';
+      const sure = await askToConfirm({
+        title: `Delete ${se.name}?`,
+        text: `This removes ${se.name} (${[formatDate(se.event_date), se.venue].filter(Boolean).join(' · ')}) from ${project.client_name}.${picks} It can’t be undone.`,
+        confirmLabel: 'Delete event',
+      });
+      if (!sure) return;
       const { error } = await supabase.from('sub_events').delete().eq('id', se.id);
       if (error) {
-        showErrorToast('Could not delete sub-event — please try again.');
+        showErrorToast('Could not delete event — please try again.');
         return;
       }
       await renderSubEventsTimeline();
+      showSuccessToast(`Deleted ${se.name}.`);
+      // Its row is gone; the section's own button is the nearest place.
+      document.getElementById('addSubEventBtn').focus();
     });
     content.appendChild(deleteBtn);
 
@@ -596,18 +765,28 @@ export async function renderSubEventsTimeline() {
 }
 
 function openSubEventModal(subEvent) {
-  document.getElementById('subEventModalTitle').textContent = subEvent ? 'Edit Sub-Event' : 'New Sub-Event';
-  document.getElementById('seNameError').textContent = '';
+  document.getElementById('subEventModalTitle').textContent = subEvent ? 'Edit event' : 'New event';
+  showFieldErrors(document.getElementById('subEventForm'), {});
   document.getElementById('seId').value = subEvent ? subEvent.id : '';
   document.getElementById('seName').value = subEvent ? subEvent.name : '';
   document.getElementById('seDate').value = subEvent ? (subEvent.event_date || '') : '';
   document.getElementById('seVenue').value = subEvent ? (subEvent.venue || '') : '';
   document.getElementById('seCrew').value = subEvent ? (subEvent.crew || '') : '';
-  document.getElementById('subEventModalBackdrop').classList.add('open');
+  const form = document.getElementById('subEventForm');
+  rememberFormState(form);
+  const backdrop = document.getElementById('subEventModalBackdrop');
+  backdrop.classList.add('open');
+  trackDialog(backdrop, {
+    focus: document.getElementById('seName'),
+    onEscape: () => closeAsking(form, closeSubEventModal),
+    fallback: () => document.getElementById('addSubEventBtn'),
+  });
 }
 
 function closeSubEventModal() {
-  document.getElementById('subEventModalBackdrop').classList.remove('open');
+  const backdrop = document.getElementById('subEventModalBackdrop');
+  backdrop.classList.remove('open');
+  untrackDialog(backdrop);
 }
 
 async function handleSubEventFormSubmit(e) {
@@ -626,11 +805,8 @@ async function handleSubEventFormSubmit(e) {
     crew: document.getElementById('seCrew').value.trim() || null,
   };
 
-  const { valid, errors } = validateSubEventForm(fields);
-  if (!valid) {
-    document.getElementById('seNameError').textContent = errors.name || '';
-    return;
-  }
+  const { errors } = validateSubEventForm(fields);
+  if (!showFieldErrors(document.getElementById('subEventForm'), { seName: errors.name })) return;
 
   const editId = document.getElementById('seId').value;
 
@@ -648,12 +824,13 @@ async function handleSubEventFormSubmit(e) {
   }
 
   if (error) {
-    showErrorToast('Could not save sub-event — please try again.');
+    showErrorToast('Could not save event — please try again.');
     return;
   }
 
-  closeSubEventModal();
+  // Redrawn before closing: an Edit button that opened this is replaced.
   await renderSubEventsTimeline();
+  closeSubEventModal();
 }
 
 async function copyClientLink() {
@@ -691,8 +868,10 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.getElementById('addSubEventBtn').addEventListener('click', () => openSubEventModal(null));
   document.getElementById('subEventForm').addEventListener('submit', handleSubEventFormSubmit);
-  document.getElementById('subEventModalClose').addEventListener('click', closeSubEventModal);
-  document.getElementById('subEventModalCancel').addEventListener('click', closeSubEventModal);
+  const subEventForm = document.getElementById('subEventForm');
+  const closeSubEventForm = () => closeAsking(subEventForm, closeSubEventModal);
+  document.getElementById('subEventModalClose').addEventListener('click', closeSubEventForm);
+  document.getElementById('subEventModalCancel').addEventListener('click', closeSubEventForm);
 });
 
 // ---- Activity & Comments Feed ----
@@ -717,6 +896,7 @@ export async function renderActivityFeed() {
 
   const container = document.getElementById('activityFeed');
   container.innerHTML = '';
+  container.removeAttribute('aria-busy');
 
   if (commentsError || activityError) {
     showErrorToast('Could not load activity.');
@@ -761,7 +941,7 @@ export async function renderActivityFeed() {
       if (entry.data.internal) {
         const tag = document.createElement('span');
         tag.className = 'feed-internal-tag';
-        tag.textContent = 'Internal';
+        tag.textContent = 'Hidden from client';
         authorLine.appendChild(tag);
       }
       content.appendChild(authorLine);
@@ -801,7 +981,7 @@ async function handleCommentSubmit(e) {
   // fails (see board.js's fetchProfile), but double-check authorship here
   // too so a comment can never be posted under a blank/unknown name.
   if (!profile.full_name) {
-    showErrorToast('Your profile could not be loaded — comments are disabled.');
+    showErrorToast('Couldn’t load your profile, so notes are off.');
     return;
   }
 

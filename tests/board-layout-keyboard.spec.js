@@ -39,7 +39,7 @@ test.describe('Header', () => {
   for (const width of [1440, 1024, 880, 820, 769, 390]) {
     test(`every header button is on screen at ${width}px`, async ({ page }) => {
       await open(page, 'dashboard', width);
-      for (const name of ['Dashboard', 'Kanban', 'List', 'Calendar', 'Staff', '+ New Project', 'Log Out']) {
+      for (const name of ['Dashboard', 'Kanban', 'List', 'Calendar', 'Staff', '+ New project', 'Log out']) {
         const box = await page.locator('.board-header').getByRole('button', { name, exact: true }).boundingBox();
         expect(box, name).not.toBeNull();
         expect(box.x, name).toBeGreaterThanOrEqual(0);
@@ -102,6 +102,23 @@ test.describe('List', () => {
     await expect(page.locator('.list-row td:first-child').first()).toHaveText('Meera & Karthik');
     // The ▲ / ▼ is decoration: the button's name stays the column's.
     await expect(page.locator('.list-table th').last().getByRole('button', { name: 'Balance left', exact: true })).toBeFocused();
+  });
+
+  test('a row opens from the keyboard: Tab reaches the client’s name, Enter opens it, Escape comes back', async ({ page }) => {
+    await open(page, 'list');
+    await page.locator('.list-table th').last().locator('.list-sort-btn').focus();
+    await page.keyboard.press('Tab');
+    const firstName = await page.locator('.list-row').first().locator('td').first().innerText();
+    const nameButton = page.locator('.list-row').first().getByRole('button', { name: firstName, exact: true });
+    await expect(nameButton).toBeFocused();
+
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#detailBackdrop')).toHaveClass(/open/);
+    await expect(page.locator('#detailClientName')).toHaveText(firstName);
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#detailBackdrop')).not.toHaveClass(/open/);
+    await expect(nameButton).toBeFocused();
   });
 
   test('the whole heading cell sorts, its padding included', async ({ page }) => {

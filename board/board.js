@@ -6,16 +6,16 @@ import {
 import { showErrorToast, setCurrentProfile } from './board-shared.js';
 import {
   openProjectModal, openDetailPanel, getCurrentDetailProjectId,
-  renderSubEventsTimeline, renderActivityFeed,
+  renderSubEventsTimeline, renderActivityFeed, syncDetailPanel,
 } from './project-modal.js';
-import { renderDashboardView } from './dashboard-view.js';
+import { renderDashboardView, showCounterGroup } from './dashboard-view.js';
 import { renderListView } from './list-view.js';
 import { renderCalendarView } from './calendar-view.js';
 import { renderStaffView } from './staff.js';
 import { confirmStageChange } from './confirm-stage.js';
 import {
   stageEntryTimes, localDateKey, balanceDue, openQuotesTotal, owedProjects,
-  isClosedStage, balanceLeft, daysInStage, daysInStageLabel,
+  isClosedStage, balanceLeft, daysInStage, daysInStageLabel, COUNTER_GROUPS,
 } from './attention.js';
 import { fillDueDate } from './due-date.js';
 
@@ -46,12 +46,22 @@ async function fetchProfile(userId) {
     // board-shared.js default (full_name: '') and disable the comment
     // composer so authorship can't be forged. handleCommentSubmit also
     // double-checks getCurrentProfile().full_name as defense in depth.
-    showErrorToast('Could not load your profile — comments are disabled.');
-    const commentSubmitBtn = document.querySelector('#commentForm button[type="submit"]');
-    if (commentSubmitBtn) commentSubmitBtn.disabled = true;
+    showErrorToast('Couldn’t load your profile, so notes are off.');
+    blockNotes();
     return null;
   }
   return data;
+}
+
+// Post is off without a profile: the notes box says why, next to it, with
+// Reload (index.html #commentBlockedBox).
+function blockNotes() {
+  const post = document.querySelector('#commentForm button[type="submit"]');
+  if (!post) return;
+  post.disabled = true;
+  for (const el of [post, document.getElementById('commentBody')]) el.setAttribute('aria-describedby', 'commentBlocked');
+  document.getElementById('commentBlockedBox').hidden = false;
+  document.getElementById('commentReloadBtn').addEventListener('click', () => location.reload());
 }
 
 async function fetchProjects() {
@@ -59,10 +69,9 @@ async function fetchProjects() {
     .from('projects')
     .select('id, source_quote_id, client_name, client_email, client_phone, stage, video_editing_substatus, package_tier, hours_booked, quoted_price, confirmed_price, deposit_amount, balance_paid, contract_uploaded_at, quote_uploaded_at, raw_delivered_at, raw_delivery_link, expected_delivery_date, pm_id, created_at, sub_events(id, name, event_date, venue, photo_selection_status, photo_selected_count, photo_total_count)');
   if (error) {
-    showErrorToast('Could not load projects.');
     // null (not []) signals "fetch failed" distinctly from "fetch succeeded
     // with zero rows" — refreshProjects() below relies on this distinction
-    // to avoid blanking the board on a transient network blip.
+    // to avoid blanking the board on a transient network blip, and says so.
     return null;
   }
   return data;
@@ -334,6 +343,9 @@ function renderBoard() {
 }
 
 let currentProjects = [];
+// False until projects have loaded once. Until then no view is drawn: an
+// empty currentProjects would read as "No projects yet".
+let hasLoaded = false;
 // project id -> when it entered its current stage. undefined = not loaded yet
 // (the Dashboard keeps its Needs attention box hidden); null = the fetch
 // failed (the box says so instead of guessing).
@@ -341,31 +353,29 @@ let currentStageEntries;
 let renderGeneration = 0;
 let currentView = 'dashboard';
 
-const WAITING_ON_CLIENT_STAGES = ['raw_delivered', 'photo_selection', 'song_finalization'];
-
+// Each counter is a button: it opens the Dashboard showing the projects it
+// counts (dashboard-view.js showCounterGroup).
 function renderCounters(projects) {
   const container = document.getElementById('boardCounters');
   if (!container) return;
 
-  const counts = [
-    { label: 'Quotes sent', value: projects.filter(p => p.stage === 'quote_sent').length },
-    { label: 'Active Weddings', value: projects.filter(p => p.stage !== 'completed' && !isUnconfirmedStage(p.stage)).length },
-    { label: 'Waiting on Client', value: projects.filter(p => WAITING_ON_CLIENT_STAGES.includes(p.stage)).length },
-    { label: 'Editing', value: projects.filter(p => p.stage === 'video_editing').length },
-    { label: 'Final Delivery', value: projects.filter(p => p.stage === 'final_delivery').length },
-  ];
-
   container.textContent = '';
-  counts.forEach(({ label, value }) => {
-    const stat = document.createElement('div');
-    const valueEl = document.createElement('div');
+  COUNTER_GROUPS.forEach(({ key, label, has }) => {
+    const stat = document.createElement('button');
+    stat.type = 'button';
+    stat.className = 'board-counter';
+    const valueEl = document.createElement('span');
     valueEl.className = 'board-counter-value';
-    valueEl.textContent = String(value);
-    const labelEl = document.createElement('div');
+    valueEl.textContent = String(projects.filter(has).length);
+    const labelEl = document.createElement('span');
     labelEl.className = 'board-counter-label';
     labelEl.textContent = label;
-    stat.appendChild(valueEl);
-    stat.appendChild(labelEl);
+    stat.append(valueEl, ' ', labelEl);
+    stat.addEventListener('click', () => {
+      if (currentView !== 'dashboard') setActiveView('dashboard', 'push');
+      showCounterGroup(key);
+      document.querySelector('#dashboardViewContainer .dash-toolbar')?.scrollIntoView({ block: 'nearest' });
+    });
     container.appendChild(stat);
   });
 }
@@ -375,17 +385,20 @@ function renderFinancialSummary(projects) {
   const outstandingEl = document.getElementById('financeOutstanding');
   if (!summaryEl || !outstandingEl) return;
 
-  // Total Quoted counts open quotes only. What is owed comes from
+  // Open quotes counts open quotes only. What is owed comes from
   // balanceDue(), the same rule as the Balance left on cards and List rows
   // and the Balance left sort, so the figures always agree.
   const totalConfirmed = projects.filter(p => !isUnconfirmedStage(p.stage)).reduce((sum, p) => sum + (p.confirmed_price || 0), 0);
   const unpaidBalances = owedProjects(projects);
   const totalOutstanding = unpaidBalances.reduce((sum, p) => sum + balanceDue(p), 0);
 
+  const foldValue = document.getElementById('financeFoldValue');
+  if (foldValue) foldValue.textContent = totalOutstanding > 0 ? `· ${formatCurrency(totalOutstanding)} outstanding` : '· None outstanding';
+
   const stats = [
-    { label: 'Total Quoted', value: formatCurrency(openQuotesTotal(projects)) },
-    { label: 'Total Confirmed', value: formatCurrency(totalConfirmed) },
-    { label: 'Outstanding Balance', value: formatCurrency(totalOutstanding) },
+    { label: 'Open quotes', value: formatCurrency(openQuotesTotal(projects)) },
+    { label: 'Agreed', value: formatCurrency(totalConfirmed) },
+    { label: 'Balance left', value: formatCurrency(totalOutstanding) },
   ];
 
   summaryEl.textContent = '';
@@ -405,13 +418,13 @@ function renderFinancialSummary(projects) {
   outstandingEl.textContent = '';
   const outstandingLabel = document.createElement('span');
   outstandingLabel.className = 'board-finance-outstanding-label';
-  outstandingLabel.textContent = 'Balance left';
+  outstandingLabel.textContent = 'Owed by';
   outstandingEl.appendChild(outstandingLabel);
 
   if (unpaidBalances.length === 0) {
     const empty = document.createElement('span');
     empty.className = 'board-finance-outstanding-empty';
-    empty.textContent = 'None outstanding';
+    empty.textContent = 'No one';
     outstandingEl.appendChild(empty);
     return;
   }
@@ -425,6 +438,7 @@ function renderFinancialSummary(projects) {
 }
 
 function renderActiveView() {
+  if (!hasLoaded) return;
   if (currentView === 'dashboard') {
     renderDashboardView(currentProjects, currentStageEntries);
     return;
@@ -444,11 +458,36 @@ function renderActiveView() {
   renderBoard();
 }
 
-function setActiveView(view) {
+// The view lives in the address (?view=kanban; none for the Dashboard), so
+// reload, a shared link and Back land on it.
+const VIEWS = ['dashboard', 'kanban', 'list', 'calendar', 'staff'];
+
+function viewFromUrl() {
+  const view = new URLSearchParams(location.search).get('view');
+  return VIEWS.includes(view) ? view : 'dashboard';
+}
+
+function urlForView(view) {
+  const url = new URL(location.href);
+  if (view === 'dashboard') url.searchParams.delete('view');
+  else url.searchParams.set('view', view);
+  return url;
+}
+
+// history: 'push' when the person picks a view (Back returns to the last
+// one), 'replace' to correct the address, none when the address led here.
+function setActiveView(view, history) {
   currentView = view;
+  if (history === 'push' && urlForView(view).href !== location.href) {
+    window.history.pushState({ view }, '', urlForView(view));
+  } else if (history === 'replace') {
+    window.history.replaceState({ view }, '', urlForView(view));
+  }
 
   document.querySelectorAll('.view-toggle-btn').forEach(btn => {
-    btn.classList.toggle('active', btn.dataset.view === view);
+    const on = btn.dataset.view === view;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', String(on));
   });
 
   document.getElementById('dashboardViewContainer').classList.toggle('view-active', view === 'dashboard');
@@ -462,9 +501,37 @@ function setActiveView(view) {
 
 function setupViewToggle() {
   document.querySelectorAll('.view-toggle-btn').forEach(btn => {
-    btn.addEventListener('click', () => setActiveView(btn.dataset.view));
+    btn.addEventListener('click', () => setActiveView(btn.dataset.view, 'push'));
   });
+  window.addEventListener('popstate', () => setActiveView(viewFromUrl()));
+  setActiveView(viewFromUrl());
 }
+
+// The first load is over, whichever way it went.
+function endFirstLoad() {
+  const main = document.querySelector('.board-main');
+  main.classList.remove('is-loading');
+  main.removeAttribute('aria-busy');
+  document.getElementById('boardLoading').hidden = true;
+}
+
+// The first load failed: say so in place of the views, with Reload.
+function showLoadError(show) {
+  document.getElementById('boardLoadError').hidden = !show;
+  document.querySelector('.board-main').classList.toggle('is-load-failed', show);
+}
+
+async function reloadAfterFailedLoad() {
+  const button = document.getElementById('boardReloadBtn');
+  button.disabled = true;
+  button.textContent = 'Reloading…';
+  await refreshProjects();
+  button.disabled = false;
+  button.textContent = 'Reload projects';
+}
+
+// The "couldn't refresh" message, taken away by the next refresh that works.
+let refreshErrorToast = null;
 
 export async function refreshProjects() {
   const myGeneration = ++renderGeneration;
@@ -476,17 +543,34 @@ export async function refreshProjects() {
   // misleadingly read as "you have zero projects" instead of "something
   // went wrong." A genuinely empty result ([]) still updates and renders
   // normally.
-  if (projects === null) return;
+  if (projects === null) {
+    if (hasLoaded) {
+      refreshErrorToast = showErrorToast('Couldn’t refresh projects. The board shows what it had.', {
+        action: { label: 'Try again', onClick: refreshProjects },
+      });
+    } else {
+      endFirstLoad();
+      showLoadError(true);
+    }
+    return;
+  }
   const stageChanges = await fetchStageChanges(projects);
   if (myGeneration !== renderGeneration) return;
+  hasLoaded = true;
+  endFirstLoad();
+  showLoadError(false);
+  refreshErrorToast?.remove();
+  refreshErrorToast = null;
   currentProjects = projects;
   currentStageEntries = stageChanges === null ? null : stageEntryTimes(projects, stageChanges);
   renderCounters(currentProjects);
   renderFinancialSummary(currentProjects);
   renderActiveView();
+  syncDetailPanel(currentProjects);
 }
 
 let realtimeChannel = null;
+let liveDownToast = null;
 
 function subscribeToChanges() {
   realtimeChannel = supabase
@@ -514,9 +598,28 @@ function subscribeToChanges() {
     })
     .subscribe((status) => {
       if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        showErrorToast('Live updates disconnected — reconnecting…');
+        liveDownToast = showErrorToast('Live updates disconnected — reconnecting…');
+      } else if (status === 'SUBSCRIBED' && liveDownToast) {
+        // Back again (the client rejoins by itself): the warning goes, and
+        // the board fetches what changed while it was away.
+        liveDownToast.remove();
+        liveDownToast = null;
+        refreshProjects();
       }
     });
+}
+
+// On a phone the totals and the Needs attention lists start folded, so the
+// projects are on the first screen; each button opens its part. The buttons
+// only show on a phone (board.css), where the parts hide unless open.
+function wirePhoneFolds() {
+  document.querySelectorAll('.phone-fold-btn').forEach(button => {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      button.setAttribute('aria-expanded', String(open));
+      button.closest('.phone-fold').classList.toggle('is-open', open);
+    });
+  });
 }
 
 async function init() {
@@ -529,7 +632,9 @@ async function init() {
   });
 
   document.getElementById('addProjectBtn').addEventListener('click', () => openProjectModal(null));
+  document.getElementById('boardReloadBtn').addEventListener('click', reloadAfterFailedLoad);
   setupViewToggle();
+  wirePhoneFolds();
 
   const user = await requireSession();
   if (!user) return;
@@ -552,6 +657,8 @@ async function init() {
       document.querySelectorAll('.owner-only').forEach(el => el.classList.add('owner-visible'));
     }
   }
+  // Staff is the owner's alone: a link to it opens the Dashboard for others.
+  if (currentView === 'staff' && profile?.role !== 'owner') setActiveView('dashboard', 'replace');
 
   renderColumns();
   await refreshProjects();
