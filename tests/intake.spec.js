@@ -97,6 +97,23 @@ test.describe('Intake form', () => {
     expect(labelBgs).toHaveLength(7);
     for (const bg of labelBgs) expect(['rgba(0, 0, 0, 0)', calendarBg]).toContain(bg);
   });
+
+  // The same theme paints the month drop-down's options slate grey too
+  // (Windows Chrome/Edge and Firefox show option colours in the open list).
+  test('event date calendar month list uses our umber, not the theme grey', async ({ page }) => {
+    await page.locator('#eventDate + input').click();
+    await expect(page.locator('.flatpickr-calendar.open')).toBeVisible();
+    const { umber, optionBgs } = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('div'));
+      probe.style.background = 'var(--umber)';
+      const umber = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      const options = document.querySelectorAll('.flatpickr-calendar.open .flatpickr-monthDropdown-months option');
+      return { umber, optionBgs: [...options].map((o) => getComputedStyle(o).backgroundColor) };
+    });
+    expect(optionBgs.length).toBeGreaterThan(0);
+    for (const bg of optionBgs) expect(bg).toBe(umber);
+  });
 });
 
 test.describe('Intake form — touch devices', () => {

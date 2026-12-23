@@ -271,7 +271,9 @@ select option { background: var(--umber); }
   padding-right: 2px;
   cursor: pointer;
 }
-.flatpickr-current-month .flatpickr-monthDropdown-months option {
+/* Same selector as dark.css's: ending in a plain `option` lost to it and left
+   the open month list slate grey (where the browser paints option colours). */
+.flatpickr-current-month .flatpickr-monthDropdown-months .flatpickr-monthDropdown-month {
   background: var(--umber);
 }
 .flatpickr-current-month input.cur-year {
