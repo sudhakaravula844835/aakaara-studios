@@ -114,6 +114,49 @@ test.describe('Intake form', () => {
     expect(optionBgs.length).toBeGreaterThan(0);
     for (const bg of optionBgs) expect(bg).toBe(umber);
   });
+
+  // QA, Dec 2026: on a 1024×700 window the calendar opened below the field and
+  // its last row ran past the window edge; opened above, it covered the field.
+  // flatpickr picks above/below from the summed heights of the calendar's
+  // children, which left out our padding and the gap under the month header
+  // (~42px). And when it fits neither way, the page has to scroll a little.
+  test('event date calendar fits the window and never covers the field', async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 700 });
+    const field = page.locator('#eventDate + input');
+    const results = [];
+    // 300 and 340: too little room above and below, so the page must scroll
+    for (const fieldTop of [80, 200, 300, 340, 360, 420, 500, 600]) {
+      // instant: the page has scroll-behavior: smooth
+      await field.evaluate((el, y) => window.scrollBy({ top: el.getBoundingClientRect().top - y, behavior: 'instant' }), fieldTop);
+      await field.click();
+      await expect(page.locator('.flatpickr-calendar.open')).toBeVisible();
+      await page.waitForTimeout(250); // let the 0.18s open animation settle
+      await page.evaluate(() => new Promise((resolve) => { // and any scroll
+        let last = -1, still = 0;
+        const tick = () => {
+          if (scrollY === last) { if (++still > 5) return resolve(); } else { still = 0; last = scrollY; }
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }));
+      const m = await page.evaluate(() => {
+        const c = document.querySelector('.flatpickr-calendar.open').getBoundingClientRect();
+        const f = document.querySelector('#eventDate + input').getBoundingClientRect();
+        return { cTop: c.top, cBottom: c.bottom, fTop: f.top, fBottom: f.bottom, win: innerHeight };
+      });
+      results.push({
+        fieldTop,
+        calendarOnScreen: m.cTop >= 0 && m.cBottom <= m.win,
+        fieldOnScreen: m.fTop >= 0 && m.fBottom <= m.win,
+        coversField: m.cBottom > m.fTop + 0.5 && m.cTop < m.fBottom - 0.5,
+      });
+      await page.keyboard.press('Escape');
+      await expect(page.locator('.flatpickr-calendar.open')).toHaveCount(0);
+    }
+    for (const r of results) {
+      expect(r, `field at ${r.fieldTop}px`).toEqual({ fieldTop: r.fieldTop, calendarOnScreen: true, fieldOnScreen: true, coversField: false });
+    }
+  });
 });
 
 test.describe('Intake form — touch devices', () => {

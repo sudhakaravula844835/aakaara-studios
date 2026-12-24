@@ -164,11 +164,32 @@ function initDatePicker(el, opts = {}) {
       altInput: true,
       altFormat: 'F j, Y',
       disableMobile: false,
+      // flatpickr fires onOpen just before it positions the calendar
+      onOpen: (_dates, _str, fp) => requestAnimationFrame(() => revealCalendar(fp)),
       ...opts,
     });
   } catch {
     return null;
   }
+}
+
+// flatpickr opens the calendar above the field when it fits there, otherwise
+// below. On a short window it can fit neither way, and its last rows ran past
+// the bottom edge: scroll the page just enough to show the whole calendar,
+// without pushing the field off the top.
+function revealCalendar(fp) {
+  const cal = fp.calendarContainer;
+  if (!fp.isOpen || !cal || cal.classList.contains('arrowBottom')) return; // opened above: fits
+  const field = fp.altInput || fp.input;
+  // style.top is flatpickr's page position, unlike getBoundingClientRect()
+  // it ignores the open animation's translateY
+  const bottom = parseFloat(cal.style.top) + cal.offsetHeight - window.scrollY;
+  const overflow = bottom + 8 - window.innerHeight; // 8px clear of the edge
+  const room = field.getBoundingClientRect().top - 8;
+  const by = Math.min(overflow, room);
+  if (by <= 0) return;
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  window.scrollBy({ top: by, behavior: reduce ? 'instant' : 'smooth' });
 }
 
 function toggleConditional(el, show) {

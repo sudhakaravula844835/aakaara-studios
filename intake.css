@@ -226,7 +226,12 @@ select option { background: var(--umber); }
      that whole row inside our padding: as border-box, the padding left a
      274px window that clipped the Saturday column. */
   box-sizing: content-box;
-  padding: 16px;
+  /* Side padding only. flatpickr decides above/below (and where "above" is)
+     from the summed heights of the calendar's children, so the top and bottom
+     space lives inside them (.flatpickr-months, .flatpickr-innerContainer).
+     On the calendar itself it went uncounted: the calendar opened below when
+     it didn't fit, and above it covered the field. */
+  padding: 0 16px;
   width: 307.875px;
   color: var(--ivory);
 }
@@ -240,10 +245,12 @@ select option { background: var(--umber); }
 .flatpickr-calendar.dark .flatpickr-months,
 .flatpickr-months {
   background: var(--noir);
-  padding-bottom: 12px;
+  padding: 16px 0 12px; /* top: the calendar's top padding (see above) */
   border-bottom: 1px solid var(--border);
-  margin-bottom: 8px;
 }
+/* The gap under the header and the calendar's bottom padding, as padding
+   so flatpickr counts them (a margin between children isn't counted). */
+.flatpickr-innerContainer { padding: 8px 0 16px; }
 .flatpickr-calendar.dark .flatpickr-month,
 .flatpickr-months .flatpickr-month {
   background: var(--noir);
